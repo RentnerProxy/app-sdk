@@ -14,6 +14,7 @@ import {
     parseCandidate,
     parseCatalog,
 } from '../../contracts/v1/index.ts'
+import * as schemas from '../../contracts/v1/public-schemas.ts'
 
 function documents(profile = fixtures.profiles[0]) {
     const manifest = {
@@ -82,7 +83,16 @@ function applyMutation(
 
 describe('stable v1 app contract', () => {
     test('uses the stable contract version', () => {
-        expect(contractVersion).toBe('1.0.0')
+        expect(contractVersion).toBe('1.1.0')
+    })
+
+    test('exports the Zod schemas behind the validators', () => {
+        expect(schemas.appManifest.parse(fixtures.manifest)).toEqual(
+            parseAppManifest(fixtures.manifest),
+        )
+        expect(schemas.commit.safeParse('a'.repeat(40)).success).toBe(true)
+        expect(schemas.commit.safeParse('A'.repeat(40)).success).toBe(false)
+        expect(schemas.target.options).toEqual(['linux-amd64', 'linux-arm64'])
     })
 
     for (const profile of fixtures.profiles) {

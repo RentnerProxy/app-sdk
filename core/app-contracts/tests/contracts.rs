@@ -1,6 +1,8 @@
 use std::sync::LazyLock;
 
-use rentnerproxy_app_contracts::{ContractError, Contracts, ManifestEnvironment};
+use rentnerproxy_app_contracts::{
+    CONTRACT_SCHEMA, ContractError, Contracts, ManifestEnvironment, PROTOCOL_VERSION,
+};
 use serde_json::{Value, json};
 
 static FIXTURES: LazyLock<Value> = LazyLock::new(|| {
@@ -211,4 +213,33 @@ fn shared_cases_agree_with_the_typescript_contract() {
         let actual = result.err().map(|error| error.code());
         assert_eq!(actual, fixture["error"].as_str(), "{}", fixture["name"]);
     }
+}
+
+/// Every protocol version the schema pins is the one the crate exposes, so a runtime that offers
+/// `PROTOCOL_VERSION` speaks the version the protocol documents accept.
+#[test]
+fn the_schema_pins_the_exposed_protocol_version() {
+    fn collect(value: &Value, versions: &mut Vec<String>) {
+        match value {
+            Value::Object(map) => {
+                if let Some(Value::String(constant)) = map.get("const")
+                    && constant.split('.').count() == 3
+                    && constant.split('.').all(|part| part.parse::<u32>().is_ok())
+                {
+                    versions.push(constant.clone());
+                }
+                map.values().for_each(|child| collect(child, versions));
+            }
+            Value::Array(items) => items.iter().for_each(|child| collect(child, versions)),
+            _ => {}
+        }
+    }
+    let schema: Value = serde_json::from_str(CONTRACT_SCHEMA).unwrap();
+    let mut versions = Vec::new();
+    collect(&schema, &mut versions);
+    assert!(!versions.is_empty());
+    assert!(
+        versions.iter().all(|version| version == PROTOCOL_VERSION),
+        "{versions:?}"
+    );
 }
