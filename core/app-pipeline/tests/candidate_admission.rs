@@ -385,7 +385,10 @@ fn rejects_unpinned_foreign_and_unchecked_cargo_sources() {
             entry,
         ),
         (
-            format!("\n[[package]]\nname = \"{}\"\nversion = \"1.0.0\"\n", "a".repeat(257)),
+            format!(
+                "\n[[package]]\nname = \"{}\"\nversion = \"1.0.0\"\n",
+                "a".repeat(257)
+            ),
             entry,
         ),
         (
