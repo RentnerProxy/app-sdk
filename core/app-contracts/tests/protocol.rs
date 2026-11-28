@@ -31,6 +31,31 @@ fn shared_protocol_fixtures_agree_with_the_typescript_contract() {
 }
 
 #[test]
+fn monitoring_samples_are_bounded_at_one_per_host_of_a_thousand_hosts() {
+    let result = |count: usize| {
+        let samples: Vec<Value> = (0..count)
+            .map(|index| {
+                json!({
+                    "serviceId": format!("host-{index}"),
+                    "observedAt": "2026-11-17T10:00:00.000Z",
+                    "healthy": true,
+                    "proxyHostId": format!("host-{index}"),
+                    "state": "healthy",
+                    "latencyMs": index,
+                })
+            })
+            .collect();
+        json!({ "profile": "monitoring", "payload": { "samples": samples } })
+    };
+    assert_eq!(CONTRACTS.validate("ProviderResult", &result(1_000)), Ok(()));
+    assert!(
+        CONTRACTS
+            .validate("ProviderResult", &result(1_001))
+            .is_err()
+    );
+}
+
+#[test]
 fn shared_upstream_probe_fixtures_are_bundled_valid_outcomes() {
     assert_eq!(
         UPSTREAM_PROBE_FIXTURES,

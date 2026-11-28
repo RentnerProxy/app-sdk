@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:rentnerproxy:app-contracts:1.1.0",
+    "$id": "urn:rentnerproxy:app-contracts:1.2.0",
     "title": "RentnerProxy App Contracts",
     "description": "Enable JSON Schema format assertions when validating these documents. The SDK validates formats including IP addresses and timestamps.",
     "$ref": "#/$defs/Catalog",
@@ -1790,7 +1790,8 @@
                                 "limit": {
                                     "type": "integer",
                                     "minimum": 1,
-                                    "maximum": 100
+                                    "maximum": 1000,
+                                    "description": "At most this many samples, enough for one sample per proxy host of an installation sized for 1,000 hosts."
                                 }
                             },
                             "required": [
@@ -2188,7 +2189,7 @@
                             "type": "object",
                             "properties": {
                                 "samples": {
-                                    "maxItems": 100,
+                                    "maxItems": 1000,
                                     "type": "array",
                                     "items": {
                                         "type": "object",
@@ -2203,7 +2204,35 @@
                                                 "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
                                             },
                                             "healthy": {
-                                                "type": "boolean"
+                                                "type": "boolean",
+                                                "description": "True exactly when the state is healthy, if a state is given."
+                                            },
+                                            "proxyHostId": {
+                                                "description": "The proxy host this sample covers. The proxy host table shows only samples that name a host, at most one per host.",
+                                                "$ref": "#/$defs/RecordId"
+                                            },
+                                            "state": {
+                                                "description": "unknown: the app could not classify the last check. stale: the app has no recent check. Without a state, healthy decides between healthy and unhealthy.",
+                                                "type": "string",
+                                                "enum": [
+                                                    "healthy",
+                                                    "unhealthy",
+                                                    "unknown",
+                                                    "stale"
+                                                ]
+                                            },
+                                            "latencyMs": {
+                                                "description": "Response time of the last check in milliseconds, or null when the check got no response.",
+                                                "anyOf": [
+                                                    {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "maximum": 600000
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
                                             }
                                         },
                                         "required": [
@@ -2219,7 +2248,7 @@
                                 "samples"
                             ],
                             "additionalProperties": {},
-                            "description": "Read-only health samples up to the requested limit."
+                            "description": "Read-only health samples up to the requested limit. The platform still applies its own grant, visibility and freshness rules."
                         }
                     },
                     "required": [

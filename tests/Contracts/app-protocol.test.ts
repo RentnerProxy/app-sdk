@@ -39,6 +39,28 @@ describe('app protocol v1', () => {
         })
     }
 
+    test('bounds monitoring samples at one per host of 1,000 hosts', () => {
+        const result = (count: number) => ({
+            profile: 'monitoring' as const,
+            payload: {
+                samples: Array.from({ length: count }, (_, index) => ({
+                    serviceId: 'host-' + index,
+                    observedAt: '2026-11-17T10:00:00.000Z',
+                    healthy: true,
+                    proxyHostId: 'host-' + index,
+                    state: 'healthy' as const,
+                    latencyMs: index,
+                })),
+            },
+        })
+        expect(parseProtocolDocument('ProviderResult', result(1_000))).toEqual(
+            result(1_000),
+        )
+        expect(() =>
+            parseProtocolDocument('ProviderResult', result(1_001)),
+        ).toThrow(ContractError)
+    })
+
     test('rejects unknown schema names', () => {
         expect(() =>
             parseProtocolDocument('constructor' as ProtocolDocumentName, {}),

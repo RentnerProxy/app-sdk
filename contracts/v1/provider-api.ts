@@ -10,6 +10,14 @@ const providerRegistration = z.strictObject({
 })
 
 const limit = z.number().int().min(1).max(100)
+const monitoringLimit = z
+    .number()
+    .int()
+    .min(1)
+    .max(1_000)
+    .describe(
+        'At most this many samples, enough for one sample per proxy host of an installation sized for 1,000 hosts.',
+    )
 const address = z.union([z.ipv4(), z.ipv6()])
 const port = z.number().int().min(1).max(65_535)
 const revision = z
@@ -92,7 +100,7 @@ const crowdsecRequest = z.discriminatedUnion('action', [
 const providerRequest = z.discriminatedUnion('profile', [
     z.strictObject({
         profile: providerProfile.extract(['monitoring']),
-        payload: z.strictObject({ limit }),
+        payload: z.strictObject({ limit: monitoringLimit }),
     }),
     z.strictObject({
         profile: providerProfile.extract(['docker-discovery']),
@@ -116,19 +124,44 @@ const providerRequest = z.discriminatedUnion('profile', [
     }),
 ])
 
+const monitoringSample = z.looseObject({
+    serviceId: recordId,
+    observedAt: timestamp,
+    healthy: z
+        .boolean()
+        .describe(
+            'True exactly when the state is healthy, if a state is given.',
+        ),
+    proxyHostId: recordId
+        .optional()
+        .describe(
+            'The proxy host this sample covers. The proxy host table shows only samples that name a host, at most one per host.',
+        ),
+    state: z
+        .enum(['healthy', 'unhealthy', 'unknown', 'stale'])
+        .optional()
+        .describe(
+            'unknown: the app could not classify the last check. stale: the app has no recent check. Without a state, healthy decides between healthy and unhealthy.',
+        ),
+    latencyMs: z
+        .number()
+        .int()
+        .min(0)
+        .max(600_000)
+        .nullable()
+        .optional()
+        .describe(
+            'Response time of the last check in milliseconds, or null when the check got no response.',
+        ),
+})
+
 const monitoringResult = z
     .looseObject({
-        samples: z
-            .array(
-                z.looseObject({
-                    serviceId: recordId,
-                    observedAt: timestamp,
-                    healthy: z.boolean(),
-                }),
-            )
-            .max(100),
+        samples: z.array(monitoringSample).max(1_000),
     })
-    .describe('Read-only health samples up to the requested limit.')
+    .describe(
+        'Read-only health samples up to the requested limit. The platform still applies its own grant, visibility and freshness rules.',
+    )
 
 const discoveryResult = z
     .looseObject({
