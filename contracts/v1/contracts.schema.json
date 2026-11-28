@@ -2192,55 +2192,148 @@
                                     "maxItems": 1000,
                                     "type": "array",
                                     "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "serviceId": {
-                                                "$ref": "#/$defs/RecordId"
-                                            },
-                                            "observedAt": {
-                                                "type": "string",
-                                                "format": "date-time",
-                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
-                                                "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
-                                            },
-                                            "healthy": {
-                                                "type": "boolean",
-                                                "description": "True exactly when the state is healthy, if a state is given."
-                                            },
-                                            "proxyHostId": {
-                                                "description": "The proxy host this sample covers. The proxy host table shows only samples that name a host, at most one per host.",
-                                                "$ref": "#/$defs/RecordId"
-                                            },
-                                            "state": {
-                                                "description": "unknown: the app could not classify the last check. stale: the app has no recent check. Without a state, healthy decides between healthy and unhealthy.",
-                                                "type": "string",
-                                                "enum": [
-                                                    "healthy",
-                                                    "unhealthy",
-                                                    "unknown",
-                                                    "stale"
-                                                ]
-                                            },
-                                            "latencyMs": {
-                                                "description": "Response time of the last check in milliseconds, or null when the check got no response.",
-                                                "anyOf": [
-                                                    {
-                                                        "type": "integer",
-                                                        "minimum": 0,
-                                                        "maximum": 600000
+                                        "anyOf": [
+                                            {
+                                                "type": "object",
+                                                "properties": {
+                                                    "serviceId": {
+                                                        "$ref": "#/$defs/RecordId"
                                                     },
-                                                    {
-                                                        "type": "null"
+                                                    "observedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                                        "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                                                    },
+                                                    "proxyHostId": {
+                                                        "description": "The proxy host this sample covers. The proxy host table shows only samples that name a host, at most one per host.",
+                                                        "$ref": "#/$defs/RecordId"
+                                                    },
+                                                    "latencyMs": {
+                                                        "description": "Response time of the last check in milliseconds, or null when the check got no response.",
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "minimum": 0,
+                                                                "maximum": 600000
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "healthy": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "state": {
+                                                        "not": {}
                                                     }
-                                                ]
+                                                },
+                                                "required": [
+                                                    "serviceId",
+                                                    "observedAt",
+                                                    "healthy"
+                                                ],
+                                                "additionalProperties": {}
+                                            },
+                                            {
+                                                "type": "object",
+                                                "properties": {
+                                                    "serviceId": {
+                                                        "$ref": "#/$defs/RecordId"
+                                                    },
+                                                    "observedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                                        "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                                                    },
+                                                    "proxyHostId": {
+                                                        "description": "The proxy host this sample covers. The proxy host table shows only samples that name a host, at most one per host.",
+                                                        "$ref": "#/$defs/RecordId"
+                                                    },
+                                                    "latencyMs": {
+                                                        "description": "Response time of the last check in milliseconds, or null when the check got no response.",
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "minimum": 0,
+                                                                "maximum": 600000
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "healthy": {
+                                                        "type": "boolean",
+                                                        "const": true
+                                                    },
+                                                    "state": {
+                                                        "type": "string",
+                                                        "const": "healthy"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "serviceId",
+                                                    "observedAt",
+                                                    "healthy",
+                                                    "state"
+                                                ],
+                                                "additionalProperties": {}
+                                            },
+                                            {
+                                                "type": "object",
+                                                "properties": {
+                                                    "serviceId": {
+                                                        "$ref": "#/$defs/RecordId"
+                                                    },
+                                                    "observedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                                        "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                                                    },
+                                                    "proxyHostId": {
+                                                        "description": "The proxy host this sample covers. The proxy host table shows only samples that name a host, at most one per host.",
+                                                        "$ref": "#/$defs/RecordId"
+                                                    },
+                                                    "latencyMs": {
+                                                        "description": "Response time of the last check in milliseconds, or null when the check got no response.",
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "integer",
+                                                                "minimum": 0,
+                                                                "maximum": 600000
+                                                            },
+                                                            {
+                                                                "type": "null"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "healthy": {
+                                                        "type": "boolean",
+                                                        "const": false
+                                                    },
+                                                    "state": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "unhealthy",
+                                                            "unknown",
+                                                            "stale"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "serviceId",
+                                                    "observedAt",
+                                                    "healthy",
+                                                    "state"
+                                                ],
+                                                "additionalProperties": {}
                                             }
-                                        },
-                                        "required": [
-                                            "serviceId",
-                                            "observedAt",
-                                            "healthy"
                                         ],
-                                        "additionalProperties": {}
+                                        "description": "Without a state, healthy decides between healthy and unhealthy. With a state, healthy is true exactly for the healthy state. unknown: the app could not classify the last check. stale: the app has no recent check."
                                     }
                                 }
                             },

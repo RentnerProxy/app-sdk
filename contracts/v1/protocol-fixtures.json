@@ -630,6 +630,63 @@
             "valid": false
         },
         {
+            "title": "monitoring sample in the healthy state that is not healthy",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "proxyHostId": "host-1",
+                            "healthy": false,
+                            "state": "healthy"
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample in a stale state that is healthy",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "proxyHostId": "host-1",
+                            "healthy": true,
+                            "state": "stale"
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample without a state that is unhealthy",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "proxyHostId": "host-1",
+                            "healthy": false,
+                            "latencyMs": null
+                        }
+                    ]
+                }
+            },
+            "valid": true
+        },
+        {
             "title": "monitoring sample with a negative latency",
             "schema": "ProviderResult",
             "document": {

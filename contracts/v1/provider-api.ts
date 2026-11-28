@@ -124,24 +124,13 @@ const providerRequest = z.discriminatedUnion('profile', [
     }),
 ])
 
-const monitoringSample = z.looseObject({
+const monitoringSampleFields = {
     serviceId: recordId,
     observedAt: timestamp,
-    healthy: z
-        .boolean()
-        .describe(
-            'True exactly when the state is healthy, if a state is given.',
-        ),
     proxyHostId: recordId
         .optional()
         .describe(
             'The proxy host this sample covers. The proxy host table shows only samples that name a host, at most one per host.',
-        ),
-    state: z
-        .enum(['healthy', 'unhealthy', 'unknown', 'stale'])
-        .optional()
-        .describe(
-            'unknown: the app could not classify the last check. stale: the app has no recent check. Without a state, healthy decides between healthy and unhealthy.',
         ),
     latencyMs: z
         .number()
@@ -153,7 +142,31 @@ const monitoringSample = z.looseObject({
         .describe(
             'Response time of the last check in milliseconds, or null when the check got no response.',
         ),
-})
+}
+
+// The rule between state and healthy is part of the union, so the generated JSON
+// Schema and every validator built from it enforce it, not only Zod.
+const monitoringSample = z
+    .union([
+        z.looseObject({
+            ...monitoringSampleFields,
+            healthy: z.boolean(),
+            state: z.never().optional(),
+        }),
+        z.looseObject({
+            ...monitoringSampleFields,
+            healthy: z.literal(true),
+            state: z.literal('healthy'),
+        }),
+        z.looseObject({
+            ...monitoringSampleFields,
+            healthy: z.literal(false),
+            state: z.enum(['unhealthy', 'unknown', 'stale']),
+        }),
+    ])
+    .describe(
+        'Without a state, healthy decides between healthy and unhealthy. With a state, healthy is true exactly for the healthy state. unknown: the app could not classify the last check. stale: the app has no recent check.',
+    )
 
 const monitoringResult = z
     .looseObject({

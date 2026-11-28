@@ -46,7 +46,7 @@ describe('app protocol v1', () => {
                 samples: Array.from({ length: count }, (_, index) => ({
                     serviceId: 'host-' + index,
                     observedAt: '2026-11-17T10:00:00.000Z',
-                    healthy: true,
+                    healthy: true as const,
                     proxyHostId: 'host-' + index,
                     state: 'healthy' as const,
                     latencyMs: index,
