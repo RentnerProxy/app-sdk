@@ -60,8 +60,8 @@ checkout of the given commit.
 
 ## Releasing
 
-Releases are published by [release.yml](.github/workflows/release.yml) when a tag `vX.Y.Z` is pushed. The workflow,
-its trusted publishing setup and the one-time first-release steps are described in
+Releases are published by [release.yml](.github/workflows/release.yml) without a manual step when a tag `vX.Y.Z` is
+pushed. The workflow, its status banners and its trusted publishing setup are described in
 [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ## Contributing and security
