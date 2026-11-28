@@ -196,6 +196,7 @@ describe('release notes', () => {
             previous: 'v1.1.0',
             pullRequests: [],
         })
+        expect(beta).toContain('beta-release-banner.png')
         expect(beta).toContain('# 🧪 RentnerProxy App SDK `v1.2.0-beta.1`')
         expect(beta).toContain('Not intended for production apps.')
         expect(beta).toContain('_No pull requests were merged since `v1.1.0`._')
@@ -231,7 +232,7 @@ describe('release notes', () => {
 
     test('ship every banner the release links to', () => {
         const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-        for (const banner of ['building', 'failed', 'stable']) {
+        for (const banner of ['building', 'failed', 'stable', 'beta']) {
             const image = readFileSync(
                 new URL(
                     `../../.github/assets/release-banners/${banner}-release-banner.png`,

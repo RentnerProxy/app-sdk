@@ -112,7 +112,7 @@ function revision(value: string): string {
 
 export function bannerUrl(
     commit: string,
-    banner: 'building' | 'failed' | 'stable',
+    banner: 'building' | 'failed' | 'stable' | 'beta',
 ): string {
     return `https://raw.githubusercontent.com/${REPOSITORY}/${revision(commit)}/.github/assets/release-banners/${banner}-release-banner.png`
 }
@@ -325,7 +325,7 @@ export function renderNotes(input: {
     return [
         START,
         PUBLISHED,
-        `![${PRODUCT} ${prerelease ? 'Pre-Release' : 'Release'}](${bannerUrl(input.revision, 'stable')})`,
+        `![${PRODUCT} ${prerelease ? 'Pre-Release' : 'Release'}](${bannerUrl(input.revision, prerelease ? 'beta' : 'stable')})`,
         '',
         `# ${prerelease ? '🧪' : '🚀'} ${PRODUCT} \`${release.tag}\``,
         '',
