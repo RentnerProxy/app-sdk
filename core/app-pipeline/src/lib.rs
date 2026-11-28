@@ -28,3 +28,23 @@ fn candidate_runtime(target: &str) -> ManifestEnvironment<'_> {
         engine_capabilities: &["caddy.load-balancing.v1", "caddy.crowdsec.v1"],
     }
 }
+
+#[cfg(all(test, feature = "pipeline"))]
+mod tests {
+    use rentnerproxy_app_contracts::PROTOCOL_VERSION;
+
+    use super::candidate_runtime;
+
+    /// Marketplace candidates are checked against the protocol of this SDK, so an app that
+    /// requires the platform API of the SDK it is built with passes candidate validation, and an
+    /// app that requires 1.0.0 or newer still passes (the range checks live in the contract
+    /// tests).
+    #[test]
+    fn the_candidate_runtime_offers_the_exposed_protocol_version() {
+        let runtime = candidate_runtime("linux-amd64");
+        assert_eq!(PROTOCOL_VERSION, "1.1.0");
+        assert_eq!(runtime.platform_api, PROTOCOL_VERSION);
+        assert_eq!(runtime.app_protocol, PROTOCOL_VERSION);
+        assert_eq!(runtime.ui_bridge, Some(PROTOCOL_VERSION));
+    }
+}

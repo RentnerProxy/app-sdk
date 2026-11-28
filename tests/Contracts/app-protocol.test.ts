@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import httpFixtures from '../../contracts/v1/http-fixtures.json'
 import fixtures from '../../contracts/v1/protocol-fixtures.json'
 import probeFixtures from '../../contracts/v1/upstream-probe-fixtures.json'
@@ -20,6 +21,10 @@ import {
     type ProtocolDocument,
     type ProtocolDocumentName,
 } from '../../contracts/v1/index.ts'
+
+function sha(text: string) {
+    return createHash('sha256').update(text, 'utf8').digest('hex')
+}
 
 describe('app protocol v1', () => {
     for (const fixture of fixtures.cases) {
@@ -167,6 +172,67 @@ describe('app protocol v1', () => {
                 pathParameter: 'proxy-hosts',
             }),
         ).toThrow(ContractError)
+    })
+
+    test('aborts a legacy handoff like it begins and commits one', () => {
+        const { abortLegacyHandoff: abort, commitLegacyHandoff: commit } =
+            httpOperations
+        expect(abort).toMatchObject({
+            socket: 'core.sock',
+            method: 'POST',
+            path: '/platform/v1/legacy-handoffs/{domain}/abort',
+            pathParameter: 'domain',
+            idempotencyKey: true,
+            status: 200,
+            request: 'LegacyHandoffAbort',
+            response: 'LegacyHandoffAbortResult',
+        })
+        // Commit sets the conventions: the same socket and domain parameter, an idempotency
+        // key, and 409 for a conflict with the recorded export.
+        expect(abort.socket).toBe(commit.socket)
+        expect(abort.pathParameter).toBe(commit.pathParameter)
+        expect(Object.keys(abort.failures)).toEqual(
+            Object.keys(commit.failures).filter((status) => status !== '404'),
+        )
+        const request = prepareHttpRequest('abortLegacyHandoff', {
+            pathParameter: 'monitoring',
+            idempotencyKey: 'abort-1',
+            body: { digest: 'a'.repeat(64), reason: 'invalidExport' },
+        })
+        expect(request.path).toBe(
+            '/platform/v1/legacy-handoffs/monitoring/abort',
+        )
+        expect(request.method).toBe('POST')
+    })
+
+    test('documents the problem codes of an abort', () => {
+        const { paths } = buildContractDocuments()['openapi.json']
+        const abort = paths['/platform/v1/legacy-handoffs/{domain}/abort'].post
+        expect(abort?.description).toContain('handoffCommitted')
+        expect(abort?.description).toContain('idempotencyConflict')
+        expect(abort?.responses[409]).toBeDefined()
+    })
+
+    test('derives the documented handoff digest from the part hashes', () => {
+        // The platform hashes the compact JSON of each part. The digest hashes the label, the
+        // domain, the part count and those hashes, joined by single line feeds.
+        const label = 'rentnerproxy-legacy-feature-handoff-v1'
+        const parts = [{ hostId: 'a' }, 'ä', [1, null]]
+        const hashes = parts.map((part) => sha(JSON.stringify(part)))
+        expect(
+            sha(
+                [label, 'monitoring', String(parts.length), ...hashes].join(
+                    '\n',
+                ),
+            ),
+        ).toBe(
+            'bf4399097a734a8081fccefcb0b49112274ba735712551c9bcb4617aaa83f7b4',
+        )
+        expect(sha([label, 'monitoring', '0'].join('\n'))).toBe(
+            '082679b80cdf6153a56cf58b1ed111fe89ecb97e65a3b40e9533da0386642755',
+        )
+        const { $defs } = buildContractDocuments()['contracts.schema.json']
+        expect(JSON.stringify($defs)).toContain(label)
     })
 
     const decimals = (length: number) => Array.from({ length }, () => 0.000_001)

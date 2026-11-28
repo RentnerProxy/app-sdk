@@ -8,7 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use rentnerproxy_app_contracts::{ContractError, PROTOCOL_VERSION};
+use rentnerproxy_app_contracts::ContractError;
 use serde_json::Value;
 
 use crate::{contracts, secret::Secret, wire};
@@ -86,15 +86,30 @@ impl Versions {
         self.ui_bridge.as_deref()
     }
 
-    /// Whether these are exactly the versions this runtime implements for the app.
+    /// Whether the platform negotiated versions this runtime can serve. Any version of major 1 is
+    /// served, because protocol releases within it are additive: a platform that offers 1.0.0
+    /// runs an app built for 1.1.0, which then keeps to the 1.0.0 features its manifest requires.
+    /// The UI bridge version is present exactly when the app declares a UI.
     fn supported(&self, ui_bridge: UiBridge) -> bool {
-        let bridge = match ui_bridge {
-            UiBridge::Declared => Some(PROTOCOL_VERSION),
-            UiBridge::Undeclared => None,
-        };
-        self.app_protocol == PROTOCOL_VERSION
-            && self.platform_api == PROTOCOL_VERSION
-            && self.ui_bridge.as_deref() == bridge
+        is_v1(&self.app_protocol)
+            && is_v1(&self.platform_api)
+            && match ui_bridge {
+                UiBridge::Declared => self.ui_bridge.as_deref().is_some_and(is_v1),
+                UiBridge::Undeclared => self.ui_bridge.is_none(),
+            }
+    }
+
+    /// The app protocol version to report at readiness: the one the platform negotiated, capped
+    /// at the one this runtime implements. A platform that checks the reported version against
+    /// what it advertised accepts it, and a newer platform accepts the older app version.
+    #[cfg(unix)]
+    pub(crate) fn reported_protocol(&self) -> &str {
+        use rentnerproxy_app_contracts::PROTOCOL_VERSION;
+        if protocol_order(&self.app_protocol) <= protocol_order(PROTOCOL_VERSION) {
+            &self.app_protocol
+        } else {
+            PROTOCOL_VERSION
+        }
     }
 
     /// Whether a decoded `versions` object names exactly these versions.
@@ -106,6 +121,25 @@ impl Versions {
         fields.len() == 2 + usize::from(self.ui_bridge.is_some())
             && Self::from_document(document).as_ref() == Some(self)
     }
+}
+
+/// Whether `version` is a protocol version of major 1, such as `1.1.0`.
+fn is_v1(version: &str) -> bool {
+    let mut parts = version.split('.');
+    parts.next() == Some("1")
+        && parts.clone().count() == 2
+        && parts.all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// The minor and patch number of a version of major 1, for ordering. Bootstrap validation has
+/// already admitted only canonical numbers of at most six digits.
+#[cfg(unix)]
+fn protocol_order(version: &str) -> (u32, u32) {
+    let mut parts = version
+        .split('.')
+        .skip(1)
+        .map(|part| part.parse().unwrap_or(0));
+    (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
 }
 
 /// The descriptor the platform hands to one app process: its installation generation, the

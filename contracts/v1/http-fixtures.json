@@ -418,6 +418,97 @@
                     "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
                 }
             }
+        },
+        {
+            "title": "a legacy handoff abort refuses the exported digest with a reason",
+            "operation": "abortLegacyHandoff",
+            "options": {
+                "pathParameter": "monitoring",
+                "idempotencyKey": "abort-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "reason": "invalidExport",
+                    "detail": "Part 1 is not an export part."
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/legacy-handoffs/monitoring/abort"
+            }
+        },
+        {
+            "title": "a legacy handoff abort needs no detail",
+            "operation": "abortLegacyHandoff",
+            "options": {
+                "pathParameter": "monitoring",
+                "idempotencyKey": "abort-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "reason": "importFailed"
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/legacy-handoffs/monitoring/abort"
+            }
+        },
+        {
+            "title": "a legacy handoff abort requires an idempotency key",
+            "operation": "abortLegacyHandoff",
+            "options": {
+                "pathParameter": "monitoring",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "reason": "invalidExport"
+                }
+            }
+        },
+        {
+            "title": "a legacy handoff abort requires a body",
+            "operation": "abortLegacyHandoff",
+            "options": {
+                "pathParameter": "monitoring",
+                "idempotencyKey": "abort-1"
+            }
+        },
+        {
+            "title": "a legacy handoff abort rejects a reason outside the enum",
+            "operation": "abortLegacyHandoff",
+            "options": {
+                "pathParameter": "monitoring",
+                "idempotencyKey": "abort-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "reason": "tired"
+                }
+            }
+        },
+        {
+            "title": "a legacy handoff abort rejects a detail beyond 500 characters",
+            "operation": "abortLegacyHandoff",
+            "options": {
+                "pathParameter": "monitoring",
+                "idempotencyKey": "abort-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "reason": "other",
+                    "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                }
+            }
+        },
+        {
+            "title": "a legacy handoff abort rejects a domain outside the provider profiles",
+            "operation": "abortLegacyHandoff",
+            "options": {
+                "pathParameter": "proxy-hosts",
+                "idempotencyKey": "abort-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "reason": "invalidExport"
+                }
+            }
         }
     ],
     "responses": [
@@ -786,6 +877,81 @@
                 "status": 409,
                 "code": "conflict",
                 "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff abort returns the platform status",
+            "operation": "abortLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "monitoring",
+                "state": "platform",
+                "offered": true,
+                "refused": {
+                    "reason": "invalidExport",
+                    "at": "2026-11-28T10:15:30.123Z"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff abort without availability stays valid",
+            "operation": "abortLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "monitoring",
+                "state": "platform"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff abort never answers with an export",
+            "operation": "abortLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "monitoring",
+                "state": "exported",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "partCount": 3
+            },
+            "valid": false
+        },
+        {
+            "title": "a committed legacy handoff cannot be aborted",
+            "operation": "abortLegacyHandoff",
+            "status": 409,
+            "body": {
+                "type": "urn:rentnerproxy:problem:handoffCommitted",
+                "title": "The handoff is committed",
+                "status": 409,
+                "code": "handoffCommitted",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff abort reports a reused idempotency key",
+            "operation": "abortLegacyHandoff",
+            "status": 409,
+            "body": {
+                "type": "urn:rentnerproxy:problem:idempotencyConflict",
+                "title": "Idempotency key was reused.",
+                "status": 409,
+                "code": "idempotencyConflict",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff status carries its availability",
+            "operation": "getLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "monitoring",
+                "state": "platform",
+                "offered": false,
+                "refused": null
             },
             "valid": true
         }

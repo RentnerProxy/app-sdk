@@ -1,6 +1,12 @@
 import { z } from 'zod'
 import { providerProfile } from './manifest.ts'
-import { displayName, recordId, sha256, summary } from './primitives.ts'
+import {
+    displayName,
+    recordId,
+    sha256,
+    summary,
+    timestamp,
+} from './primitives.ts'
 
 const hostname = z
     .string()
@@ -196,7 +202,7 @@ const appIncidentChange = z
         z.strictObject({ status: z.literal('resolved') }),
     ])
     .describe(
-        "Assert the current state of the incident the path key names. Open creates or updates it and resolve closes it. The SDK rejects link-like text. The platform renders title and message as plain text in its own templates, delivers through mail and webhook channels to users who subscribe to the category and may see the resource, and never sends a notification twice for a repeated state. Send the current state again with every observation: while notifications are paused after a restore, the platform keeps no incidents. Derive the idempotency key from the incident key and the asserted state, so a repeated observation reuses it and stays within the platform's idempotency record limit.",
+        "Assert the current state of the incident the path key names. Open creates or updates it and resolve closes it. The SDK rejects link-like text in title and message: after ASCII-only lowercasing, any occurrence of a URL scheme followed by '://', of 'mailto:', or of 'www.' anywhere in the text, including inside a longer word such as 'awww.example'. Write host names without a leading 'www.' and avoid URLs. The platform renders title and message as plain text in its own templates, delivers through mail and webhook channels to users who subscribe to the category and may see the resource, and never sends a notification twice for a repeated state. Send the current state again with every observation: while notifications are paused after a restore, the platform keeps no incidents. Derive the idempotency key from the incident key and the asserted state, so a repeated observation reuses it and stays within the platform's idempotency record limit.",
     )
 
 export const jsonValue = z.json()
@@ -208,8 +214,19 @@ const legacyHandoffDomain = providerProfile.describe(
     'Built-in feature domain that an official app takes over. It equals a provider profile. The app manifest must declare that profile, and the installation must hold the platform grant to register a provider for it.',
 )
 const legacyHandoffDigest = sha256.describe(
-    'Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit.',
+    'Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text "rentnerproxy-legacy-feature-handoff-v1", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds ("\\n") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort.',
 )
+const legacyHandoffAbortReason = z
+    .enum(['invalidExport', 'unsupportedFormat', 'importFailed', 'other'])
+    .describe(
+        'Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail.',
+    )
+const legacyHandoffAbortDetail = z
+    .string()
+    .regex(/^[^\p{Cc}\p{Cs}\p{Zl}\p{Zp}]{1,500}$/u)
+    .describe(
+        'Optional one-line explanation for administrators, at most 500 characters without control characters or line and paragraph separators. It must not contain any value from the export: no credentials, host names, addresses or other data of the built-in feature. The platform shows it to administrators and records it as given.',
+    )
 const legacyHandoffSequence = z
     .number()
     .int()
@@ -218,13 +235,33 @@ const legacyHandoffSequence = z
     .describe(
         'Zero-based position of a part in the fixed export. Valid sequences satisfy 0 <= sequence < partCount.',
     )
+const legacyHandoffAvailability = {
+    offered: z
+        .boolean()
+        .optional()
+        .describe(
+            'Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.',
+        ),
+    refused: z
+        .strictObject({
+            reason: legacyHandoffAbortReason,
+            at: timestamp.describe('When the platform recorded the abort.'),
+        })
+        .nullable()
+        .optional()
+        .describe(
+            'The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.',
+        ),
+}
 const platformOwned = z.strictObject({
     domain: legacyHandoffDomain,
     state: z.literal('platform'),
+    ...legacyHandoffAvailability,
 })
 const exported = z.strictObject({
     domain: legacyHandoffDomain,
     state: z.literal('exported'),
+    ...legacyHandoffAvailability,
     digest: legacyHandoffDigest,
     partCount: z
         .number()
@@ -236,6 +273,7 @@ const exported = z.strictObject({
 const committed = z.strictObject({
     domain: legacyHandoffDomain,
     state: z.literal('committed'),
+    ...legacyHandoffAvailability,
     digest: legacyHandoffDigest,
 })
 
@@ -244,7 +282,7 @@ const legacyHandoffSchemas = {
     LegacyHandoffStatus: z
         .discriminatedUnion('state', [platformOwned, exported, committed])
         .describe(
-            'Ownership of the domain as seen by the active generation of the calling installation. platform means the platform still owns it. exported means this installation is importing the fixed export. committed means this installation owns it. Another holder is a conflict, never a state.',
+            'Ownership of the domain as seen by the active generation of the calling installation. platform means the platform still owns it, also after this installation aborted its handoff. exported means this installation is importing the fixed export. committed means this installation owns it. Another holder is a conflict, never a state. offered and refused are protocol 1.1.0 additions: the platform sends them only to installations whose manifest requires platformApi 1.1.0 or newer, because older SDKs reject unknown members of this closed shape. Readers accept documents with and without them.',
         ),
     LegacyHandoffBeginResult: z
         .discriminatedUnion('state', [exported, committed])
@@ -277,6 +315,18 @@ const legacyHandoffSchemas = {
         ),
     LegacyHandoffCommitResult: committed.describe(
         'This installation owns the domain. A repeated commit with the same digest returns the same result.',
+    ),
+    LegacyHandoffAbort: z
+        .strictObject({
+            digest: legacyHandoffDigest,
+            reason: legacyHandoffAbortReason,
+            detail: legacyHandoffAbortDetail.optional(),
+        })
+        .describe(
+            'Refuse the export that begin returned and give the domain back to the platform. The digest names the export being refused.',
+        ),
+    LegacyHandoffAbortResult: platformOwned.describe(
+        'The platform owns the domain again and built-in features resume. A repeated abort with the same key returns the same result.',
     ),
 }
 

@@ -317,6 +317,70 @@
             ]
         },
         {
+            "name": "a 1.1.0 platform runs an app that requires 1.0.0 or newer",
+            "check": "compatibility",
+            "path": "/environment/platformApi",
+            "value": "1.1.0",
+            "also": [
+                {
+                    "path": "/environment/appProtocol",
+                    "value": "1.1.0"
+                },
+                {
+                    "path": "/environment/uiBridge",
+                    "value": "1.1.0"
+                }
+            ]
+        },
+        {
+            "name": "a 1.0.0 platform rejects an app that requires platform API 1.1.0",
+            "check": "compatibility",
+            "path": "/manifest/requires/platformApi",
+            "value": ">=1.1.0 <2.0.0",
+            "error": "incompatibleManifest"
+        },
+        {
+            "name": "a 1.1.0 platform accepts an app that requires platform API 1.1.0",
+            "check": "compatibility",
+            "path": "/manifest/requires/platformApi",
+            "value": ">=1.1.0 <2.0.0",
+            "also": [
+                {
+                    "path": "/environment/platformApi",
+                    "value": "1.1.0"
+                },
+                {
+                    "path": "/environment/appProtocol",
+                    "value": "1.1.0"
+                },
+                {
+                    "path": "/environment/uiBridge",
+                    "value": "1.1.0"
+                }
+            ]
+        },
+        {
+            "name": "a 1.1.0 platform rejects an app that is capped below 1.1.0",
+            "check": "compatibility",
+            "path": "/manifest/requires/platformApi",
+            "value": ">=1.0.0 <1.1.0",
+            "also": [
+                {
+                    "path": "/environment/platformApi",
+                    "value": "1.1.0"
+                },
+                {
+                    "path": "/environment/appProtocol",
+                    "value": "1.1.0"
+                },
+                {
+                    "path": "/environment/uiBridge",
+                    "value": "1.1.0"
+                }
+            ],
+            "error": "incompatibleManifest"
+        },
+        {
             "name": "installed protocol may not match the exclusive maximum",
             "check": "compatibility",
             "path": "/environment/uiBridge",

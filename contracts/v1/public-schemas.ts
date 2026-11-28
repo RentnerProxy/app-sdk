@@ -17,3 +17,4 @@ export {
     revocation,
 } from './catalog.ts'
 export { approval, candidate, publication } from './publication.ts'
+export { operationAccess } from './ui-bridge.ts'

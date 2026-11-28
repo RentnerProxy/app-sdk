@@ -1,4 +1,8 @@
-export { contractVersion, v1ProtocolVersion } from './primitives.ts'
+export {
+    contractVersion,
+    currentProtocolVersion,
+    v1ProtocolVersion,
+} from './primitives.ts'
 export {
     ContractError,
     catalogIconPath,

@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
-export const contractVersion = '1.3.0'
-export const protocolVersion = z.literal('1.0.0')
+export const contractVersion = '1.4.0'
+/**
+ * The platform API, app protocol and UI bridge version that this contract release implements.
+ * It rises with additive protocol features and stays within major 1. Protocol 1.1.0 added the
+ * abort of a legacy handoff, the availability fields of its status and the filtered list results
+ * of `x-rentnerproxy-access`.
+ */
+export const currentProtocolVersion = '1.1.0'
 export const runtimeProfile = z
     .literal('rentnerproxy-linux-v1')
     .describe(
@@ -65,6 +71,15 @@ const v1Protocol = '1\\.' + part + '\\.' + part
 export const v1ProtocolVersion = z
     .string()
     .regex(new RegExp('^' + v1Protocol + '$'))
+/**
+ * A negotiated protocol version, as the bootstrap names it and as an app reports it at readiness.
+ * A platform advertises the version it implements and an app reports the version it speaks, which
+ * is never above the platform's. Both are checked against the manifest ranges, never for equality
+ * with one fixed version.
+ */
+export const protocolVersion = v1ProtocolVersion.describe(
+    'Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version.',
+)
 export const protocolRange = z
     .string()
     .regex(

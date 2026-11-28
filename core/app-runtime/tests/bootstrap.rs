@@ -47,6 +47,31 @@ fn a_descriptor_for_this_app_is_read_with_its_sockets_and_generation() {
 }
 
 #[test]
+fn a_descriptor_of_any_protocol_version_of_major_one_is_served() {
+    for version in ["1.0.0", "1.1.0", "1.7.3"] {
+        let mut document = descriptor();
+        document["versions"] = json!({
+            "appProtocol": version, "platformApi": version, "uiBridge": version,
+        });
+        let bootstrap = parse(&document, &identity()).unwrap();
+        assert_eq!(bootstrap.versions().app_protocol(), version);
+        assert_eq!(bootstrap.versions().platform_api(), version);
+    }
+    let mut mixed = descriptor();
+    mixed["versions"] = json!({
+        "appProtocol": "1.0.0", "platformApi": "1.1.0", "uiBridge": "1.0.0",
+    });
+    parse(&mixed, &identity()).unwrap();
+    // Another major is not this protocol.
+    let mut future = descriptor();
+    future["versions"]["platformApi"] = json!("2.0.0");
+    assert!(matches!(
+        parse(&future, &identity()),
+        Err(BootstrapError::Invalid)
+    ));
+}
+
+#[test]
 fn debug_output_redacts_both_credentials() {
     let debug = format!("{:?}", parse(&descriptor(), &identity()).unwrap());
     assert!(debug.contains("[redacted]"));

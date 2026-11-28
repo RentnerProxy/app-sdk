@@ -265,7 +265,7 @@
                 "403": "The manifest does not declare the domain as a provider profile, or the installation lacks the provider grant for it.",
                 "409": "Another installation holds the domain."
             },
-            "description": "A legacy feature domain equals a provider profile. Every handoff operation acts only for the active generation of the calling installation. The state platform means the platform still owns the domain. The state exported means this installation is importing a fixed export. The state committed means this installation owns the domain."
+            "description": "A legacy feature domain equals a provider profile. Every handoff operation acts only for the active generation of the calling installation. The state platform means the platform still owns the domain. The state exported means this installation is importing a fixed export. The state committed means this installation owns the domain. Since protocol 1.1.0 the status also tells whether the platform offers the domain (offered) and the last refusal of this installation (refused), so an app waits for a source without polling begin."
         },
         {
             "id": "beginLegacyHandoff",
@@ -280,9 +280,10 @@
             "failures": {
                 "401": "The credential is invalid, or the generation or its lease is no longer current.",
                 "403": "The manifest does not declare the domain as a provider profile, or the installation lacks the provider grant for it.",
+                "404": "The platform offers no source for the domain, so there is nothing to export yet, and no handoff of this installation is recorded. The status offered reports false; retry after it becomes true.",
                 "409": "Another installation holds the domain, or the idempotency key conflicts."
             },
-            "description": "Begin fences the platform writers of the domain and fixes one export of its configuration, credentials and history as ordered parts. While the export is open, repeating begin returns exported with the same digest and part count, so an interrupted import resumes. After commit, begin returns committed with the same digest and no part count."
+            "description": "Begin fences the platform writers of the domain and fixes one export of its configuration, credentials and history as ordered parts. While the export is open, repeating begin returns exported with the same digest and part count, so an interrupted import resumes. After commit, begin returns committed with the same digest and no part count. The digest of the export is documented on LegacyHandoffStatus: SHA-256 over a fixed label, the domain, the part count and the SHA-256 of each part. After an abort, begin fixes a fresh export; its digest changes only when the exported parts change, so unchanged source data yields the same digest again."
         },
         {
             "id": "readLegacyHandoffPart",
@@ -321,6 +322,24 @@
                 "409": "Another installation holds the domain, the digest differs from the export, or the idempotency key conflicts."
             },
             "description": "Commit exactly the digest that begin returned, after every part is imported durably. Commit retires the platform state once and transfers ownership to this installation. The result state is committed. Repeating commit with the same digest returns committed."
+        },
+        {
+            "id": "abortLegacyHandoff",
+            "socket": "core.sock",
+            "method": "POST",
+            "path": "/platform/v1/legacy-handoffs/{domain}/abort",
+            "pathParameter": "domain",
+            "summary": "Refuse an uncommitted built-in feature export and give the domain back",
+            "status": 200,
+            "request": "LegacyHandoffAbort",
+            "response": "LegacyHandoffAbortResult",
+            "idempotencyKey": true,
+            "failures": {
+                "401": "The credential is invalid, or the generation or its lease is no longer current.",
+                "403": "The manifest does not declare the domain as a provider profile, or the installation lacks the provider grant for it.",
+                "409": "The handoff is committed (problem code handoffCommitted) and cannot be aborted. Or another installation holds the domain, or the digest differs from the export (problem code conflict). Or the idempotency key was used for different input (problem code idempotencyConflict)."
+            },
+            "description": "Since protocol 1.1.0: an app that requires platformApi 1.1.0 or newer may call it. Abort is allowed only while the handoff of the domain is exported and not committed, and only for the installation that began it. The platform deletes the stored export, runs the source restore of the domain, returns the domain to the platform and resumes built-in features that begin paused, all in one transaction, and records the reason and the time for administrators. The detail is stored as given and never part of the status. Abort is idempotent per key: repeating it with the same key and input returns the same platform status, and reusing the key with other digest, reason or detail answers 409 idempotencyConflict. If no handoff of the domain exists any more, for example because the platform already aborted it when the installation became removable, abort has nothing to undo and returns platform. A committed handoff answers 409 handoffCommitted, because committing retired the platform state for good. A digest that differs from the recorded export answers 409 conflict and changes nothing. After abort the app may call begin again, which fixes a fresh export; its digest changes only when the exported parts change."
         }
     ]
 }

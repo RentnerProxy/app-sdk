@@ -8,6 +8,7 @@ import {
     checkPublicationBinding,
     contractVersion,
     ContractError,
+    currentProtocolVersion,
     packageDownloadUrl,
     packageReleaseAssets,
     parseAppManifest,
@@ -81,9 +82,78 @@ function applyMutation(
     }
 }
 
+function environment(version: string) {
+    return {
+        ...fixtures.environment,
+        platformApi: version,
+        appProtocol: version,
+        uiBridge: version,
+    }
+}
+
+function requiring(minimum: string) {
+    const range = '>=' + minimum + ' <2.0.0'
+    return {
+        ...structuredClone(fixtures.manifest),
+        requires: {
+            ...fixtures.manifest.requires,
+            platformApi: range,
+            appProtocol: range,
+            uiBridge: range,
+        },
+    }
+}
+
 describe('stable v1 app contract', () => {
     test('uses the stable contract version', () => {
-        expect(contractVersion).toBe('1.3.0')
+        expect(contractVersion).toBe('1.4.0')
+    })
+
+    describe('protocol version negotiation', () => {
+        test('advertises protocol 1.1.0 while the contract is 1.4.0', () => {
+            expect(currentProtocolVersion).toBe('1.1.0')
+            expect(contractVersion).not.toBe(currentProtocolVersion)
+        })
+
+        test('runs an app that requires 1.0.0 or newer on a 1.0.0 and a 1.1.0 platform', () => {
+            const manifest = requiring('1.0.0')
+            for (const version of ['1.0.0', '1.1.0', currentProtocolVersion])
+                expect(
+                    checkManifestCompatibility(manifest, environment(version))
+                        .id,
+                ).toBe(manifest.id)
+        })
+
+        test('refuses an app that requires 1.1.0 on a 1.0.0 platform and accepts it on 1.1.0', () => {
+            const manifest = requiring('1.1.0')
+            expect(() =>
+                checkManifestCompatibility(manifest, environment('1.0.0')),
+            ).toThrow(ContractError)
+            expect(
+                checkManifestCompatibility(manifest, environment('1.1.0')).id,
+            ).toBe(manifest.id)
+            // Each negotiated version is checked alone: a 1.0.0 UI bridge fails the app.
+            expect(() =>
+                checkManifestCompatibility(manifest, {
+                    ...environment('1.1.0'),
+                    platformApi: '1.0.0',
+                }),
+            ).toThrow(ContractError)
+        })
+
+        test('refuses an app that is capped below the platform version', () => {
+            const manifest = {
+                ...requiring('1.0.0'),
+                requires: {
+                    ...requiring('1.0.0').requires,
+                    platformApi: '>=1.0.0 <1.1.0',
+                },
+            }
+            checkManifestCompatibility(manifest, environment('1.0.0'))
+            expect(() =>
+                checkManifestCompatibility(manifest, environment('1.1.0')),
+            ).toThrow(ContractError)
+        })
     })
 
     test('exports the Zod schemas behind the validators', () => {

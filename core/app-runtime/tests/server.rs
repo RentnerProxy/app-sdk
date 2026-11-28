@@ -18,7 +18,7 @@ use hyper::{Request, client::conn::http1};
 use hyper_util::rt::TokioIo;
 use rentnerproxy_app_runtime::{
     ApiRequest, App, AppIdentity, AppProblem, AppServer, Bootstrap, Lifecycle, LifecycleChange,
-    ProviderInvocation, ProviderRegistration, Readiness, ServerError, UiBridge,
+    PROTOCOL_VERSION, ProviderInvocation, ProviderRegistration, Readiness, ServerError, UiBridge,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -108,13 +108,17 @@ impl App for Fixture {
 }
 
 fn bootstrap(directory: &Path) -> Bootstrap {
+    bootstrap_negotiating(directory, "1.0.0")
+}
+
+fn bootstrap_negotiating(directory: &Path, version: &str) -> Bootstrap {
     let document = json!({
         "formatVersion": 1,
         "appId": "rentnerproxy.greeting",
         "installationId": INSTALLATION,
         "generation": 3,
         "runtimeProfile": "rentnerproxy-linux-v1",
-        "versions": { "appProtocol": "1.0.0", "platformApi": "1.0.0", "uiBridge": "1.0.0" },
+        "versions": { "appProtocol": version, "platformApi": version, "uiBridge": version },
         "appSocket": directory.join("app.sock"),
         "coreSocket": directory.join("core.sock"),
         "appCredential": APP_CREDENTIAL,
@@ -159,9 +163,14 @@ fn providers() -> Readiness {
 }
 
 fn start(app: Fixture, readiness: Readiness) -> Running {
+    start_negotiating(app, readiness, "1.0.0")
+}
+
+fn start_negotiating(app: Fixture, readiness: Readiness, version: &str) -> Running {
     let directory = common::directory();
     let app = Arc::new(app);
-    let server = AppServer::bind(&bootstrap(directory.path()), readiness, Arc::clone(&app))
+    let bootstrap = bootstrap_negotiating(directory.path(), version);
+    let server = AppServer::bind(&bootstrap, readiness, Arc::clone(&app))
         .unwrap()
         .body_limit(4096);
     let (stop, stopped) = oneshot::channel();
@@ -290,6 +299,25 @@ async fn a_repeated_scope_header_is_rejected() {
         .unwrap();
     assert_eq!(sender.send_request(request).await.unwrap().status(), 403);
     server.stop().await;
+}
+
+/// The app reports the protocol version the platform negotiated, capped at the one this runtime
+/// implements: a 1.0.0 platform that compares it with what it advertised and a 1.1.0 platform
+/// both accept it.
+#[tokio::test]
+async fn readiness_reports_the_negotiated_protocol_version() {
+    for (negotiated, reported) in [
+        ("1.0.0", "1.0.0"),
+        ("1.1.0", "1.1.0"),
+        ("1.2.0", PROTOCOL_VERSION),
+        ("1.10.0", PROTOCOL_VERSION),
+    ] {
+        let server = start_negotiating(Fixture::default(), providers(), negotiated);
+        let ready = send(&server.socket, "GET", "/app/v1/ready", &[], b"").await;
+        assert_eq!(ready.status, 200, "{negotiated}");
+        assert_eq!(ready.json()["protocolVersion"], reported, "{negotiated}");
+        server.stop().await;
+    }
 }
 
 #[tokio::test]

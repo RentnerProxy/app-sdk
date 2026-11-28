@@ -2,6 +2,7 @@ use std::sync::LazyLock;
 
 use rentnerproxy_app_contracts::{
     CONTRACT_SCHEMA, ContractError, Contracts, ManifestEnvironment, PROTOCOL_VERSION,
+    ProtocolContracts,
 };
 use serde_json::{Value, json};
 
@@ -215,10 +216,11 @@ fn shared_cases_agree_with_the_typescript_contract() {
     }
 }
 
-/// Every protocol version the schema pins is the one the crate exposes, so a runtime that offers
-/// `PROTOCOL_VERSION` speaks the version the protocol documents accept.
+/// The schema pins no negotiated protocol version: platforms advertise and apps report any
+/// version of major 1, and manifest ranges decide compatibility. What it still pins are two
+/// independent wire versions, the provider API and the UI bridge message, both 1.0.0.
 #[test]
-fn the_schema_pins_the_exposed_protocol_version() {
+fn the_schema_pins_no_negotiated_protocol_version() {
     fn collect(value: &Value, versions: &mut Vec<String>) {
         match value {
             Value::Object(map) => {
@@ -239,7 +241,71 @@ fn the_schema_pins_the_exposed_protocol_version() {
     collect(&schema, &mut versions);
     assert!(!versions.is_empty());
     assert!(
-        versions.iter().all(|version| version == PROTOCOL_VERSION),
+        versions.iter().all(|version| version == "1.0.0"),
         "{versions:?}"
+    );
+    assert_eq!(PROTOCOL_VERSION, "1.1.0");
+    for schema in ["AppReadiness", "BootstrapDescriptor"] {
+        // A document that names the exposed version, or the version before it, is valid.
+        for version in [PROTOCOL_VERSION, "1.0.0"] {
+            let document = match schema {
+                "AppReadiness" => {
+                    json!({ "ready": true, "protocolVersion": version, "providers": [] })
+                }
+                _ => json!({
+                    "formatVersion": 1,
+                    "appId": "rentnerproxy.reference",
+                    "installationId": "reference-install",
+                    "generation": 7,
+                    "runtimeProfile": "rentnerproxy-linux-v1",
+                    "versions": { "appProtocol": version, "platformApi": version },
+                    "appSocket": "/run/rentnerproxy/reference/app.sock",
+                    "coreSocket": "/run/rentnerproxy/reference/core.sock",
+                    "appCredential": "a".repeat(64),
+                    "coreCredential": "b".repeat(64),
+                }),
+            };
+            ProtocolContracts::new()
+                .unwrap()
+                .validate(schema, &document)
+                .unwrap();
+        }
+    }
+}
+
+/// An app that requires protocol 1.0.0 or newer keeps working on a platform that advertises
+/// `PROTOCOL_VERSION`, and an app that requires the platform API 1.1.0 needs that platform.
+#[test]
+fn a_platform_advertising_the_exposed_protocol_version_runs_older_apps() {
+    fn environment(version: &str) -> Value {
+        let mut environment = FIXTURES["environment"].clone();
+        for member in ["platformApi", "appProtocol", "uiBridge"] {
+            environment[member] = json!(version);
+        }
+        environment
+    }
+    fn requiring(minimum: &str) -> Value {
+        let mut manifest = FIXTURES["manifest"].clone();
+        for member in ["platformApi", "appProtocol", "uiBridge"] {
+            manifest["requires"][member] = json!(format!(">={minimum} <2.0.0"));
+        }
+        manifest
+    }
+    let older = requiring("1.0.0");
+    for version in ["1.0.0", PROTOCOL_VERSION] {
+        check_compatibility(&older, &environment(version)).unwrap();
+    }
+    let newer = requiring("1.1.0");
+    assert_eq!(
+        check_compatibility(&newer, &environment("1.0.0")),
+        Err(ContractError::IncompatibleManifest)
+    );
+    check_compatibility(&newer, &environment(PROTOCOL_VERSION)).unwrap();
+    let mut capped = requiring("1.0.0");
+    capped["requires"]["platformApi"] = json!(">=1.0.0 <1.1.0");
+    check_compatibility(&capped, &environment("1.0.0")).unwrap();
+    assert_eq!(
+        check_compatibility(&capped, &environment(PROTOCOL_VERSION)),
+        Err(ContractError::IncompatibleManifest)
     );
 }

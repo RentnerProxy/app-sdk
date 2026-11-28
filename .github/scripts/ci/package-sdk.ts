@@ -324,7 +324,7 @@ fn main() {
     assert_eq!(readiness.socket(), HttpSocket::App);
     assert_eq!(readiness.path(), "/app/v1/ready");
     assert_eq!(CONTRACT_VERSION, "${version}");
-    assert_eq!(PROTOCOL_VERSION, "1.0.0");
+    assert_eq!(PROTOCOL_VERSION, "1.1.0");
     let schema: Value = serde_json::from_str(CONTRACT_SCHEMA).unwrap();
     assert_eq!(schema["$id"], format!("urn:rentnerproxy:app-contracts:{CONTRACT_VERSION}"));
     let probes: Value = serde_json::from_str(UPSTREAM_PROBE_FIXTURES).unwrap();
