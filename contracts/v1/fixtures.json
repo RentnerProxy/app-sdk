@@ -127,6 +127,74 @@
             "negotiated": null
         },
         {
+            "name": "a 1.1.0 app keeps 1.1.0 on a 1.2.0 platform",
+            "requires": {
+                "platformApi": ">=1.1.0 <2.0.0",
+                "appProtocol": ">=1.1.0 <2.0.0",
+                "uiBridge": ">=1.1.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.2.0",
+                "appProtocol": "1.2.0",
+                "uiBridge": "1.2.0"
+            },
+            "negotiated": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            }
+        },
+        {
+            "name": "a 1.2.0 app gets 1.2.0",
+            "requires": {
+                "platformApi": ">=1.2.0 <2.0.0",
+                "appProtocol": ">=1.2.0 <2.0.0",
+                "uiBridge": ">=1.2.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.2.0",
+                "appProtocol": "1.2.0",
+                "uiBridge": "1.2.0"
+            },
+            "negotiated": {
+                "platformApi": "1.2.0",
+                "appProtocol": "1.2.0",
+                "uiBridge": "1.2.0"
+            }
+        },
+        {
+            "name": "an app that reads permission keys from the UI context gets UI bridge 1.2.0",
+            "requires": {
+                "platformApi": ">=1.0.0 <2.0.0",
+                "appProtocol": ">=1.0.0 <2.0.0",
+                "uiBridge": ">=1.2.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.2.0",
+                "appProtocol": "1.2.0",
+                "uiBridge": "1.2.0"
+            },
+            "negotiated": {
+                "platformApi": "1.0.0",
+                "appProtocol": "1.0.0",
+                "uiBridge": "1.2.0"
+            }
+        },
+        {
+            "name": "an app that requires UI bridge 1.2.0 is incompatible with a 1.1.0 platform",
+            "requires": {
+                "platformApi": ">=1.0.0 <2.0.0",
+                "appProtocol": ">=1.0.0 <2.0.0",
+                "uiBridge": ">=1.2.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            },
+            "negotiated": null
+        },
+        {
             "name": "an app without a UI negotiates no UI bridge",
             "requires": {
                 "platformApi": ">=1.0.0 <2.0.0",

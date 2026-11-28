@@ -178,6 +178,17 @@ impl ProtocolContracts {
         if name == "LegacyHandoffPart" && json_text_len(&document["part"]) > MAX_PART_BYTES {
             return Err(ContractError::InvalidShape);
         }
+        // Strictly ascending permission keys are unique and sorted.
+        if name == "UiBridgeMessage"
+            && document["type"] == "context"
+            && document.get("permissionKeys").is_some_and(|keys| {
+                !array(keys)
+                    .windows(2)
+                    .all(|pair| string(&pair[0]) < string(&pair[1]))
+            })
+        {
+            return Err(ContractError::InvalidShape);
+        }
         let problem = match name {
             "Problem" => Some(document),
             "Operation" if document["status"] == "failed" => Some(&document["problem"]),

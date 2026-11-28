@@ -11,15 +11,15 @@ default-members = ["app-contracts"]
 resolver = "3"
 
 [workspace.package]
-version = "1.4.1"
+version = "1.5.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
 repository = "https://github.com/RentnerProxy/app-sdk"
 
 [workspace.dependencies]
-rentnerproxy-app-contracts = { path = "app-contracts", version = "1.4.1" }
-rentnerproxy-artifacts = { path = "artifacts", version = "1.4.1" }
+rentnerproxy-app-contracts = { path = "app-contracts", version = "1.5.0" }
+rentnerproxy-artifacts = { path = "artifacts", version = "1.5.0" }
 
 [profile.release]
 lto = "thin"

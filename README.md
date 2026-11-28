@@ -45,6 +45,7 @@ protocol features that an app may need, and it stays within major 1.
 | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | 1.0.0    | 1.0.0    | The first stable protocol.                                                                                                       |
 | 1.1.0    | 1.4.0    | `abortLegacyHandoff`, `offered` and `refused` in `LegacyHandoffStatus`, and `results` in `x-rentnerproxy-access` (list filters). |
+| 1.2.0    | 1.5.0    | `permissionKeys` in the UI bridge `context` message: the app's permission keys that the current user holds.                      |
 
 - A platform advertises the version it implements at installation, in the bootstrap descriptor and in the platform
   context. It checks an app's `requires.platformApi`, `requires.appProtocol` and `requires.uiBridge` ranges against that
@@ -66,6 +67,22 @@ protocol features that an app may need, and it stays within major 1.
   both are wire versions of their own and do not move with the protocol version.
 - The bootstrap descriptor and the readiness document accept any protocol version of major 1, because the manifest
   ranges decide compatibility. Do not pin a single version in an app.
+
+#### Permission keys in the UI context
+
+An app UI runs in a sandboxed iframe and cannot ask which of the app's permissions the current user holds. Since
+protocol 1.2.0 the host tells it in the UI bridge `context` message: `permissionKeys` lists the keys from the manifest
+`permissions` that the user holds, as the manifest declares them (without the app ID), unique and in ascending ASCII
+order, at most 64. The UI can then show a read-only view instead of a form whose save fails with `403`.
+
+- An app that wants the keys declares `requires.uiBridge` `>=1.2.0 <2.0.0`.
+- A host sends `permissionKeys` only to apps whose negotiated `uiBridge` is 1.2.0 or newer, and always includes it
+  for them. An empty array means that the user holds none of the keys.
+- A host never sends it to an app on an older bridge version, because the strict validators of those apps reject
+  unknown members.
+- The keys only help the UI choose what to show. The platform still enforces `x-rentnerproxy-access` on every call.
+- `bridgeVersion` in `runtime:bootstrap` stays the literal `1.0.0`. The negotiated `uiBridge` version, not
+  `bridgeVersion`, decides whether the context carries the keys.
 
 ## Legacy handoff
 
@@ -165,7 +182,8 @@ An app declares the operations its UI may call in the OpenAPI document that the 
 ```
 
 - `permissionKey` is required: a key from the manifest `permissions`. The platform requires the user to hold it.
-  The platform ignores an operation whose key the manifest does not declare.
+  The platform ignores an operation whose key the manifest does not declare. The UI learns which keys the user holds
+  from `permissionKeys` in the UI context (UI bridge 1.2.0).
 - `resource` is optional and guards a request that names one resource: `capability` is a capability from the manifest
   and `resourceIdField` the member of the request body that holds the resource ID as a string. The platform checks
   that the user may use that resource under the capability.

@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import { capabilityRequest } from './manifest.ts'
+import {
+    capabilityRequest,
+    maxPermissions,
+    permissionKey,
+} from './manifest.ts'
 import { appApiPayload } from './platform-api.ts'
 import { positiveInteger, recordId } from './primitives.ts'
 import { problem } from './wire.ts'
@@ -56,6 +60,20 @@ const context = z
             .regex(/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/),
         route,
         ready: z.boolean(),
+        permissionKeys: z
+            .array(permissionKey)
+            .max(maxPermissions)
+            .refine(
+                (keys) =>
+                    keys.every(
+                        (key, index) => index === 0 || keys[index - 1] < key,
+                    ),
+                'Permission keys must be unique and in ascending order.',
+            )
+            .optional()
+            .describe(
+                'UI bridge 1.2.0 and newer: the keys from the manifest permissions that the current user holds, as the manifest declares them without the app ID qualifier. The entries are unique and in ascending ASCII order, which the SDK checks. A host sends the member only to an app whose negotiated uiBridge version is 1.2.0 or newer, and always includes it for such an app: an empty array means that the user holds none of the keys. A host never sends it to an app on an older bridge version, because the strict validators of those apps reject unknown members. The keys only help the UI choose what to show: the platform still enforces x-rentnerproxy-access on every call. bridgeVersion in runtime:bootstrap stays 1.0.0.',
+            ),
     })
     .describe('The host sends current UI context on the active session port.')
 
@@ -119,12 +137,9 @@ const accessCapability = capabilityRequest.describe(
  */
 export const operationAccess = z
     .strictObject({
-        permissionKey: z
-            .string()
-            .regex(/^[a-z][a-z0-9-]{0,31}$/)
-            .describe(
-                'A key from the manifest permissions. The platform requires the user to hold it, qualified with the app ID, before it calls the operation. The platform ignores an operation whose key the manifest does not declare.',
-            ),
+        permissionKey: permissionKey.describe(
+            'A key from the manifest permissions. The platform requires the user to hold it, qualified with the app ID, before it calls the operation. The platform ignores an operation whose key the manifest does not declare.',
+        ),
         resource: z
             .strictObject({
                 capability: accessCapability,

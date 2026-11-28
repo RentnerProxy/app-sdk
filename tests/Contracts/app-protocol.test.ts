@@ -158,6 +158,25 @@ describe('app protocol v1', () => {
         }
     })
 
+    test('bounds the permission keys of the UI context like the manifest permissions', () => {
+        const { $defs } = buildContractDocuments()['contracts.schema.json']
+        const declared = $defs.AppManifest.properties?.permissions
+        const context = $defs.UiBridgeMessage.oneOf?.find(
+            ({ properties }) =>
+                typeof properties?.type === 'object' &&
+                properties.type.const === 'context',
+        )
+        if (typeof declared !== 'object' || !context)
+            throw new Error('The permission schemas are missing.')
+        expect(declared).toMatchObject({ type: 'array', maxItems: 64 })
+        expect(context.properties?.permissionKeys).toMatchObject({
+            type: 'array',
+            maxItems: declared.maxItems,
+            items: declared.items,
+        })
+        expect(context.required).not.toContain('permissionKeys')
+    })
+
     test('accepts exactly the provider profiles as legacy handoff domains', () => {
         const { $defs } = buildContractDocuments()['contracts.schema.json']
         expect($defs.LegacyHandoffDomain.enum).toEqual(providerProfile.options)

@@ -9,7 +9,12 @@ export {
     target,
     timestamp,
 } from './primitives.ts'
-export { appManifest, capabilityRequest, providerProfile } from './manifest.ts'
+export {
+    appManifest,
+    capabilityRequest,
+    permissionKey,
+    providerProfile,
+} from './manifest.ts'
 export {
     catalog,
     catalogRelease,
