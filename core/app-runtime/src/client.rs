@@ -19,8 +19,7 @@ use hyper::{
     header::{AUTHORIZATION, CONTENT_TYPE, HOST, HeaderName, HeaderValue},
 };
 use rentnerproxy_app_contracts::{
-    ContractError, DEFAULT_DEADLINE_MS, HttpMethod, HttpOperation, HttpRequestOptions, HttpSocket,
-    ProtocolContracts,
+    ContractError, HttpMethod, HttpOperation, HttpRequestOptions, HttpSocket, ProtocolContracts,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -31,7 +30,7 @@ pub use error::{ApiError, BoxError, EventError, PlatformError};
 pub use events::{EventHandler, EventStream, FollowError, PlatformEvent};
 pub use operation::{Operation, OperationStatus};
 
-use crate::{Bootstrap, Problem, contracts, secret::Secret, wire};
+use crate::{Bootstrap, DEFAULT_DEADLINE_MS, Problem, contracts, secret::Secret, wire};
 
 const INSTALLATION: HeaderName = HeaderName::from_static("x-app-installation");
 const GENERATION: HeaderName = HeaderName::from_static("x-app-generation");

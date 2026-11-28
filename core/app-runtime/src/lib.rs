@@ -93,7 +93,38 @@ use rentnerproxy_app_contracts::ProtocolContracts;
 static CONTRACTS: LazyLock<Result<ProtocolContracts, ContractError>> =
     LazyLock::new(ProtocolContracts::new);
 
+// The registry limits of http-operations.json. This crate keeps its own copy instead of the
+// constants of rentnerproxy-app-contracts, so it builds against every contracts release since
+// 1.2.0; a test keeps the copy equal to the registry.
+
+/// The largest JSON body, and the largest data of one event, in bytes (`rpcLimits.maxJsonBytes`).
+#[cfg(unix)]
+const MAX_JSON_BYTES: usize = 1_048_576;
+/// The deadline of a platform call that names none, in milliseconds
+/// (`rpcLimits.defaultDeadlineMs`).
+#[cfg(unix)]
+const DEFAULT_DEADLINE_MS: u64 = 10_000;
+
 /// The protocol validators, compiled once per process.
 fn contracts() -> Result<&'static ProtocolContracts, ContractError> {
     CONTRACTS.as_ref().map_err(|error| *error)
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    #[test]
+    fn limits_equal_the_http_registry() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../contracts/v1/http-operations.json"
+        );
+        let registry: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).expect("read the HTTP registry"))
+                .expect("a JSON registry");
+        assert_eq!(registry["limits"]["maxJsonBytes"], super::MAX_JSON_BYTES);
+        assert_eq!(
+            registry["limits"]["defaultDeadlineMs"],
+            super::DEFAULT_DEADLINE_MS
+        );
+    }
 }

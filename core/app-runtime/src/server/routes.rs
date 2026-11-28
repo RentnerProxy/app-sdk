@@ -7,7 +7,6 @@ use hyper::{
     body::Incoming,
     header::{AUTHORIZATION, CONTENT_TYPE},
 };
-use rentnerproxy_app_contracts::MAX_JSON_BYTES;
 use serde_json::{Value, json};
 use subtle::ConstantTimeEq;
 use tokio::time::timeout;
@@ -17,6 +16,7 @@ use super::{
     response::{self, Reply},
 };
 use crate::{
+    MAX_JSON_BYTES,
     headers::{has_media_type, unique},
     provider_result_answers, wire,
 };

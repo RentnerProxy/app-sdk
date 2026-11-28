@@ -21,13 +21,15 @@ crates=(
     rentnerproxy-app-runtime
 )
 
-# crates.io keeps a version forever, so a version this release skips must come from the tagged
-# commit: a rerun after a partial release, or the first version of a new crate, which the
-# maintainer publishes by hand from the tag. Cargo records the commit and crate path of a clean
-# checkout in .cargo_vcs_info.json.
+# crates.io keeps a version forever, so a version this release skips must be the tagged source:
+# a rerun after a partial release, or a version the maintainer published by hand from the tag.
+# Cargo records the commit and crate path of a clean checkout in .cargo_vcs_info.json, and every
+# packaged file except the ones Cargo generates must equal the package built from this checkout.
 verify_published() {
     local crate=$1
-    local archive="$downloads/$crate.crate"
+    local work="$downloads/$crate"
+    local archive="$work/published.crate"
+    mkdir -p "$work/published" "$work/tagged"
     curl --silent --show-error --fail --location --proto '=https' --max-time 120 \
         --user-agent "$user_agent" --output "$archive" \
         "https://static.crates.io/crates/$crate/$crate-$version.crate"
@@ -43,6 +45,19 @@ verify_published() {
         <<<"$provenance")
     if [[ "$published" != "$commit@core/${crate#rentnerproxy-}" ]]; then
         echo "$crate $version on crates.io comes from $published, not from $commit." >&2
+        return 1
+    fi
+    cargo package --manifest-path core/Cargo.toml --locked --no-verify --quiet \
+        --package "$crate" --target-dir "$work/target"
+    tar --extract --gzip --file "$archive" --directory "$work/published"
+    tar --extract --gzip --file "$work/target/package/$crate-$version.crate" \
+        --directory "$work/tagged"
+    # Cargo writes the normalized manifest, the lockfile and the provenance itself; the original
+    # manifest is kept as Cargo.toml.orig and compared.
+    if ! diff --recursive --brief \
+        --exclude=Cargo.toml --exclude=Cargo.lock --exclude=.cargo_vcs_info.json \
+        "$work/published/$crate-$version" "$work/tagged/$crate-$version"; then
+        echo "$crate $version on crates.io differs from the package of $commit." >&2
         return 1
     fi
 }

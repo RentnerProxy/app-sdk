@@ -1,8 +1,7 @@
 use std::collections::VecDeque;
 
-use rentnerproxy_app_contracts::MAX_JSON_BYTES;
-
 use super::EventError;
+use crate::MAX_JSON_BYTES;
 
 /// Room for a field name such as `data: ` and a trailing carriage return on one line.
 const MAX_LINE_BYTES: usize = MAX_JSON_BYTES + 16;
@@ -151,7 +150,7 @@ fn data_value(line: &[u8]) -> Option<&[u8]> {
 mod tests {
     use std::collections::VecDeque;
 
-    use rentnerproxy_app_contracts::MAX_JSON_BYTES;
+    use crate::MAX_JSON_BYTES;
 
     use super::{EventError, SseDecoder};
 

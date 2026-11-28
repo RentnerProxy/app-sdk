@@ -12,14 +12,12 @@ use hyper_util::{
     rt::{TokioIo, TokioTimer},
     server::graceful::GracefulShutdown,
 };
-use rentnerproxy_app_contracts::{
-    ContractError, MAX_JSON_BYTES, PROTOCOL_VERSION, ProtocolContracts,
-};
+use rentnerproxy_app_contracts::{ContractError, PROTOCOL_VERSION, ProtocolContracts};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::{net::UnixListener, sync::Semaphore, task::JoinSet, time::sleep};
 
-use crate::{Bootstrap, ProviderRegistration, contracts};
+use crate::{Bootstrap, MAX_JSON_BYTES, ProviderRegistration, contracts};
 
 const MAX_CONNECTIONS: usize = 32;
 const MAX_HEADER_BYTES: usize = 16_384;

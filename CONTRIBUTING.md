@@ -68,7 +68,7 @@ A release publishes the five Rust crates to crates.io (`rentnerproxy-artifacts`,
     ```
 
 4. [release.yml](.github/workflows/release.yml) runs without a manual step. It verifies that the tag equals the versions and that its commit is on `main`, and creates the GitHub release with a building banner. Then it runs the full checks, builds and smoke-tests the packages, and publishes the crates in dependency order and the npm package. Finally it attaches the packages and replaces the banner with the release notes: the packages, the merged pull requests by category, the contributors and the comparison with the previous release.
-5. If a step fails, the release shows a failure banner. Every publishing step skips a version that already exists, so rerunning the failed jobs completes the release. A crate version is skipped only when crates.io records the tagged commit as its source; otherwise the release fails, because a published version cannot be replaced.
+5. If a step fails, the release shows a failure banner. Every publishing step skips a version that already exists, so rerunning the failed jobs completes the release. A crate version is skipped only when crates.io records the tagged commit as its source and its files equal the package of that commit; otherwise the release fails, because a published version cannot be replaced.
 
 The repository rulesets let only the maintainer create or change release tags. The publishing jobs run in the GitHub environment `release`, which only allows tags matching `v*.*.*`. The status banners live in [.github/assets/release-banners](.github/assets/release-banners).
 
@@ -77,10 +77,12 @@ The repository rulesets let only the maintainer create or change release tags. T
 All packages are published only through trusted publishing; no registry tokens are stored or accepted. Trusted publisher settings (repository owner `RentnerProxy`, repository `app-sdk`, workflow `release.yml`, environment `release`):
 
 - crates.io: on each of the five crates, Settings, Trusted Publishing, Add (GitHub).
-- A new crate: crates.io offers trusted publishing only for a crate that exists, so the first release that contains a new crate stops at "Publish crates" after publishing the others. Then the maintainer:
-    1. publishes the new crate once, with their own short-lived token scoped to that crate, from a clean checkout of the release tag, so crates.io records the tagged commit: `cargo publish --manifest-path core/Cargo.toml --locked --package <crate>`;
-    2. adds the trusted publisher to that crate and deletes the token;
-    3. reruns the failed jobs of the release, which skip the published versions and finish the npm package and the GitHub release.
+- A new crate: crates.io offers trusted publishing only for a crate that exists. A new crate builds against the versions of the other crates already on crates.io, so before the next release the maintainer:
+    1. publishes it once by hand, with their own short-lived token scoped to that crate, from a clean checkout of the `main` commit that added it: first `cargo publish --manifest-path core/Cargo.toml --locked --package <crate> --dry-run`, then the same command without `--dry-run`;
+    2. adds the trusted publisher to that crate and deletes the token.
+
+    The next release publishes the crate's next version through trusted publishing like the others. A release that reaches a crate without a trusted publisher stops at "Publish crates"; publishing that version by hand from a clean checkout of the tag and rerunning the failed jobs completes it.
+
 - npm: on `@rentnerproxy/app-contracts`, Settings, Trusted Publisher, GitHub Actions. The repository URL in `packages/app-contracts/package.json` must stay exactly `git+https://github.com/RentnerProxy/app-sdk.git`.
 
 The workflow grants `id-token: write` only to the two publishing jobs. npm trusted publishing needs npm 11.5.1 or later and Node 22.14 or later; the workflow uses Node 24.

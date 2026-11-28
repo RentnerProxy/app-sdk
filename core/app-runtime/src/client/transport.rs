@@ -4,10 +4,10 @@ use bytes::Bytes;
 use http_body_util::{BodyExt, Full, LengthLimitError, Limited};
 use hyper::{Request, Response, body::Incoming, client::conn::http1};
 use hyper_util::rt::TokioIo;
-use rentnerproxy_app_contracts::MAX_JSON_BYTES;
 use tokio::{net::UnixStream, task::JoinHandle};
 
 use super::{BoxError, PlatformError};
+use crate::MAX_JSON_BYTES;
 
 /// The task that drives one HTTP/1.1 connection. Dropping it closes the connection, so a
 /// response body stays readable exactly as long as its guard lives.
