@@ -1,0 +1,4 @@
+title = "RentnerProxy App SDK"
+
+[extend]
+useDefault = true

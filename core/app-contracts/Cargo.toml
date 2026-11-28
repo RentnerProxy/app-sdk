@@ -1,0 +1,26 @@
+[package]
+name = "rentnerproxy-app-contracts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Versioned RentnerProxy app contract types and offline validators"
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/rentnerproxy-app-contracts"
+readme = "README.md"
+keywords = ["rentnerproxy", "app", "contract", "json-schema", "validation"]
+categories = ["api-bindings", "web-programming"]
+# build.rs bundles the two JSON documents from the crate directory when packaged.
+# `bun run contracts:generate` keeps these copies identical to contracts/v1.
+include = [
+    "build.rs",
+    "src/**",
+    "contracts.schema.json",
+    "upstream-probe-fixtures.json",
+    "README.md",
+    "LICENSE",
+]
+
+[dependencies]
+jsonschema = { version = "0.63.0", default-features = false }
+serde_json = "1.0"

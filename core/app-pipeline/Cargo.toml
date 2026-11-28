@@ -1,0 +1,54 @@
+[package]
+name = "rentnerproxy-app-pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Package, evidence and smoke-probe operations for RentnerProxy app releases"
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/rentnerproxy-app-pipeline"
+readme = "README.md"
+keywords = ["rentnerproxy", "app", "package", "sbom", "verification"]
+categories = ["development-tools", "filesystem"]
+include = ["src/**", "tests/unit/**", "README.md", "LICENSE"]
+
+[features]
+default = ["pipeline"]
+# The smoke module alone stays small enough for a static probe binary; disable the default
+# feature to build only that part.
+pipeline = [
+    "dep:getrandom",
+    "dep:hex",
+    "dep:regex",
+    "dep:rustix",
+    "dep:time",
+    "dep:uuid",
+    "dep:windows-sys",
+    "dep:zstd",
+]
+
+[dependencies]
+getrandom = { version = "0.4.3", optional = true }
+hex = { version = "0.4.3", optional = true }
+regex = { version = "1.13", optional = true }
+rentnerproxy-app-contracts.workspace = true
+rentnerproxy-artifacts.workspace = true
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+tempfile = "3"
+time = { version = "0.3", features = ["formatting", "parsing"], optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
+zstd = { version = "0.14.4", default-features = false, optional = true }
+
+[target.'cfg(unix)'.dependencies]
+httparse = "1.10"
+libc = "0.2.191"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+rustix = { version = "1.1.6", features = ["fs"], optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"], optional = true }
+
+[dev-dependencies]
+httparse = "1.10"

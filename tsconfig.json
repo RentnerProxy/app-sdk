@@ -1,0 +1,24 @@
+{
+    "include": ["**/*.ts"],
+    "exclude": ["node_modules", "core/target", ".tools", "packages/*/dist"],
+
+    "compilerOptions": {
+        "target": "ES2024",
+        "module": "ESNext",
+        "lib": ["ES2024"],
+        "types": ["bun"],
+
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+
+        "skipLibCheck": true,
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUncheckedSideEffectImports": true
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "name": "rentnerproxy-app-sdk",
+    "private": true,
+    "type": "module",
+    "packageManager": "bun@1.4.5",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test": "bun run core:tooling:build && bun --no-env-file test",
+        "contracts:generate": "bun run core:tooling:build && bun run --no-env-file scripts/generate-contracts.ts",
+        "contracts:check": "bun run core:tooling:build && bun run --no-env-file scripts/generate-contracts.ts --check",
+        "package:build": "bun run --no-env-file .github/scripts/ci/package-sdk.ts",
+        "release:check": "bun run --no-env-file .github/scripts/release/check-versions.ts",
+        "verify": "bun run core:format:check && bun run core:lint && bun run core:test && bun run contracts:check && bun run typecheck && bun run lint && bun run format:check && bun run test",
+        "lint": "oxlint .",
+        "lint:fix": "oxlint --fix .",
+        "format": "bun fmt .",
+        "format:check": "bun fmt --check .",
+        "core:tooling:build": "bun run --no-env-file scripts/core-tooling.ts tooling-build",
+        "core:check": "bun run --no-env-file scripts/core-tooling.ts check",
+        "core:test": "bun run --no-env-file scripts/core-tooling.ts test",
+        "core:lint": "bun run --no-env-file scripts/core-tooling.ts lint",
+        "core:format": "bun run --no-env-file scripts/core-tooling.ts format",
+        "core:format:check": "bun run --no-env-file scripts/core-tooling.ts format:check"
+    },
+    "devDependencies": {
+        "@types/bun": "^1.4.5",
+        "@types/node": "^26.6.11",
+        "oxlint": "^1.95.0",
+        "oxlint-tsgolint": "^7.0.2008",
+        "typescript": "7.0.2",
+        "zod": "^4.6.7"
+    }
+}

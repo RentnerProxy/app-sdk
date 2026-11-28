@@ -1,0 +1,57 @@
+{
+    "name": "@rentnerproxy/app-contracts",
+    "version": "1.0.0",
+    "description": "Versioned RentnerProxy app contract types and validators",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/RentnerProxy/app-sdk.git",
+        "directory": "packages/app-contracts"
+    },
+    "homepage": "https://github.com/RentnerProxy/app-sdk#readme",
+    "bugs": {
+        "url": "https://github.com/RentnerProxy/app-sdk/issues"
+    },
+    "keywords": [
+        "rentnerproxy",
+        "app",
+        "contract",
+        "json-schema",
+        "zod"
+    ],
+    "type": "module",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./contracts.schema.json": "./contracts.schema.json",
+        "./openapi.json": "./openapi.json",
+        "./fixtures.json": "./fixtures.json",
+        "./http-fixtures.json": "./http-fixtures.json",
+        "./protocol-fixtures.json": "./protocol-fixtures.json",
+        "./upstream-probe-fixtures.json": "./upstream-probe-fixtures.json",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "LICENSE",
+        "README.md",
+        "contracts.schema.json",
+        "openapi.json",
+        "fixtures.json",
+        "http-fixtures.json",
+        "protocol-fixtures.json",
+        "upstream-probe-fixtures.json"
+    ],
+    "engines": {
+        "node": ">=20"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "zod": "^4.6.7"
+    }
+}

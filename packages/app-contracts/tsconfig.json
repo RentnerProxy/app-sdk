@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "module": "NodeNext",
+        "target": "ES2023",
+        "strict": true,
+        "types": [],
+        "rootDir": "../../contracts/v1",
+        "outDir": "dist",
+        "declaration": true,
+        "rewriteRelativeImportExtensions": true
+    },
+    "files": ["../../contracts/v1/index.ts"]
+}

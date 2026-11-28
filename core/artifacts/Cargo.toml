@@ -1,0 +1,22 @@
+[package]
+name = "rentnerproxy-artifacts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bounded JSON, file and stream helpers for verifying RentnerProxy app artifacts"
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/rentnerproxy-artifacts"
+readme = "README.md"
+keywords = ["rentnerproxy", "artifacts", "sha256", "json", "verification"]
+categories = ["filesystem", "cryptography"]
+include = ["src/**", "README.md", "LICENSE"]
+
+[dependencies]
+cap-fs-ext = "4.0.3"
+cap-std = "4.0.3"
+hex = "0.4.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.11.1"
+tempfile = "3"

@@ -1,0 +1,4007 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:rentnerproxy:app-contracts:1.0.0",
+    "title": "RentnerProxy App Contracts",
+    "description": "Enable JSON Schema format assertions when validating these documents. The SDK validates formats including IP addresses and timestamps.",
+    "$ref": "#/$defs/Catalog",
+    "$defs": {
+        "JsonValue": {
+            "anyOf": [
+                {
+                    "type": "string"
+                },
+                {
+                    "type": "number"
+                },
+                {
+                    "type": "boolean"
+                },
+                {
+                    "type": "null"
+                },
+                {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/JsonValue"
+                    }
+                },
+                {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/JsonValue"
+                    }
+                }
+            ]
+        },
+        "SourceIdentity": {
+            "type": "object",
+            "properties": {
+                "repositoryId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,19}$"
+                },
+                "commit": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{40}$"
+                }
+            },
+            "required": [
+                "repositoryId",
+                "commit"
+            ],
+            "additionalProperties": false,
+            "description": "Immutable GitHub repository ID and exact source commit."
+        },
+        "AppManifest": {
+            "type": "object",
+            "properties": {
+                "formatVersion": {
+                    "type": "number",
+                    "const": 1,
+                    "description": "Wire version. Readers reject unknown versions and unknown fields. Changes to a closed shape, allowed value, or meaning require a new wire version after v1 stabilizes."
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?\\.[a-z](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                },
+                "version": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?$"
+                },
+                "target": {
+                    "type": "string",
+                    "enum": [
+                        "linux-amd64",
+                        "linux-arm64"
+                    ]
+                },
+                "source": {
+                    "$ref": "#/$defs/SourceIdentity"
+                },
+                "display": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,80}$"
+                        },
+                        "summary": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,400}$"
+                        },
+                        "license": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9.+-]{0,63}$"
+                        }
+                    },
+                    "required": [
+                        "name",
+                        "summary",
+                        "license"
+                    ],
+                    "additionalProperties": false
+                },
+                "requires": {
+                    "type": "object",
+                    "properties": {
+                        "runtimeProfile": {
+                            "type": "string",
+                            "const": "rentnerproxy-linux-v1",
+                            "description": "Native Linux appliance profile exercised on AMD64 and ARM64. Runtime compatibility is checked against the supported appliance profile at installation."
+                        },
+                        "platformApi": {
+                            "type": "string",
+                            "pattern": "^>=1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5}) <(?:1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})|2\\.0\\.0)$",
+                            "description": "Inclusive minimum and exclusive maximum within protocol major 1. The minimum must be less than the maximum."
+                        },
+                        "appProtocol": {
+                            "type": "string",
+                            "pattern": "^>=1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5}) <(?:1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})|2\\.0\\.0)$",
+                            "description": "Inclusive minimum and exclusive maximum within protocol major 1. The minimum must be less than the maximum."
+                        },
+                        "uiBridge": {
+                            "type": "string",
+                            "pattern": "^>=1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5}) <(?:1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})|2\\.0\\.0)$",
+                            "description": "Inclusive minimum and exclusive maximum within protocol major 1. The minimum must be less than the maximum."
+                        },
+                        "engineCapabilities": {
+                            "maxItems": 2,
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "caddy.load-balancing.v1",
+                                    "caddy.crowdsec.v1"
+                                ]
+                            }
+                        }
+                    },
+                    "required": [
+                        "runtimeProfile",
+                        "platformApi",
+                        "appProtocol",
+                        "engineCapabilities"
+                    ],
+                    "additionalProperties": false
+                },
+                "entrypoint": {
+                    "type": "string",
+                    "const": "bin/app"
+                },
+                "api": {
+                    "type": "string",
+                    "const": "api/openapi.json"
+                },
+                "configSchema": {
+                    "type": "string",
+                    "maxLength": 240,
+                    "pattern": "^schemas\\/(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*\\/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*\\.(?:json)$"
+                },
+                "ui": {
+                    "type": "object",
+                    "properties": {
+                        "entrypoint": {
+                            "type": "string",
+                            "maxLength": 240,
+                            "pattern": "^ui\\/(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*\\/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*\\.(?:html)$"
+                        },
+                        "slots": {
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "navigation",
+                                    "proxyHostTab",
+                                    "dashboardWidget",
+                                    "search"
+                                ]
+                            }
+                        }
+                    },
+                    "required": [
+                        "entrypoint",
+                        "slots"
+                    ],
+                    "additionalProperties": false
+                },
+                "providers": {
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "monitoring",
+                            "docker-discovery",
+                            "load-balancer",
+                            "dns",
+                            "oidc",
+                            "crowdsec"
+                        ]
+                    }
+                },
+                "capabilities": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "proxy.hosts.read.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "proxy.hosts.manage-owned.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "ownedProxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "diagnostics.upstream.probe.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "diagnostics.upstream.probe.v2"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "notifications.publish.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "installation"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "notifications.incidents.manage.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "installation"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "docker.inventory.observe.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "dockerConnections"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "dns.challenge.manage.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "dnsZones"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "engine.contributions.submit.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "ownedEngineResources"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "identity.provider.register.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "identityProviders"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "access.logs.read.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "security.enforcement.contribute.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "ownedEngineResources"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            }
+                        ],
+                        "description": "Requested resource scope type. Grants and resource IDs are assigned by the local administrator."
+                    }
+                },
+                "permissions": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                    },
+                    "description": "App-owned permission keys. The platform qualifies keys with the app ID."
+                },
+                "data": {
+                    "type": "object",
+                    "properties": {
+                        "targetVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                        },
+                        "readVersions": {
+                            "minItems": 1,
+                            "maxItems": 64,
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "writeVersions": {
+                            "minItems": 1,
+                            "maxItems": 64,
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
+                            }
+                        },
+                        "migrations": {
+                            "maxItems": 64,
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "fromVersion": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2147483646
+                                    },
+                                    "toVersion": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 2147483647
+                                    },
+                                    "path": {
+                                        "type": "string",
+                                        "maxLength": 240,
+                                        "pattern": "^migrations\\/(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*\\/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*\\.(?:sql|json)$"
+                                    }
+                                },
+                                "required": [
+                                    "fromVersion",
+                                    "toVersion",
+                                    "path"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    },
+                    "required": [
+                        "targetVersion",
+                        "readVersions",
+                        "writeVersions",
+                        "migrations"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Write versions must be readable and include the target version. Order migrations by source version. Every declared forward migration must lead to the target, with one outgoing step per source version. Zero denotes fresh state."
+                },
+                "incidentCategories": {
+                    "description": "Incident categories the app opens with notifications.incidents.manage.v1. Users subscribe to each category. The SDK checks unique IDs, and that the categories and the capability are declared together.",
+                    "minItems": 1,
+                    "maxItems": 16,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "description": "App-local category ID. Keep it stable across releases: subscriptions refer to it together with the app ID.",
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "name": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}\\p{Cf}\\p{Zl}\\p{Zp}]{1,80}$",
+                                "description": "Name users see when they subscribe and in notifications: one line of plain text without format characters."
+                            },
+                            "resource": {
+                                "type": "string",
+                                "enum": [
+                                    "proxyHost",
+                                    "none"
+                                ],
+                                "description": "What each incident of the category refers to. A proxyHost incident names a host the app may read or probe, and only users who may view that host receive it."
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "resource"
+                        ],
+                        "additionalProperties": false
+                    }
+                },
+                "resources": {
+                    "type": "object",
+                    "properties": {
+                        "startupTimeoutMs": {
+                            "type": "integer",
+                            "minimum": 100,
+                            "maximum": 120000
+                        },
+                        "drainTimeoutMs": {
+                            "type": "integer",
+                            "minimum": 100,
+                            "maximum": 120000
+                        },
+                        "memoryMiB": {
+                            "type": "integer",
+                            "minimum": 16,
+                            "maximum": 16384
+                        },
+                        "processLimit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 64
+                        }
+                    },
+                    "required": [
+                        "startupTimeoutMs",
+                        "drainTimeoutMs",
+                        "memoryMiB",
+                        "processLimit"
+                    ],
+                    "additionalProperties": false
+                }
+            },
+            "required": [
+                "formatVersion",
+                "id",
+                "version",
+                "target",
+                "source",
+                "display",
+                "requires",
+                "entrypoint",
+                "api",
+                "providers",
+                "capabilities",
+                "permissions",
+                "resources"
+            ],
+            "additionalProperties": false,
+            "description": "app.json inside a self-contained tar.zst. Omitted optional blocks are absent, never null. Runtime compatibility, safe extraction, and signed approval are independent checks."
+        },
+        "PackageArtifact": {
+            "type": "object",
+            "properties": {
+                "manifest": {
+                    "$ref": "#/$defs/AppManifest"
+                },
+                "archive": {
+                    "type": "object",
+                    "properties": {
+                        "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "sizeBytes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                        }
+                    },
+                    "required": [
+                        "sha256",
+                        "sizeBytes"
+                    ],
+                    "additionalProperties": false
+                },
+                "manifestSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "SHA-256 of the exact app.json bytes inside the archive."
+                },
+                "sbom": {
+                    "type": "object",
+                    "properties": {
+                        "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "sizeBytes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 16777216
+                        }
+                    },
+                    "required": [
+                        "sha256",
+                        "sizeBytes"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Release asset <archive filename>.sbom.json."
+                },
+                "provenance": {
+                    "type": "object",
+                    "properties": {
+                        "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "sizeBytes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 16777216
+                        }
+                    },
+                    "required": [
+                        "sha256",
+                        "sizeBytes"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Release asset <archive filename>.provenance.json."
+                }
+            },
+            "required": [
+                "manifest",
+                "archive",
+                "manifestSha256",
+                "sbom",
+                "provenance"
+            ],
+            "additionalProperties": false
+        },
+        "CatalogRelease": {
+            "type": "object",
+            "properties": {
+                "appId": {
+                    "type": "string",
+                    "pattern": "^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?\\.[a-z](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                },
+                "version": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?$"
+                },
+                "source": {
+                    "$ref": "#/$defs/SourceIdentity"
+                },
+                "publisher": {
+                    "type": "object",
+                    "properties": {
+                        "namespace": {
+                            "type": "string",
+                            "pattern": "^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?$"
+                        },
+                        "name": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,80}$"
+                        }
+                    },
+                    "required": [
+                        "namespace",
+                        "name"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Signed public display identity. The namespace must match the app ID. Only the trusted RentnerProxy publisher owns rentnerproxy."
+                },
+                "packages": {
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/PackageArtifact"
+                    }
+                },
+                "icon": {
+                    "type": "object",
+                    "properties": {
+                        "format": {
+                            "type": "string",
+                            "enum": [
+                                "png",
+                                "webp"
+                            ]
+                        },
+                        "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "sizeBytes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2097152
+                        }
+                    },
+                    "required": [
+                        "format",
+                        "sha256",
+                        "sizeBytes"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Verified catalog target at assets/<sha256>.<format>, relative to the catalog repository."
+                },
+                "notes": {
+                    "type": "string",
+                    "pattern": "^(?:[^\\p{Cc}\\p{Cs}]|\\n){1,2000}$"
+                }
+            },
+            "required": [
+                "appId",
+                "version",
+                "source",
+                "publisher",
+                "packages"
+            ],
+            "additionalProperties": false,
+            "description": "Public install/display data for one version. Each target has its own manifest and archive identity. The release tag is <appId>-v<version> and the asset is <appId>-<version>-<target>.tar.zst in RentnerProxy/app-catalog."
+        },
+        "Revocation": {
+            "type": "object",
+            "properties": {
+                "appId": {
+                    "type": "string",
+                    "pattern": "^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?\\.[a-z](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                },
+                "version": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?$"
+                },
+                "revokedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                    "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "withdrawn",
+                        "security",
+                        "invalidPublication"
+                    ]
+                }
+            },
+            "required": [
+                "appId",
+                "version",
+                "revokedAt",
+                "reason"
+            ],
+            "additionalProperties": false,
+            "description": "Revocation applies to all targets of the specified app version."
+        },
+        "Catalog": {
+            "type": "object",
+            "properties": {
+                "formatVersion": {
+                    "type": "number",
+                    "const": 1,
+                    "description": "Wire version. Readers reject unknown versions and unknown fields. Changes to a closed shape, allowed value, or meaning require a new wire version after v1 stabilizes."
+                },
+                "revision": {
+                    "$ref": "#/$defs/Generation"
+                },
+                "releases": {
+                    "maxItems": 4096,
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/CatalogRelease"
+                    }
+                },
+                "revocations": {
+                    "maxItems": 4096,
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/Revocation"
+                    }
+                }
+            },
+            "required": [
+                "formatVersion",
+                "revision",
+                "releases",
+                "revocations"
+            ],
+            "additionalProperties": false,
+            "description": "Catalog target payload for TUF. Verify its bytes and metadata before use. Releases and revocations are unique by app ID and version and disjoint. Website account, rating, and statistics data are outside this contract."
+        },
+        "Candidate": {
+            "type": "object",
+            "properties": {
+                "formatVersion": {
+                    "type": "number",
+                    "const": 1,
+                    "description": "Wire version. Readers reject unknown versions and unknown fields. Changes to a closed shape, allowed value, or meaning require a new wire version after v1 stabilizes."
+                },
+                "id": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "revision": {
+                    "$ref": "#/$defs/Generation"
+                },
+                "source": {
+                    "$ref": "#/$defs/SourceIdentity"
+                },
+                "build": {
+                    "type": "object",
+                    "properties": {
+                        "repositoryId": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,19}$"
+                        },
+                        "workflowCommit": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}$"
+                        },
+                        "workflowPath": {
+                            "type": "string",
+                            "maxLength": 160,
+                            "pattern": "^\\.github\\/workflows\\/[a-zA-Z0-9_-]+\\.ya?ml$"
+                        },
+                        "runId": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,19}$"
+                        },
+                        "attempt": {
+                            "$ref": "#/$defs/Generation"
+                        }
+                    },
+                    "required": [
+                        "repositoryId",
+                        "workflowCommit",
+                        "workflowPath",
+                        "runId",
+                        "attempt"
+                    ],
+                    "additionalProperties": false
+                },
+                "evidence": {
+                    "type": "object",
+                    "properties": {
+                        "revision": {
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "report": {
+                            "type": "object",
+                            "properties": {
+                                "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$"
+                                },
+                                "sizeBytes": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 2147483647
+                                }
+                            },
+                            "required": [
+                                "sha256",
+                                "sizeBytes"
+                            ],
+                            "additionalProperties": false
+                        },
+                        "result": {
+                            "type": "string",
+                            "const": "passed"
+                        }
+                    },
+                    "required": [
+                        "revision",
+                        "report",
+                        "result"
+                    ],
+                    "additionalProperties": false
+                },
+                "release": {
+                    "$ref": "#/$defs/CatalogRelease"
+                }
+            },
+            "required": [
+                "formatVersion",
+                "id",
+                "revision",
+                "source",
+                "build",
+                "evidence",
+                "release"
+            ],
+            "additionalProperties": false,
+            "description": "Private candidate snapshot. The validation report and each target archive have their own byte identity. A record claiming success does not establish trusted validation evidence."
+        },
+        "Approval": {
+            "type": "object",
+            "properties": {
+                "formatVersion": {
+                    "type": "number",
+                    "const": 1,
+                    "description": "Wire version. Readers reject unknown versions and unknown fields. Changes to a closed shape, allowed value, or meaning require a new wire version after v1 stabilizes."
+                },
+                "id": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "revision": {
+                    "$ref": "#/$defs/Generation"
+                },
+                "actorId": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "approvedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                    "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                },
+                "candidate": {
+                    "$ref": "#/$defs/Candidate"
+                }
+            },
+            "required": [
+                "formatVersion",
+                "id",
+                "revision",
+                "actorId",
+                "approvedAt",
+                "candidate"
+            ],
+            "additionalProperties": false,
+            "description": "Private approval for the entire candidate snapshot, including ordered arrays. Resolve actor permissions and current approval state at the trusted publication boundary."
+        },
+        "Publication": {
+            "type": "object",
+            "properties": {
+                "formatVersion": {
+                    "type": "number",
+                    "const": 1,
+                    "description": "Wire version. Readers reject unknown versions and unknown fields. Changes to a closed shape, allowed value, or meaning require a new wire version after v1 stabilizes."
+                },
+                "id": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "approvalId": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "approvalRevision": {
+                    "$ref": "#/$defs/Generation"
+                },
+                "catalogRevision": {
+                    "$ref": "#/$defs/Generation"
+                },
+                "publishedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                    "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                },
+                "run": {
+                    "type": "object",
+                    "properties": {
+                        "repositoryId": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,19}$"
+                        },
+                        "workflowCommit": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}$"
+                        },
+                        "workflowPath": {
+                            "type": "string",
+                            "maxLength": 160,
+                            "pattern": "^\\.github\\/workflows\\/[a-zA-Z0-9_-]+\\.ya?ml$"
+                        },
+                        "runId": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]{0,19}$"
+                        },
+                        "attempt": {
+                            "$ref": "#/$defs/Generation"
+                        }
+                    },
+                    "required": [
+                        "repositoryId",
+                        "workflowCommit",
+                        "workflowPath",
+                        "runId",
+                        "attempt"
+                    ],
+                    "additionalProperties": false
+                },
+                "release": {
+                    "$ref": "#/$defs/CatalogRelease"
+                }
+            },
+            "required": [
+                "formatVersion",
+                "id",
+                "approvalId",
+                "approvalRevision",
+                "catalogRevision",
+                "publishedAt",
+                "run",
+                "release"
+            ],
+            "additionalProperties": false,
+            "description": "Private publication receipt. Reconcile by immutable approval revision and exact release contents. Record publication only after the unchanged package bytes and matching signed catalog are available."
+        },
+        "RecordId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        },
+        "Generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+        },
+        "BootstrapDescriptor": {
+            "type": "object",
+            "properties": {
+                "formatVersion": {
+                    "type": "number",
+                    "const": 1,
+                    "description": "Wire version. Readers reject unknown versions and unknown fields. Changes to a closed shape, allowed value, or meaning require a new wire version after v1 stabilizes."
+                },
+                "appId": {
+                    "type": "string",
+                    "pattern": "^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?\\.[a-z](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                },
+                "installationId": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "generation": {
+                    "$ref": "#/$defs/Generation"
+                },
+                "runtimeProfile": {
+                    "type": "string",
+                    "const": "rentnerproxy-linux-v1",
+                    "description": "Native Linux appliance profile exercised on AMD64 and ARM64. Runtime compatibility is checked against the supported appliance profile at installation."
+                },
+                "versions": {
+                    "type": "object",
+                    "properties": {
+                        "appProtocol": {
+                            "type": "string",
+                            "const": "1.0.0"
+                        },
+                        "platformApi": {
+                            "type": "string",
+                            "const": "1.0.0"
+                        },
+                        "uiBridge": {
+                            "type": "string",
+                            "const": "1.0.0"
+                        }
+                    },
+                    "required": [
+                        "appProtocol",
+                        "platformApi"
+                    ],
+                    "additionalProperties": false
+                },
+                "appSocket": {
+                    "type": "string",
+                    "maxLength": 107,
+                    "pattern": "^(?:\\/[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*)+\\/app\\.sock$"
+                },
+                "coreSocket": {
+                    "type": "string",
+                    "maxLength": 107,
+                    "pattern": "^(?:\\/[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*)+\\/core\\.sock$"
+                },
+                "appCredential": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_-]{32,128}$",
+                    "description": "Opaque credential issued for one socket direction and installation generation."
+                },
+                "coreCredential": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_-]{32,128}$",
+                    "description": "Opaque credential issued for one socket direction and installation generation."
+                }
+            },
+            "required": [
+                "formatVersion",
+                "appId",
+                "installationId",
+                "generation",
+                "runtimeProfile",
+                "versions",
+                "appSocket",
+                "coreSocket",
+                "appCredential",
+                "coreCredential"
+            ],
+            "additionalProperties": false,
+            "description": "The manager hands this descriptor to the restricted app process through a private inherited file descriptor. The SDK rejects reuse of a credential across socket directions. Keep the descriptor and credentials out of command lines, process environments, browser messages, and logs. The manager verifies socket ownership and the private run directory."
+        },
+        "AppHealth": {
+            "type": "object",
+            "properties": {
+                "healthy": {
+                    "type": "boolean",
+                    "const": true
+                }
+            },
+            "required": [
+                "healthy"
+            ],
+            "additionalProperties": {}
+        },
+        "AppReadiness": {
+            "type": "object",
+            "properties": {
+                "ready": {
+                    "type": "boolean",
+                    "const": true
+                },
+                "protocolVersion": {
+                    "type": "string",
+                    "const": "1.0.0"
+                },
+                "dataVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                },
+                "providers": {
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/ProviderRegistration"
+                    }
+                }
+            },
+            "required": [
+                "ready",
+                "protocolVersion",
+                "providers"
+            ],
+            "additionalProperties": {},
+            "description": "An absent dataVersion denotes an app without persisted data. The SDK checks unique provider registration IDs. Advertised providers become live only after the manager activates this generation."
+        },
+        "PlatformContext": {
+            "type": "object",
+            "properties": {
+                "appId": {
+                    "type": "string",
+                    "pattern": "^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?\\.[a-z](?:[a-z0-9-]{0,62}[a-z0-9])?$"
+                },
+                "installationId": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "generation": {
+                    "$ref": "#/$defs/Generation"
+                },
+                "runtimeProfile": {
+                    "type": "string",
+                    "const": "rentnerproxy-linux-v1",
+                    "description": "Native Linux appliance profile exercised on AMD64 and ARM64. Runtime compatibility is checked against the supported appliance profile at installation."
+                },
+                "versions": {
+                    "type": "object",
+                    "properties": {
+                        "appProtocol": {
+                            "type": "string",
+                            "const": "1.0.0"
+                        },
+                        "platformApi": {
+                            "type": "string",
+                            "const": "1.0.0"
+                        },
+                        "uiBridge": {
+                            "type": "string",
+                            "const": "1.0.0"
+                        }
+                    },
+                    "required": [
+                        "appProtocol",
+                        "platformApi"
+                    ],
+                    "additionalProperties": false
+                },
+                "capabilities": {
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "proxy.hosts.read.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "proxy.hosts.manage-owned.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "ownedProxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "diagnostics.upstream.probe.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "diagnostics.upstream.probe.v2"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "notifications.publish.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "installation"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "notifications.incidents.manage.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "installation"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "docker.inventory.observe.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "dockerConnections"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "dns.challenge.manage.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "dnsZones"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "engine.contributions.submit.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "ownedEngineResources"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "identity.provider.register.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "identityProviders"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "access.logs.read.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "proxyHosts"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string",
+                                        "const": "security.enforcement.contribute.v1"
+                                    },
+                                    "scope": {
+                                        "type": "string",
+                                        "const": "ownedEngineResources"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "scope"
+                                ],
+                                "additionalProperties": false
+                            }
+                        ],
+                        "description": "Requested resource scope type. Grants and resource IDs are assigned by the local administrator."
+                    }
+                }
+            },
+            "required": [
+                "appId",
+                "installationId",
+                "generation",
+                "runtimeProfile",
+                "versions",
+                "capabilities"
+            ],
+            "additionalProperties": {},
+            "description": "The platform derives this context from the authenticated installation. For each operation the platform rechecks current grants, actor permissions, resource scope, and generation."
+        },
+        "AuthorizationRequest": {
+            "type": "object",
+            "properties": {
+                "capability": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "proxy.hosts.read.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "proxyHosts"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "proxy.hosts.manage-owned.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "ownedProxyHosts"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "diagnostics.upstream.probe.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "proxyHosts"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "diagnostics.upstream.probe.v2"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "proxyHosts"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "notifications.publish.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "installation"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "notifications.incidents.manage.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "installation"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "docker.inventory.observe.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "dockerConnections"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "dns.challenge.manage.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "dnsZones"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "engine.contributions.submit.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "ownedEngineResources"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "identity.provider.register.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "identityProviders"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "access.logs.read.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "proxyHosts"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "const": "security.enforcement.contribute.v1"
+                                },
+                                "scope": {
+                                    "type": "string",
+                                    "const": "ownedEngineResources"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "scope"
+                            ],
+                            "additionalProperties": false
+                        }
+                    ],
+                    "description": "Requested resource scope type. Grants and resource IDs are assigned by the local administrator."
+                },
+                "resourceId": {
+                    "$ref": "#/$defs/RecordId"
+                }
+            },
+            "required": [
+                "capability",
+                "resourceId"
+            ],
+            "additionalProperties": false,
+            "description": "Check a specific capability and resource. For installation scope resourceId is the verified installation ID. The platform derives actor identity from its issued delegation."
+        },
+        "AuthorizationResult": {
+            "type": "object",
+            "properties": {
+                "allowed": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "allowed"
+            ],
+            "additionalProperties": {},
+            "description": "A point-in-time check. Mutating operations authorize the actor and resource again."
+        },
+        "EventCursor": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,256}$",
+            "description": "Opaque resume cursor. Reconnect with the cursor from the last processed event."
+        },
+        "PlatformEvent": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "cursor": {
+                    "$ref": "#/$defs/EventCursor"
+                },
+                "type": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+                },
+                "occurredAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                    "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                },
+                "resourceId": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "revision": {
+                    "$ref": "#/$defs/RecordId"
+                }
+            },
+            "required": [
+                "id",
+                "cursor",
+                "type",
+                "occurredAt"
+            ],
+            "additionalProperties": {},
+            "description": "Durable authorized event data delivered at least once. Deduplicate by id. An absent resourceId or revision means the event carries no corresponding resource or revision."
+        },
+        "ProviderRegistration": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "profile": {
+                    "type": "string",
+                    "enum": [
+                        "monitoring",
+                        "docker-discovery",
+                        "load-balancer",
+                        "dns",
+                        "oidc",
+                        "crowdsec"
+                    ]
+                },
+                "version": {
+                    "type": "string",
+                    "const": "1.0.0"
+                }
+            },
+            "required": [
+                "id",
+                "profile",
+                "version"
+            ],
+            "additionalProperties": false
+        },
+        "ProviderRequest": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "monitoring"
+                            ]
+                        },
+                        "payload": {
+                            "type": "object",
+                            "properties": {
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100
+                                }
+                            },
+                            "required": [
+                                "limit"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "docker-discovery"
+                            ]
+                        },
+                        "payload": {
+                            "type": "object",
+                            "properties": {
+                                "connectionId": {
+                                    "$ref": "#/$defs/RecordId"
+                                },
+                                "limit": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100
+                                }
+                            },
+                            "required": [
+                                "connectionId",
+                                "limit"
+                            ],
+                            "additionalProperties": false,
+                            "description": "The connection must be assigned to the installation by the platform."
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "load-balancer"
+                            ]
+                        },
+                        "payload": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "apply"
+                                        },
+                                        "contributionId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "revision": {
+                                            "type": "string",
+                                            "pattern": "^[1-9][0-9]{0,19}$",
+                                            "description": "Canonical positive decimal revision, ordered numerically within a contribution."
+                                        },
+                                        "policy": {
+                                            "type": "string",
+                                            "enum": [
+                                                "roundRobin",
+                                                "leastConnections"
+                                            ]
+                                        },
+                                        "upstreams": {
+                                            "minItems": 1,
+                                            "maxItems": 64,
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "address": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string",
+                                                                "format": "ipv4",
+                                                                "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                                                            },
+                                                            {
+                                                                "type": "string",
+                                                                "format": "ipv6"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "port": {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 65535
+                                                    }
+                                                },
+                                                "required": [
+                                                    "address",
+                                                    "port"
+                                                ],
+                                                "additionalProperties": false
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "contributionId",
+                                        "revision",
+                                        "policy",
+                                        "upstreams"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "readStatus"
+                                        },
+                                        "contributionId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "contributionId"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            ]
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "dns"
+                            ]
+                        },
+                        "payload": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "present"
+                                        },
+                                        "challengeId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "zoneId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "name": {
+                                            "type": "string",
+                                            "maxLength": 253,
+                                            "pattern": "^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+                                        },
+                                        "value": {
+                                            "type": "string",
+                                            "pattern": "^[\\x20-\\x7e]{1,255}$"
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "challengeId",
+                                        "zoneId",
+                                        "name",
+                                        "value"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "check"
+                                        },
+                                        "challengeId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "challengeId"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "cleanup"
+                                        },
+                                        "challengeId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "challengeId"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            ]
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "oidc"
+                            ]
+                        },
+                        "payload": {
+                            "type": "object",
+                            "properties": {
+                                "transactionId": {
+                                    "$ref": "#/$defs/RecordId"
+                                }
+                            },
+                            "required": [
+                                "transactionId"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Resolve only the platform-brokered transaction bound to this installation."
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "crowdsec"
+                            ]
+                        },
+                        "payload": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "consumeLogs"
+                                        },
+                                        "batchId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "entries": {
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "proxyHostId": {
+                                                        "$ref": "#/$defs/RecordId"
+                                                    },
+                                                    "observedAt": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                                        "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                                                    },
+                                                    "clientAddress": {
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string",
+                                                                "format": "ipv4",
+                                                                "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                                                            },
+                                                            {
+                                                                "type": "string",
+                                                                "format": "ipv6"
+                                                            }
+                                                        ]
+                                                    },
+                                                    "status": {
+                                                        "type": "integer",
+                                                        "minimum": 100,
+                                                        "maximum": 599
+                                                    }
+                                                },
+                                                "required": [
+                                                    "proxyHostId",
+                                                    "observedAt",
+                                                    "clientAddress",
+                                                    "status"
+                                                ],
+                                                "additionalProperties": false
+                                            },
+                                            "description": "Platform-projected access events for proxy hosts granted to this installation."
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "batchId",
+                                        "entries"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "evaluate"
+                                        },
+                                        "proxyHostId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "clientAddress": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "string",
+                                                    "format": "ipv4",
+                                                    "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                                                },
+                                                {
+                                                    "type": "string",
+                                                    "format": "ipv6"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "proxyHostId",
+                                        "clientAddress"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            ]
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "ProviderResult": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "monitoring"
+                            ]
+                        },
+                        "payload": {
+                            "type": "object",
+                            "properties": {
+                                "samples": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "serviceId": {
+                                                "$ref": "#/$defs/RecordId"
+                                            },
+                                            "observedAt": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                                "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                                            },
+                                            "healthy": {
+                                                "type": "boolean"
+                                            }
+                                        },
+                                        "required": [
+                                            "serviceId",
+                                            "observedAt",
+                                            "healthy"
+                                        ],
+                                        "additionalProperties": {}
+                                    }
+                                }
+                            },
+                            "required": [
+                                "samples"
+                            ],
+                            "additionalProperties": {},
+                            "description": "Read-only health samples up to the requested limit."
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "docker-discovery"
+                            ]
+                        },
+                        "payload": {
+                            "type": "object",
+                            "properties": {
+                                "connectionId": {
+                                    "$ref": "#/$defs/RecordId"
+                                },
+                                "observations": {
+                                    "maxItems": 100,
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "workloadId": {
+                                                "$ref": "#/$defs/RecordId"
+                                            },
+                                            "observedAt": {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                                "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                                            },
+                                            "address": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "string",
+                                                        "format": "ipv4",
+                                                        "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                                                    },
+                                                    {
+                                                        "type": "string",
+                                                        "format": "ipv6"
+                                                    }
+                                                ]
+                                            },
+                                            "port": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 65535
+                                            }
+                                        },
+                                        "required": [
+                                            "workloadId",
+                                            "observedAt",
+                                            "address",
+                                            "port"
+                                        ],
+                                        "additionalProperties": {}
+                                    }
+                                }
+                            },
+                            "required": [
+                                "connectionId",
+                                "observations"
+                            ],
+                            "additionalProperties": {},
+                            "description": "Observations apply only to records owned by this installation and connection."
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "load-balancer"
+                            ]
+                        },
+                        "payload": {
+                            "type": "object",
+                            "properties": {
+                                "contributionId": {
+                                    "$ref": "#/$defs/RecordId"
+                                },
+                                "revisionStatus": {
+                                    "oneOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "const": "applied"
+                                                },
+                                                "appliedRevision": {
+                                                    "type": "string",
+                                                    "pattern": "^[1-9][0-9]{0,19}$",
+                                                    "description": "Canonical positive decimal revision, ordered numerically within a contribution."
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "appliedRevision"
+                                            ],
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "unchanged",
+                                                        "rejected",
+                                                        "unavailable"
+                                                    ]
+                                                },
+                                                "appliedRevision": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string",
+                                                            "pattern": "^[1-9][0-9]{0,19}$",
+                                                            "description": "Canonical positive decimal revision, ordered numerically within a contribution."
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "appliedRevision"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "contributionId",
+                                "revisionStatus"
+                            ],
+                            "additionalProperties": {},
+                            "description": "A stale, invalid, or unavailable update leaves the last applied revision intact."
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "dns"
+                            ]
+                        },
+                        "payload": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "enum": [
+                                                "present",
+                                                "cleanup"
+                                            ]
+                                        },
+                                        "challengeId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "operation": {
+                                            "$ref": "#/$defs/Operation"
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "challengeId",
+                                        "operation"
+                                    ],
+                                    "additionalProperties": {}
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "check"
+                                        },
+                                        "challengeId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "outcome": {
+                                            "type": "string",
+                                            "enum": [
+                                                "verified",
+                                                "missing",
+                                                "unavailable"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "challengeId",
+                                        "outcome"
+                                    ],
+                                    "additionalProperties": {}
+                                }
+                            ],
+                            "description": "Presentation and cleanup are bound to an owned challenge. A failure preserves the serving certificate."
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "oidc"
+                            ]
+                        },
+                        "payload": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "outcome": {
+                                            "type": "string",
+                                            "const": "verified"
+                                        },
+                                        "transactionId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "identity": {
+                                            "type": "object",
+                                            "properties": {
+                                                "subject": {
+                                                    "type": "string",
+                                                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,255}$"
+                                                },
+                                                "groups": {
+                                                    "maxItems": 64,
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "pattern": "^[^\\p{Cc}\\p{Cs}]{1,255}$"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "subject",
+                                                "groups"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "outcome",
+                                        "transactionId",
+                                        "identity"
+                                    ],
+                                    "additionalProperties": {}
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "outcome": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invalid",
+                                                "unavailable"
+                                            ]
+                                        },
+                                        "transactionId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        }
+                                    },
+                                    "required": [
+                                        "outcome",
+                                        "transactionId"
+                                    ],
+                                    "additionalProperties": {}
+                                }
+                            ],
+                            "description": "The verified identity is a proposal. Session issuance and authorization stay with the platform."
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "crowdsec"
+                            ]
+                        },
+                        "payload": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "consumeLogs"
+                                        },
+                                        "batchId": {
+                                            "$ref": "#/$defs/RecordId"
+                                        },
+                                        "outcome": {
+                                            "type": "string",
+                                            "enum": [
+                                                "processed",
+                                                "unavailable"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "batchId",
+                                        "outcome"
+                                    ],
+                                    "additionalProperties": {}
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "action": {
+                                            "type": "string",
+                                            "const": "evaluate"
+                                        },
+                                        "decision": {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "outcome": {
+                                                            "type": "string",
+                                                            "const": "allow"
+                                                        },
+                                                        "allowed": {
+                                                            "type": "boolean",
+                                                            "const": true
+                                                        },
+                                                        "cachedBlock": {
+                                                            "type": "boolean",
+                                                            "const": false
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "outcome",
+                                                        "allowed",
+                                                        "cachedBlock"
+                                                    ],
+                                                    "additionalProperties": {}
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "outcome": {
+                                                            "type": "string",
+                                                            "const": "deny"
+                                                        },
+                                                        "allowed": {
+                                                            "type": "boolean",
+                                                            "const": false
+                                                        },
+                                                        "cachedBlock": {
+                                                            "type": "boolean",
+                                                            "const": true
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "outcome",
+                                                        "allowed",
+                                                        "cachedBlock"
+                                                    ],
+                                                    "additionalProperties": {}
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "outcome": {
+                                                            "type": "string",
+                                                            "const": "unavailable"
+                                                        },
+                                                        "allowed": {
+                                                            "type": "boolean",
+                                                            "const": false
+                                                        },
+                                                        "cachedBlock": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "outcome",
+                                                        "allowed",
+                                                        "cachedBlock"
+                                                    ],
+                                                    "additionalProperties": {}
+                                                }
+                                            ],
+                                            "description": "Unavailability confirms no allow decision and preserves any cached block."
+                                        }
+                                    },
+                                    "required": [
+                                        "action",
+                                        "decision"
+                                    ],
+                                    "additionalProperties": {}
+                                }
+                            ]
+                        }
+                    },
+                    "required": [
+                        "profile",
+                        "payload"
+                    ],
+                    "additionalProperties": {}
+                }
+            ]
+        },
+        "AppApiPayload": {
+            "type": "object",
+            "propertyNames": {
+                "type": "string"
+            },
+            "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+            },
+            "description": "A bounded JSON object. The gateway and app validate its content against the installed operation schema."
+        },
+        "ProxyHostQuery": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                },
+                "cursor": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,256}$"
+                }
+            },
+            "required": [
+                "limit"
+            ],
+            "additionalProperties": false
+        },
+        "ProxyHostPage": {
+            "type": "object",
+            "properties": {
+                "hosts": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "revision": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "hostname": {
+                                "type": "string",
+                                "maxLength": 253,
+                                "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                                "description": "Lowercase ASCII hostname. Encode international names as A-labels."
+                            },
+                            "enabled": {
+                                "description": "Whether the host serves traffic. Platforms that serve diagnostics.upstream.probe.v2 always include it.",
+                                "type": "boolean"
+                            },
+                            "domains": {
+                                "description": "Every domain of the host in ascending order. Platforms that serve diagnostics.upstream.probe.v2 always include it; a probe names one of these domains that is not a wildcard.",
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255,
+                                    "pattern": "^(?:\\*\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                                    "description": "Lowercase ASCII domain, optionally with a leading wildcard label."
+                                }
+                            },
+                            "probeRevision": {
+                                "description": "Changes only when something an upstream probe observes changes. Platforms that serve diagnostics.upstream.probe.v2 always include it, and each probe result carries the value from when the probe ran.",
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "revision",
+                            "hostname"
+                        ],
+                        "additionalProperties": {}
+                    }
+                },
+                "nextCursor": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,256}$"
+                }
+            },
+            "required": [
+                "hosts"
+            ],
+            "additionalProperties": {}
+        },
+        "OwnedProxyHostChange": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "const": "upsert"
+                        },
+                        "hostId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "expectedRevision": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/$defs/RecordId"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Null requires that the host does not yet exist."
+                        },
+                        "hostname": {
+                            "type": "string",
+                            "maxLength": 253,
+                            "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                            "description": "Lowercase ASCII hostname. Encode international names as A-labels."
+                        },
+                        "upstream": {
+                            "type": "object",
+                            "properties": {
+                                "scheme": {
+                                    "type": "string",
+                                    "enum": [
+                                        "http",
+                                        "https"
+                                    ]
+                                },
+                                "address": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "format": "ipv4",
+                                            "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                                        },
+                                        {
+                                            "type": "string",
+                                            "format": "ipv6"
+                                        },
+                                        {
+                                            "type": "string",
+                                            "maxLength": 253,
+                                            "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                                            "description": "Lowercase ASCII hostname. Encode international names as A-labels."
+                                        }
+                                    ]
+                                },
+                                "port": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 65535
+                                }
+                            },
+                            "required": [
+                                "scheme",
+                                "address",
+                                "port"
+                            ],
+                            "additionalProperties": false
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "hostId",
+                        "expectedRevision",
+                        "hostname",
+                        "upstream"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "const": "remove"
+                        },
+                        "hostId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "expectedRevision": {
+                            "$ref": "#/$defs/RecordId"
+                        }
+                    },
+                    "required": [
+                        "action",
+                        "hostId",
+                        "expectedRevision"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "UpstreamProbe": {
+            "type": "object",
+            "properties": {
+                "hostId": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "timeoutMs": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                }
+            },
+            "required": [
+                "hostId",
+                "timeoutMs"
+            ],
+            "additionalProperties": false
+        },
+        "UpstreamProbeResult": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "outcome": {
+                            "type": "string",
+                            "const": "reachable"
+                        },
+                        "durationMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 10000
+                        }
+                    },
+                    "required": [
+                        "outcome",
+                        "durationMs"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "outcome": {
+                            "type": "string",
+                            "enum": [
+                                "unreachable",
+                                "timedOut"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "outcome"
+                    ],
+                    "additionalProperties": {}
+                }
+            ]
+        },
+        "UpstreamProbeBatch": {
+            "type": "object",
+            "properties": {
+                "probes": {
+                    "minItems": 1,
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "hostId": {
+                                "description": "Host ID from the proxy host listing.",
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "domain": {
+                                "type": "string",
+                                "maxLength": 253,
+                                "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                                "description": "One of the listed domains of the host, sent to the upstream like a request for that domain. Wildcard domains cannot be probed."
+                            },
+                            "timeoutMs": {
+                                "type": "integer",
+                                "minimum": 1000,
+                                "maximum": 8000,
+                                "description": "Upstream deadline in milliseconds. It leaves room for the platform checks within the App API request deadline."
+                            }
+                        },
+                        "required": [
+                            "hostId",
+                            "domain",
+                            "timeoutMs"
+                        ],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "required": [
+                "probes"
+            ],
+            "additionalProperties": false,
+            "description": "Probe hosts that a diagnostics.upstream.probe.v2 grant covers, each through the domain the app chooses from the listing. The SDK checks that each host appears once. The platform admits every probe with monitoring-class capacity separate from interactive Domain Checks, against a budget of this installation sized for 1,000 hosts probed every 60 seconds."
+        },
+        "UpstreamProbeOutcome": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "outcome": {
+                            "type": "string",
+                            "const": "probed"
+                        },
+                        "hostId": {
+                            "description": "Host ID from the proxy host listing.",
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "domain": {
+                            "type": "string",
+                            "maxLength": 253,
+                            "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                            "description": "One of the listed domains of the host, sent to the upstream like a request for that domain. Wildcard domains cannot be probed."
+                        },
+                        "probeRevision": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$",
+                            "description": "Equals the probeRevision of the host in the listing when the probe ran. A different value means that something the probe observes changed since the host was listed."
+                        },
+                        "durationMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 12000,
+                            "description": "Duration of the upstream stage."
+                        },
+                        "httpStatus": {
+                            "anyOf": [
+                                {
+                                    "type": "integer",
+                                    "minimum": 100,
+                                    "maximum": 599
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Status of the upstream response, or null without one. Compare it with the expected status only when failure is null. Built-in monitoring accepts exactly the expected status, and any 2xx or 3xx status while the expected status is the default 200."
+                        },
+                        "failure": {
+                            "anyOf": [
+                                {
+                                    "oneOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "stage": {
+                                                    "type": "string",
+                                                    "const": "configuration"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "configuration_stale",
+                                                        "configuration_changed",
+                                                        "host_not_active",
+                                                        "runtime_unavailable"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "stage",
+                                                "code"
+                                            ],
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "stage": {
+                                                    "type": "string",
+                                                    "const": "tls"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "const": "tls_failed"
+                                                }
+                                            },
+                                            "required": [
+                                                "stage",
+                                                "code"
+                                            ],
+                                            "additionalProperties": {}
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "stage": {
+                                                    "type": "string",
+                                                    "const": "upstream"
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "upstream_unreachable",
+                                                        "upstream_timeout",
+                                                        "upstream_dns_failed",
+                                                        "upstream_responded",
+                                                        "access_denied",
+                                                        "upstream_error",
+                                                        "redirect_not_followed",
+                                                        "unexpected_status",
+                                                        "redirect_host",
+                                                        "wildcard_domain",
+                                                        "skipped"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "stage",
+                                                "code"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    ],
+                                    "description": "The first stage that prevented a usable upstream response, checked in this order: the active proxy configuration did not serve the host and domain, upstream TLS verification failed, or the upstream sent no HTTP response. Built-in monitoring reports configuration failures as unknown, tls_failed and the upstream codes upstream_unreachable, upstream_timeout and upstream_dns_failed as unhealthy, and any other upstream code as an invalid response."
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    "required": [
+                        "outcome",
+                        "hostId",
+                        "domain",
+                        "probeRevision",
+                        "durationMs",
+                        "httpStatus",
+                        "failure"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "outcome": {
+                            "type": "string",
+                            "enum": [
+                                "scopeDenied",
+                                "hostRemoved",
+                                "hostDisabled",
+                                "domainNotFound",
+                                "configurationChanged",
+                                "busy",
+                                "rateLimited",
+                                "unavailable"
+                            ],
+                            "description": "The probe did not run or its result was discarded. scopeDenied: the grant no longer covers the host. hostRemoved, hostDisabled and domainNotFound: list the hosts again. configurationChanged: the host or proxy configuration changed during the probe; discard it. busy: monitoring-class capacity is in use or a probe of the same host is running. rateLimited: this installation exhausted its probe budget. unavailable: the proxy runtime cannot run probes. Retry busy, rateLimited and unavailable later with backoff."
+                        },
+                        "hostId": {
+                            "description": "Host ID from the proxy host listing.",
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "domain": {
+                            "type": "string",
+                            "maxLength": 253,
+                            "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                            "description": "One of the listed domains of the host, sent to the upstream like a request for that domain. Wildcard domains cannot be probed."
+                        }
+                    },
+                    "required": [
+                        "outcome",
+                        "hostId",
+                        "domain"
+                    ],
+                    "additionalProperties": {}
+                }
+            ],
+            "description": "The result of one probe."
+        },
+        "UpstreamProbeBatchResult": {
+            "type": "object",
+            "properties": {
+                "results": {
+                    "minItems": 1,
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/UpstreamProbeOutcome"
+                    }
+                }
+            },
+            "required": [
+                "results"
+            ],
+            "additionalProperties": {},
+            "description": "One result for every requested probe, in request order."
+        },
+        "AppNotification": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "severity": {
+                    "type": "string",
+                    "enum": [
+                        "info",
+                        "warning",
+                        "error"
+                    ]
+                },
+                "title": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,80}$"
+                },
+                "message": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,400}$"
+                }
+            },
+            "required": [
+                "category",
+                "severity",
+                "title",
+                "message"
+            ],
+            "additionalProperties": false
+        },
+        "AppIncidentChange": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "type": "string",
+                            "const": "open"
+                        },
+                        "category": {
+                            "description": "An incident category the manifest declares.",
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "severity": {
+                            "type": "string",
+                            "enum": [
+                                "warning",
+                                "error",
+                                "critical"
+                            ]
+                        },
+                        "title": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}\\p{Cf}\\p{Zl}\\p{Zp}]{1,80}$"
+                        },
+                        "message": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}\\p{Cf}\\p{Zl}\\p{Zp}]{1,400}$"
+                        },
+                        "resourceId": {
+                            "description": "Required for a proxyHost category and absent otherwise: the listed host ID the incident refers to. The app must hold a read or probe grant that covers the host.",
+                            "$ref": "#/$defs/RecordId"
+                        }
+                    },
+                    "required": [
+                        "status",
+                        "category",
+                        "severity",
+                        "title",
+                        "message"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "status": {
+                            "type": "string",
+                            "const": "resolved"
+                        }
+                    },
+                    "required": [
+                        "status"
+                    ],
+                    "additionalProperties": false
+                }
+            ],
+            "description": "Assert the current state of the incident the path key names. Open creates or updates it and resolve closes it. The SDK rejects link-like text. The platform renders title and message as plain text in its own templates, delivers through mail and webhook channels to users who subscribe to the category and may see the resource, and never sends a notification twice for a repeated state. Send the current state again with every observation: while notifications are paused after a restore, the platform keeps no incidents. Derive the idempotency key from the incident key and the asserted state, so a repeated observation reuses it and stays within the platform's idempotency record limit."
+        },
+        "AppAuditEvent": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "outcome": {
+                    "type": "string",
+                    "enum": [
+                        "succeeded",
+                        "rejected",
+                        "failed"
+                    ]
+                },
+                "resourceId": {
+                    "$ref": "#/$defs/RecordId"
+                }
+            },
+            "required": [
+                "action",
+                "outcome"
+            ],
+            "additionalProperties": false
+        },
+        "AppSecret": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16384
+                }
+            },
+            "required": [
+                "value"
+            ],
+            "additionalProperties": false,
+            "description": "Return only to the authorized backend. Keep secret values out of logs and browser messages."
+        },
+        "LegacyHandoffDomain": {
+            "type": "string",
+            "enum": [
+                "monitoring",
+                "docker-discovery",
+                "load-balancer",
+                "dns",
+                "oidc",
+                "crowdsec"
+            ],
+            "description": "Built-in feature domain that an official app takes over. It equals a provider profile. The app manifest must declare that profile, and the installation must hold the platform grant to register a provider for it."
+        },
+        "LegacyHandoffStatus": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "domain": {
+                            "$ref": "#/$defs/LegacyHandoffDomain"
+                        },
+                        "state": {
+                            "type": "string",
+                            "const": "platform"
+                        }
+                    },
+                    "required": [
+                        "domain",
+                        "state"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "domain": {
+                            "$ref": "#/$defs/LegacyHandoffDomain"
+                        },
+                        "state": {
+                            "type": "string",
+                            "const": "exported"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$",
+                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                        },
+                        "partCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1024,
+                            "description": "Number of parts in the fixed export."
+                        }
+                    },
+                    "required": [
+                        "domain",
+                        "state",
+                        "digest",
+                        "partCount"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "domain": {
+                            "$ref": "#/$defs/LegacyHandoffDomain"
+                        },
+                        "state": {
+                            "type": "string",
+                            "const": "committed"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$",
+                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                        }
+                    },
+                    "required": [
+                        "domain",
+                        "state",
+                        "digest"
+                    ],
+                    "additionalProperties": false
+                }
+            ],
+            "description": "Ownership of the domain as seen by the active generation of the calling installation. platform means the platform still owns it. exported means this installation is importing the fixed export. committed means this installation owns it. Another holder is a conflict, never a state."
+        },
+        "LegacyHandoffBeginResult": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "domain": {
+                            "$ref": "#/$defs/LegacyHandoffDomain"
+                        },
+                        "state": {
+                            "type": "string",
+                            "const": "exported"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$",
+                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                        },
+                        "partCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1024,
+                            "description": "Number of parts in the fixed export."
+                        }
+                    },
+                    "required": [
+                        "domain",
+                        "state",
+                        "digest",
+                        "partCount"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "domain": {
+                            "$ref": "#/$defs/LegacyHandoffDomain"
+                        },
+                        "state": {
+                            "type": "string",
+                            "const": "committed"
+                        },
+                        "digest": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$",
+                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                        }
+                    },
+                    "required": [
+                        "domain",
+                        "state",
+                        "digest"
+                    ],
+                    "additionalProperties": false
+                }
+            ],
+            "description": "exported carries the fixed export that this installation imports. committed means this installation already owns the domain and carries the committed digest without a part count."
+        },
+        "LegacyHandoffPartRequest": {
+            "type": "object",
+            "properties": {
+                "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                },
+                "sequence": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1023,
+                    "description": "Zero-based position of a part in the fixed export. Valid sequences satisfy 0 <= sequence < partCount."
+                }
+            },
+            "required": [
+                "digest",
+                "sequence"
+            ],
+            "additionalProperties": false,
+            "description": "Read one part of the export that begin fixed for this installation. The digest binds the read to that export. A read of a replaced export with a different digest fails and returns no part."
+        },
+        "LegacyHandoffPart": {
+            "type": "object",
+            "properties": {
+                "sequence": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1023,
+                    "description": "Zero-based position of a part in the fixed export. Valid sequences satisfy 0 <= sequence < partCount."
+                },
+                "part": {
+                    "$ref": "#/$defs/JsonValue"
+                }
+            },
+            "required": [
+                "sequence",
+                "part"
+            ],
+            "additionalProperties": false,
+            "description": "One exported part as App API wire JSON. The SDK checks that the compact JSON.stringify form of part is at most 262144 UTF-8 bytes. Import it durably before commit."
+        },
+        "LegacyHandoffCommit": {
+            "type": "object",
+            "properties": {
+                "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                }
+            },
+            "required": [
+                "digest"
+            ],
+            "additionalProperties": false,
+            "description": "Commit exactly the digest that begin returned after every part is imported durably. The platform retires its state once."
+        },
+        "LegacyHandoffCommitResult": {
+            "type": "object",
+            "properties": {
+                "domain": {
+                    "$ref": "#/$defs/LegacyHandoffDomain"
+                },
+                "state": {
+                    "type": "string",
+                    "const": "committed"
+                },
+                "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                }
+            },
+            "required": [
+                "domain",
+                "state",
+                "digest"
+            ],
+            "additionalProperties": false,
+            "description": "This installation owns the domain. A repeated commit with the same digest returns the same result."
+        },
+        "UiBridgeMessage": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "runtime:ready"
+                        },
+                        "nonce": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9_-]+$"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "nonce"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The iframe targets the exact host origin and transfers one private document control port. The host checks the expected iframe WindowProxy, the opaque origin (the string \"null\"), and the nonce issued for this frame before accepting the port."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "runtime:bootstrap"
+                        },
+                        "bridgeVersion": {
+                            "type": "string",
+                            "const": "1.0.0"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "bridgeVersion",
+                        "installId",
+                        "installationGeneration",
+                        "generation"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The host selects the bridge version and transfers one fresh session port over the private document control port. Validate the port transfer separately from the payload."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "connected"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The iframe acknowledges the bootstrap on the active session port."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "context"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "theme": {
+                            "type": "string",
+                            "enum": [
+                                "light",
+                                "dark"
+                            ]
+                        },
+                        "locale": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+                        },
+                        "route": {
+                            "description": "Route ID from the host route allowlist.",
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "ready": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "theme",
+                        "locale",
+                        "route",
+                        "ready"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The host sends current UI context on the active session port."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "navigate"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "route": {
+                            "description": "Route ID from the host route allowlist.",
+                            "$ref": "#/$defs/RecordId"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "route"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The iframe requests a host route on the active session port."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "dialog"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "requestId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "dialogId": {
+                            "description": "A dialog declared by the installed app. The host controls rendering and focus.",
+                            "$ref": "#/$defs/RecordId"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "requestId",
+                        "dialogId"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "dialogResult"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "requestId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "outcome": {
+                            "type": "string",
+                            "enum": [
+                                "confirmed",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "requestId",
+                        "outcome"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "apiRequest"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "requestId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "operationId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "idempotencyKey": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "payload": {
+                            "$ref": "#/$defs/AppApiPayload"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "requestId",
+                        "operationId",
+                        "idempotencyKey",
+                        "payload"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Only call a declared operation through the authenticated app gateway with current permissions."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "apiResult"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "requestId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "result": {
+                            "oneOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "type": "boolean",
+                                            "const": true
+                                        },
+                                        "payload": {
+                                            "$ref": "#/$defs/AppApiPayload"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "payload"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "ok": {
+                                            "type": "boolean",
+                                            "const": false
+                                        },
+                                        "problem": {
+                                            "$ref": "#/$defs/Problem"
+                                        }
+                                    },
+                                    "required": [
+                                        "ok",
+                                        "problem"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            ]
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "requestId",
+                        "result"
+                    ],
+                    "additionalProperties": false
+                }
+            ],
+            "description": "Check the transfer count and ports outside payload validation. Require the active session port and matching install ID, installation generation, and channel generation for session messages. Close replaced session ports and revoke both ports when the document or installation binding expires. Protected resource actions require the current installation generation and authorization through the authenticated gateway."
+        },
+        "Problem": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "pattern": "^urn:rentnerproxy:problem:[a-z][a-zA-Z0-9]{0,63}$"
+                },
+                "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                },
+                "status": {
+                    "type": "integer",
+                    "minimum": 400,
+                    "maximum": 599
+                },
+                "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+                },
+                "requestId": {
+                    "$ref": "#/$defs/RecordId"
+                }
+            },
+            "required": [
+                "type",
+                "title",
+                "status",
+                "code",
+                "requestId"
+            ],
+            "additionalProperties": false,
+            "description": "RFC 9457 problem with a stable machine code and no private error details. The type URN suffix equals code; on HTTP the status also equals the status line."
+        },
+        "Operation": {
+            "oneOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "status": {
+                            "type": "string",
+                            "enum": [
+                                "accepted",
+                                "running",
+                                "cancelling",
+                                "cancelled",
+                                "succeeded"
+                            ]
+                        },
+                        "problem": {
+                            "not": {}
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "status"
+                    ],
+                    "additionalProperties": {}
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "status": {
+                            "type": "string",
+                            "const": "failed"
+                        },
+                        "problem": {
+                            "$ref": "#/$defs/Problem"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "status",
+                        "problem"
+                    ],
+                    "additionalProperties": {}
+                }
+            ],
+            "description": "Accepted work has a durable operation ID. Cancellation is an operation request. A disconnect or timeout does not confirm cancellation or rollback."
+        }
+    },
+    "x-rentnerproxy-protocol-documents": [
+        "RecordId",
+        "Generation",
+        "BootstrapDescriptor",
+        "AppHealth",
+        "AppReadiness",
+        "PlatformContext",
+        "AuthorizationRequest",
+        "AuthorizationResult",
+        "EventCursor",
+        "PlatformEvent",
+        "ProviderRegistration",
+        "ProviderRequest",
+        "ProviderResult",
+        "AppApiPayload",
+        "ProxyHostQuery",
+        "ProxyHostPage",
+        "OwnedProxyHostChange",
+        "UpstreamProbe",
+        "UpstreamProbeResult",
+        "UpstreamProbeBatch",
+        "UpstreamProbeOutcome",
+        "UpstreamProbeBatchResult",
+        "AppNotification",
+        "AppIncidentChange",
+        "AppAuditEvent",
+        "AppSecret",
+        "LegacyHandoffDomain",
+        "LegacyHandoffStatus",
+        "LegacyHandoffBeginResult",
+        "LegacyHandoffPartRequest",
+        "LegacyHandoffPart",
+        "LegacyHandoffCommit",
+        "LegacyHandoffCommitResult",
+        "UiBridgeMessage",
+        "Problem",
+        "Operation"
+    ],
+    "x-rentnerproxy-compatibility": {
+        "requests": "Versioned requests and closed package, approval, credential and bridge records reject unknown fields. Omitted optional fields are absent. Null is valid only where explicitly declared.",
+        "responses": "Readers tolerate additional fields only in open response schemas. Unknown discriminants, required capabilities and security-relevant values are rejected.",
+        "encoding": "Protocol member names use camelCase. IDs, revisions and cursors are strings. Timestamps use UTC with milliseconds. Numbers stay within the safe JSON integer magnitude, including in app payloads and open fields. Decoders must reject duplicate members and invalid Unicode. The JSON depth limit counts nested arrays and objects.",
+        "evolution": "Within v1 preserve required fields, units, defaults and semantics. Add new optional response fields only to open shapes. Breaking wire changes require a new major version and negotiation before use.",
+        "admission": "Check payload bounds and authenticated identity before dispatch. Recheck current installation generation, user delegation, capability and resource scope at the platform boundary. Bound concurrent requests per installation.",
+        "optionalMarketplace": "Use separate bounded background requests and keep enrichment outside trusted catalog and installation decisions. Cache or omit enrichment if unavailable. Respect the advertised request size, page and deadline limits."
+    }
+}

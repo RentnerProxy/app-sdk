@@ -1,0 +1,27 @@
+[install]
+minimumReleaseAge = 86400
+linker = "isolated"
+globalStore = false
+
+[test]
+root = "tests"
+
+[fmt]
+semi = false
+singleQuote = true
+trailingComma = "all"
+tabWidth = 4
+useTabs = false
+printWidth = 80
+sortPackageJson = false
+ignorePatterns = [
+    "core/target/",
+    ".tools/",
+    "node_modules/",
+    "packages/app-contracts/dist/",
+    "contracts/v1/contracts.schema.json",
+    "contracts/v1/openapi.json",
+    "contracts/v1/http-operations.generated.ts",
+    "core/app-contracts/contracts.schema.json",
+    "bun.lock",
+]

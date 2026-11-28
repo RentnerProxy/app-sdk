@@ -1,0 +1,15 @@
+[package]
+name = "app-sdk-tooling"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+regex = "1.13"
+rentnerproxy-artifacts.workspace = true
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tempfile = "3"

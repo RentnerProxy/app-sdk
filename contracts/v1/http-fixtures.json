@@ -1,0 +1,829 @@
+{
+    "requests": [
+        {
+            "title": "readiness uses the app socket",
+            "operation": "getAppReadiness",
+            "options": {},
+            "expected": {
+                "method": "GET",
+                "socket": "app.sock",
+                "path": "/app/v1/ready"
+            }
+        },
+        {
+            "title": "authorization uses the core socket and a JSON body",
+            "operation": "checkAuthorization",
+            "options": {
+                "body": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "resourceId": "host-1"
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/authorization"
+            }
+        },
+        {
+            "title": "authorization requires a body",
+            "operation": "checkAuthorization",
+            "options": {}
+        },
+        {
+            "title": "authorization validates the admitted body",
+            "operation": "checkAuthorization",
+            "options": { "body": { "resourceId": "host-1" } }
+        },
+        {
+            "title": "null is a body even on a bodyless request",
+            "operation": "getAppReadiness",
+            "options": { "body": null }
+        },
+        {
+            "title": "cancellation uses a validated path parameter and idempotency key",
+            "operation": "cancelOperation",
+            "options": {
+                "pathParameter": "operation-1",
+                "idempotencyKey": "cancel_1"
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/operations/operation-1/cancel"
+            }
+        },
+        {
+            "title": "cancellation requires a path parameter",
+            "operation": "cancelOperation",
+            "options": { "idempotencyKey": "cancel_1" }
+        },
+        {
+            "title": "a path parameter cannot add URL syntax",
+            "operation": "cancelOperation",
+            "options": {
+                "pathParameter": "%2Fother?x=1",
+                "idempotencyKey": "cancel_1"
+            }
+        },
+        {
+            "title": "a path parameter cannot be supplied to readiness",
+            "operation": "getAppReadiness",
+            "options": { "pathParameter": "operation-1" }
+        },
+        {
+            "title": "cancellation requires an idempotency key",
+            "operation": "cancelOperation",
+            "options": { "pathParameter": "operation-1" }
+        },
+        {
+            "title": "a line break is invalid in an idempotency key",
+            "operation": "cancelOperation",
+            "options": {
+                "pathParameter": "operation-1",
+                "idempotencyKey": "cancel_1\n"
+            }
+        },
+        {
+            "title": "an idempotency key cannot be supplied to readiness",
+            "operation": "getAppReadiness",
+            "options": { "idempotencyKey": "readiness-1" }
+        },
+        {
+            "title": "an event subscription can start without a cursor",
+            "operation": "subscribeToEvents",
+            "options": {},
+            "expected": {
+                "method": "GET",
+                "socket": "core.sock",
+                "path": "/platform/v1/events"
+            }
+        },
+        {
+            "title": "an event subscription can resume with a cursor",
+            "operation": "subscribeToEvents",
+            "options": { "resumeCursor": "Cursor_01" },
+            "expected": {
+                "method": "GET",
+                "socket": "core.sock",
+                "path": "/platform/v1/events"
+            }
+        },
+        {
+            "title": "a supplied cursor must be nonempty",
+            "operation": "subscribeToEvents",
+            "options": { "resumeCursor": "" }
+        },
+        {
+            "title": "a resume cursor cannot be supplied to readiness",
+            "operation": "getAppReadiness",
+            "options": { "resumeCursor": "Cursor_01" }
+        },
+        {
+            "title": "owned host creation explicitly requires no existing revision",
+            "operation": "updateOwnedProxyHost",
+            "options": {
+                "idempotencyKey": "host-change-1",
+                "body": {
+                    "action": "upsert",
+                    "hostId": "host-1",
+                    "expectedRevision": null,
+                    "hostname": "app.example.net",
+                    "upstream": {
+                        "scheme": "https",
+                        "address": "192.0.2.1",
+                        "port": 8443
+                    }
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/proxy-hosts/owned"
+            }
+        },
+        {
+            "title": "owned host removal requires a revision",
+            "operation": "updateOwnedProxyHost",
+            "options": {
+                "idempotencyKey": "host-change-1",
+                "body": {
+                    "action": "remove",
+                    "hostId": "host-1",
+                    "expectedRevision": null
+                }
+            }
+        },
+        {
+            "title": "a probe batch names each host with a listed domain",
+            "operation": "probeUpstreams",
+            "options": {
+                "body": {
+                    "probes": [
+                        {
+                            "hostId": "host-1",
+                            "domain": "app.example.net",
+                            "timeoutMs": 3000
+                        },
+                        {
+                            "hostId": "host-2",
+                            "domain": "api.example.net",
+                            "timeoutMs": 8000
+                        }
+                    ]
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/diagnostics/upstream/batch"
+            }
+        },
+        {
+            "title": "a probe batch probes each host once",
+            "operation": "probeUpstreams",
+            "options": {
+                "body": {
+                    "probes": [
+                        {
+                            "hostId": "host-1",
+                            "domain": "app.example.net",
+                            "timeoutMs": 3000
+                        },
+                        {
+                            "hostId": "host-1",
+                            "domain": "www.example.net",
+                            "timeoutMs": 3000
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "title": "an incident is set by its key with an idempotency key",
+            "operation": "setIncident",
+            "options": {
+                "pathParameter": "host-availability-host-1",
+                "idempotencyKey": "incident-1",
+                "body": {
+                    "status": "open",
+                    "category": "host-availability",
+                    "severity": "error",
+                    "title": "app.example.net is unreachable",
+                    "message": "The upstream did not answer within 3 seconds after 3 checks.",
+                    "resourceId": "host-1"
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/incidents/host-availability-host-1"
+            }
+        },
+        {
+            "title": "an incident change requires an idempotency key",
+            "operation": "setIncident",
+            "options": {
+                "pathParameter": "host-availability-host-1",
+                "body": {
+                    "status": "resolved"
+                }
+            }
+        },
+        {
+            "title": "an incident key cannot add URL syntax",
+            "operation": "setIncident",
+            "options": {
+                "pathParameter": "host/1",
+                "idempotencyKey": "incident-1",
+                "body": {
+                    "status": "resolved"
+                }
+            }
+        },
+        {
+            "title": "an app-owned operation accepts a nested JSON object",
+            "operation": "callAppApi",
+            "options": {
+                "pathParameter": "update-settings",
+                "idempotencyKey": "settings-1",
+                "body": { "items": [null, { "enabled": true, "count": 3 }] }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "app.sock",
+                "path": "/app/v1/api/update-settings"
+            }
+        },
+        {
+            "title": "an app-owned operation requires a JSON object at the top level",
+            "operation": "callAppApi",
+            "options": {
+                "pathParameter": "update-settings",
+                "idempotencyKey": "settings-1",
+                "body": [null, { "enabled": true, "count": 3 }]
+            }
+        },
+        {
+            "title": "a legacy handoff status names its domain in the path",
+            "operation": "getLegacyHandoff",
+            "options": { "pathParameter": "monitoring" },
+            "expected": {
+                "method": "GET",
+                "socket": "core.sock",
+                "path": "/platform/v1/legacy-handoffs/monitoring"
+            }
+        },
+        {
+            "title": "a legacy handoff domain must be a provider profile",
+            "operation": "getLegacyHandoff",
+            "options": { "pathParameter": "proxy-hosts" }
+        },
+        {
+            "title": "a legacy handoff domain cannot add URL syntax",
+            "operation": "getLegacyHandoff",
+            "options": { "pathParameter": "monitoring/begin" }
+        },
+        {
+            "title": "a legacy handoff begins with an idempotency key and no body",
+            "operation": "beginLegacyHandoff",
+            "options": {
+                "pathParameter": "docker-discovery",
+                "idempotencyKey": "begin-1"
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/legacy-handoffs/docker-discovery/begin"
+            }
+        },
+        {
+            "title": "a legacy handoff begin requires an idempotency key",
+            "operation": "beginLegacyHandoff",
+            "options": { "pathParameter": "docker-discovery" }
+        },
+        {
+            "title": "a legacy handoff begin carries no body",
+            "operation": "beginLegacyHandoff",
+            "options": {
+                "pathParameter": "docker-discovery",
+                "idempotencyKey": "begin-1",
+                "body": {}
+            }
+        },
+        {
+            "title": "a legacy handoff part is read by export digest and sequence",
+            "operation": "readLegacyHandoffPart",
+            "options": {
+                "pathParameter": "load-balancer",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "sequence": 0
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/legacy-handoffs/load-balancer/parts"
+            }
+        },
+        {
+            "title": "a legacy handoff part read is bound to an export digest",
+            "operation": "readLegacyHandoffPart",
+            "options": {
+                "pathParameter": "load-balancer",
+                "body": { "sequence": 0 }
+            }
+        },
+        {
+            "title": "a legacy handoff part sequence stays within the journal",
+            "operation": "readLegacyHandoffPart",
+            "options": {
+                "pathParameter": "load-balancer",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "sequence": 1024
+                }
+            }
+        },
+        {
+            "title": "a legacy handoff part request rejects unknown members",
+            "operation": "readLegacyHandoffPart",
+            "options": {
+                "pathParameter": "load-balancer",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "sequence": 0,
+                    "partCount": 2
+                }
+            }
+        },
+        {
+            "title": "a legacy handoff part read takes no idempotency key",
+            "operation": "readLegacyHandoffPart",
+            "options": {
+                "pathParameter": "load-balancer",
+                "idempotencyKey": "part-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                    "sequence": 0
+                }
+            }
+        },
+        {
+            "title": "a legacy handoff commits the exported digest",
+            "operation": "commitLegacyHandoff",
+            "options": {
+                "pathParameter": "crowdsec",
+                "idempotencyKey": "commit-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                }
+            },
+            "expected": {
+                "method": "POST",
+                "socket": "core.sock",
+                "path": "/platform/v1/legacy-handoffs/crowdsec/commit"
+            }
+        },
+        {
+            "title": "a legacy handoff commit rejects a malformed digest",
+            "operation": "commitLegacyHandoff",
+            "options": {
+                "pathParameter": "crowdsec",
+                "idempotencyKey": "commit-1",
+                "body": { "digest": "not-a-digest" }
+            }
+        },
+        {
+            "title": "a legacy handoff commit rejects a domain outside the provider profiles",
+            "operation": "commitLegacyHandoff",
+            "options": {
+                "pathParameter": "crowdsec-bouncer",
+                "idempotencyKey": "commit-1",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                }
+            }
+        },
+        {
+            "title": "a legacy handoff commit requires an idempotency key",
+            "operation": "commitLegacyHandoff",
+            "options": {
+                "pathParameter": "crowdsec",
+                "body": {
+                    "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                }
+            }
+        }
+    ],
+    "responses": [
+        {
+            "title": "readiness accepts compatible metadata",
+            "operation": "getAppReadiness",
+            "status": 200,
+            "body": {
+                "ready": true,
+                "protocolVersion": "1.0.0",
+                "providers": [],
+                "metadata": { "label": "fixture" }
+            },
+            "valid": true
+        },
+        {
+            "title": "readiness requires the declared JSON body",
+            "operation": "getAppReadiness",
+            "status": 200,
+            "valid": false
+        },
+        {
+            "title": "cancellation returns an operation at its declared success status",
+            "operation": "cancelOperation",
+            "status": 202,
+            "body": { "id": "operation-1", "status": "cancelling" },
+            "valid": true
+        },
+        {
+            "title": "cancellation rejects a different success status",
+            "operation": "cancelOperation",
+            "status": 200,
+            "body": { "id": "operation-1", "status": "cancelling" },
+            "valid": false
+        },
+        {
+            "title": "an activation success carries no body",
+            "operation": "activateApp",
+            "status": 204,
+            "valid": true
+        },
+        {
+            "title": "an activation success rejects a null body",
+            "operation": "activateApp",
+            "status": 204,
+            "body": null,
+            "valid": false
+        },
+        {
+            "title": "an event stream opens without a JSON body",
+            "operation": "subscribeToEvents",
+            "status": 200,
+            "valid": true
+        },
+        {
+            "title": "an event stream opening rejects a null body",
+            "operation": "subscribeToEvents",
+            "status": 200,
+            "body": null,
+            "valid": false
+        },
+        {
+            "title": "failure carries a matching problem status",
+            "operation": "subscribeToEvents",
+            "status": 410,
+            "body": {
+                "type": "urn:rentnerproxy:problem:cursorExpired",
+                "title": "The cursor expired",
+                "status": 410,
+                "code": "cursorExpired",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "failure rejects a mismatched problem status",
+            "operation": "subscribeToEvents",
+            "status": 403,
+            "body": {
+                "type": "urn:rentnerproxy:problem:cursorExpired",
+                "title": "The cursor expired",
+                "status": 410,
+                "code": "cursorExpired",
+                "requestId": "request-1"
+            },
+            "valid": false
+        },
+        {
+            "title": "failure rejects an absent problem",
+            "operation": "getAppReadiness",
+            "status": 503,
+            "valid": false
+        },
+        {
+            "title": "failure rejects a mismatched problem type and code",
+            "operation": "getAppReadiness",
+            "status": 503,
+            "body": {
+                "type": "urn:rentnerproxy:problem:unavailable",
+                "title": "The app is unavailable",
+                "status": 503,
+                "code": "unexpectedCode",
+                "requestId": "request-1"
+            },
+            "valid": false
+        },
+        {
+            "title": "redirections are outside the operation contract",
+            "operation": "getAppReadiness",
+            "status": 302,
+            "valid": false
+        },
+        {
+            "title": "a probe batch returns a stage result or an explicit outcome per host",
+            "operation": "probeUpstreams",
+            "status": 200,
+            "body": {
+                "results": [
+                    {
+                        "outcome": "probed",
+                        "hostId": "host-1",
+                        "domain": "app.example.net",
+                        "probeRevision": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+                        "durationMs": 42,
+                        "httpStatus": 204,
+                        "failure": null
+                    },
+                    {
+                        "outcome": "probed",
+                        "hostId": "host-2",
+                        "domain": "api.example.net",
+                        "probeRevision": "fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9",
+                        "durationMs": 8000,
+                        "httpStatus": null,
+                        "failure": {
+                            "stage": "upstream",
+                            "code": "upstream_timeout"
+                        }
+                    },
+                    {
+                        "outcome": "hostDisabled",
+                        "hostId": "host-3",
+                        "domain": "old.example.net"
+                    }
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "a probe batch result rejects an unknown outcome",
+            "operation": "probeUpstreams",
+            "status": 200,
+            "body": {
+                "results": [
+                    {
+                        "outcome": "skipped",
+                        "hostId": "host-1",
+                        "domain": "app.example.net"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "an incident change succeeds without a body",
+            "operation": "setIncident",
+            "status": 204,
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff status reports platform ownership",
+            "operation": "getLegacyHandoff",
+            "status": 200,
+            "body": { "domain": "monitoring", "state": "platform" },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff status rejects an export digest under platform ownership",
+            "operation": "getLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "monitoring",
+                "state": "platform",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+            },
+            "valid": false
+        },
+        {
+            "title": "a legacy handoff status failure reports a stale generation",
+            "operation": "getLegacyHandoff",
+            "status": 401,
+            "body": {
+                "type": "urn:rentnerproxy:problem:unauthorized",
+                "title": "App API credential is invalid.",
+                "status": 401,
+                "code": "unauthorized",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff begin returns the fixed export",
+            "operation": "beginLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "docker-discovery",
+                "state": "exported",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "partCount": 2
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff begin rejects unknown members",
+            "operation": "beginLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "docker-discovery",
+                "state": "exported",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "partCount": 2,
+                "installationId": "install-1"
+            },
+            "valid": false
+        },
+        {
+            "title": "a legacy handoff begin after commit returns the committed digest",
+            "operation": "beginLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "docker-discovery",
+                "state": "committed",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff begin never succeeds with platform ownership",
+            "operation": "beginLegacyHandoff",
+            "status": 200,
+            "body": { "domain": "docker-discovery", "state": "platform" },
+            "valid": false
+        },
+        {
+            "title": "a legacy handoff begin reports another holder as a conflict",
+            "operation": "beginLegacyHandoff",
+            "status": 409,
+            "body": {
+                "type": "urn:rentnerproxy:problem:conflict",
+                "title": "App operation conflicts with current state.",
+                "status": 409,
+                "code": "conflict",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff part returns its sequence and content",
+            "operation": "readLegacyHandoffPart",
+            "status": 200,
+            "body": {
+                "sequence": 1,
+                "part": { "monitors": [{ "id": "monitor-1" }] }
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff part rejects a sequence beyond the journal",
+            "operation": "readLegacyHandoffPart",
+            "status": 200,
+            "body": { "sequence": 1024, "part": {} },
+            "valid": false
+        },
+        {
+            "title": "a legacy handoff part reports an unknown sequence",
+            "operation": "readLegacyHandoffPart",
+            "status": 404,
+            "body": {
+                "type": "urn:rentnerproxy:problem:notFound",
+                "title": "App resource is unavailable.",
+                "status": 404,
+                "code": "notFound",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff part read of a replaced export is a conflict",
+            "operation": "readLegacyHandoffPart",
+            "status": 409,
+            "body": {
+                "type": "urn:rentnerproxy:problem:conflict",
+                "title": "App operation conflicts with current state.",
+                "status": 409,
+                "code": "conflict",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff part reports an unreadable part",
+            "operation": "readLegacyHandoffPart",
+            "status": 503,
+            "body": {
+                "type": "urn:rentnerproxy:problem:unavailable",
+                "title": "App API is unavailable.",
+                "status": 503,
+                "code": "unavailable",
+                "requestId": "request-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff commit transfers ownership",
+            "operation": "commitLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "crowdsec",
+                "state": "committed",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+            },
+            "valid": true
+        },
+        {
+            "title": "a legacy handoff commit rejects a part count after ownership moved",
+            "operation": "commitLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "crowdsec",
+                "state": "committed",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "partCount": 2
+            },
+            "valid": false
+        },
+        {
+            "title": "a legacy handoff commit never succeeds with an open export",
+            "operation": "commitLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "crowdsec",
+                "state": "exported",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "partCount": 2
+            },
+            "valid": false
+        },
+        {
+            "title": "a legacy handoff commit rejects a domain outside the provider profiles",
+            "operation": "commitLegacyHandoff",
+            "status": 200,
+            "body": {
+                "domain": "proxy-hosts",
+                "state": "committed",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+            },
+            "valid": false
+        },
+        {
+            "title": "a legacy handoff commit reports a digest mismatch as a conflict",
+            "operation": "commitLegacyHandoff",
+            "status": 409,
+            "body": {
+                "type": "urn:rentnerproxy:problem:conflict",
+                "title": "App operation conflicts with current state.",
+                "status": 409,
+                "code": "conflict",
+                "requestId": "request-1"
+            },
+            "valid": true
+        }
+    ],
+    "events": [
+        {
+            "title": "a decoded event validates against its own schema",
+            "operation": "subscribeToEvents",
+            "body": {
+                "id": "event-1",
+                "cursor": "Cursor_01",
+                "type": "proxyHostChanged",
+                "occurredAt": "2026-11-17T10:00:00.000Z",
+                "resourceId": "host-1",
+                "revision": "revision-1"
+            },
+            "valid": true
+        },
+        {
+            "title": "an event requires its resume cursor",
+            "operation": "subscribeToEvents",
+            "body": {
+                "id": "event-1",
+                "type": "proxyHostChanged",
+                "occurredAt": "2026-11-17T10:00:00.000Z"
+            },
+            "valid": false
+        },
+        {
+            "title": "a nonstreaming operation cannot validate events",
+            "operation": "getAppReadiness",
+            "body": {
+                "id": "event-1",
+                "cursor": "Cursor_01",
+                "type": "proxyHostChanged",
+                "occurredAt": "2026-11-17T10:00:00.000Z"
+            },
+            "valid": false
+        }
+    ]
+}

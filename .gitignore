@@ -1,0 +1,11 @@
+node_modules
+/core/target/
+/.tools/
+.DS_Store
+*.local
+.idea
+
+.env
+.env.*
+!.env.example
+.envrc
