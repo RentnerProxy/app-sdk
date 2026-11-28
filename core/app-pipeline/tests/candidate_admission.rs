@@ -297,7 +297,11 @@ fn admits_cargo_locks_from_crates_io_and_pinned_rentnerproxy_commits() {
     assert_eq!(result["hasDependencies"], false);
     assert!(!directory.path().join("out").exists());
 
-    let workspace_only = cargo_lock("\n[[package]]\nname = \"app-core\"\nversion = \"0.1.0\"\n");
+    // Only crates.io limits names to 64 characters.
+    let workspace_only = cargo_lock(&format!(
+        "\n[[package]]\nname = \"{}\"\nversion = \"0.1.0\"\n",
+        "a".repeat(200)
+    ));
     fs::write(directory.path().join("core/Cargo.lock"), workspace_only).unwrap();
     let result = dependency::execute("admit", input.clone()).unwrap();
     assert_eq!(result["hasCargoDependencies"], false);
@@ -374,6 +378,14 @@ fn rejects_unpinned_foreign_and_unchecked_cargo_sources() {
         (locked_package("sdk", &pinned, Some(&checksum)), entry),
         (
             locked_package("../escape", CRATES_IO, Some(&checksum)),
+            entry,
+        ),
+        (
+            locked_package(&"a".repeat(65), CRATES_IO, Some(&checksum)),
+            entry,
+        ),
+        (
+            format!("\n[[package]]\nname = \"{}\"\nversion = \"1.0.0\"\n", "a".repeat(257)),
             entry,
         ),
         (

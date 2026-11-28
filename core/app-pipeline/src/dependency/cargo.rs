@@ -14,8 +14,11 @@ pub(crate) const LOCK_LIMIT: u64 = 4 * 1024 * 1024;
 const PACKAGE_LIMIT: usize = 4096;
 const CRATES_IO: &str = "registry+https://github.com/rust-lang/crates.io-index";
 
+// crates.io caps names at 64 characters; Cargo itself allows longer workspace and Git packages.
+const CRATES_IO_NAME_LIMIT: usize = 64;
+const NAME_LIMIT: usize = 256;
 static CRATE_NAME: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]{0,63}$").unwrap());
+    LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]*$").unwrap());
 static VERSION: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
         .unwrap()
@@ -70,7 +73,13 @@ fn admit(bytes: &[u8]) -> io::Result<bool> {
     let mut workspace = false;
     let mut external = false;
     for package in &lock.package {
-        if !CRATE_NAME.is_match(&package.name)
+        let name_limit = if package.source.as_deref() == Some(CRATES_IO) {
+            CRATES_IO_NAME_LIMIT
+        } else {
+            NAME_LIMIT
+        };
+        if package.name.len() > name_limit
+            || !CRATE_NAME.is_match(&package.name)
             || !VERSION.is_match(&package.version)
             || package.dependencies.len() > PACKAGE_LIMIT
             || package
