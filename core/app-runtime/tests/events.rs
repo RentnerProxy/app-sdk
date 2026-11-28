@@ -10,7 +10,8 @@ use std::{
 
 use common::{FakeCore, Recorded, Step, event, fixtures, frame, head, problem, reply, stream};
 use rentnerproxy_app_runtime::{
-    BoxError, EventError, EventHandler, FollowError, PlatformError, PlatformEvent,
+    BoxError, CallOptions, ContractError, EventError, EventHandler, FollowError, HttpOperation,
+    PlatformClient, PlatformError, PlatformEvent,
 };
 use tokio::{sync::mpsc, time::timeout};
 
@@ -279,4 +280,104 @@ async fn events_are_delivered_on_an_open_stream_without_waiting_for_more_bytes()
             .unwrap()
             .is_none()
     );
+}
+
+/// How a failing handler fails.
+#[derive(Clone, Copy)]
+enum Failure {
+    Malformed,
+    Contract,
+    /// The handler calls the platform, meets a stale generation and wraps it in its own error.
+    WrappedStale,
+}
+
+struct Failing {
+    failure: Failure,
+    stale: PlatformClient,
+    calls: usize,
+}
+
+impl EventHandler for Failing {
+    async fn on_event(&mut self, _: PlatformEvent) -> Result<ControlFlow<()>, BoxError> {
+        self.calls += 1;
+        Err(match self.failure {
+            Failure::Malformed => serde_json::from_str::<u8>("x").unwrap_err().into(),
+            Failure::Contract => ContractError::InvalidShape.into(),
+            Failure::WrappedStale => {
+                let options = CallOptions::new();
+                let stale = self
+                    .stale
+                    .call(HttpOperation::GetPlatformContext, options)
+                    .await;
+                Box::new(Wrapped(stale.unwrap_err()))
+            }
+        })
+    }
+
+    async fn on_resync(&mut self) -> Result<(), BoxError> {
+        Ok(())
+    }
+}
+
+/// An app error type that wraps the platform failure it ran into.
+#[derive(Debug)]
+struct Wrapped(PlatformError);
+
+impl std::fmt::Display for Wrapped {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("the app could not apply the event")
+    }
+}
+
+impl std::error::Error for Wrapped {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.0)
+    }
+}
+
+#[tokio::test]
+async fn handler_errors_that_cannot_heal_stop_following() {
+    let stale = FakeCore::start(|_, _| problem(412, "staleGeneration"));
+    for (failure, is_stale) in [
+        (Failure::Malformed, false),
+        (Failure::Contract, false),
+        (Failure::WrappedStale, true),
+    ] {
+        let core = FakeCore::start(|_, _| stream(&[&frame(&event("cursor-1", "host-1"))]));
+        let mut handler = Failing {
+            failure,
+            stale: stale.client(),
+            calls: 0,
+        };
+        let client = core.client();
+        let following = client.follow_events(None, &mut handler);
+        let error = timeout(Duration::from_secs(5), following)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert!(matches!(error, FollowError::Handler(_)));
+        assert_eq!(error.stale_generation(), is_stale);
+        assert_eq!(handler.calls, 1);
+        assert_eq!(core.requests().len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn a_briefly_unavailable_subscription_reconnects() {
+    let core = FakeCore::start(|_, attempt| match attempt {
+        1 => problem(503, "platformUnavailable"),
+        _ => stream(&[&frame(&event("cursor-1", "host-1"))]),
+    });
+    let mut handler = recorder(1);
+    follow(&core, None, &mut handler).await.unwrap();
+    assert_eq!(handler.delivered, ["cursor-1"]);
+    assert_eq!(core.requests().len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn opening_a_subscription_has_the_call_deadline() {
+    // The platform accepts the connection but never answers the subscription.
+    let core = FakeCore::start(|_, _| vec![Step::Pause(Duration::from_secs(3_600))]);
+    let outcome = core.client().events(None).await;
+    assert!(matches!(outcome, Err(PlatformError::Deadline)));
 }

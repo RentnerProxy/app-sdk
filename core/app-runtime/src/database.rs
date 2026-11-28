@@ -70,11 +70,12 @@ impl AppDatabase {
     ///
     /// `socket`, or a `host` query value that starts with `/`, names the directory of the Unix
     /// socket. `max` is the pool size the platform allows. Other query parameters are ignored.
+    /// Without a database name, the database is named like the role, as libpq does.
     ///
     /// # Errors
     ///
-    /// Returns [`DatabaseError::Invalid`] for another scheme, a missing role or database, or
-    /// malformed escapes, ports and pool sizes.
+    /// Returns [`DatabaseError::Invalid`] for another scheme, a missing role, several hosts, or
+    /// malformed hosts, escapes, ports and pool sizes.
     pub fn parse(url: &str) -> Result<Self, DatabaseError> {
         let rest = url
             .strip_prefix("postgresql://")
@@ -96,18 +97,29 @@ impl AppDatabase {
                     ),
                 }
             }
-            None => match address.rsplit_once(':') {
+            None => match address.split_once(':') {
                 Some((host, port)) => (host, Some(port)),
                 None => (address, None),
             },
         };
+        // Several hosts are no single host. An IPv6 address without brackets leaves no valid
+        // port behind its first colon.
+        if host.contains(',') {
+            return Err(DatabaseError::Invalid);
+        }
         let mut database = Self {
             url: Secret::new(url.to_owned()),
             user: decode(user)?,
             password: Secret::new(decode(password)?),
             host: (!host.is_empty()).then(|| decode(host)).transpose()?,
             port: port
-                .map(|port| port.parse().map_err(|_| DatabaseError::Invalid))
+                .map(|port| {
+                    port.bytes()
+                        .all(|byte| byte.is_ascii_digit())
+                        .then(|| port.parse().ok())
+                        .flatten()
+                        .ok_or(DatabaseError::Invalid)
+                })
                 .transpose()?,
             database: decode(database)?,
             socket_directory: None,
@@ -126,8 +138,11 @@ impl AppDatabase {
                 _ => {}
             }
         }
-        if database.user.is_empty() || database.database.is_empty() {
+        if database.user.is_empty() {
             return Err(DatabaseError::Invalid);
+        }
+        if database.database.is_empty() {
+            database.database.clone_from(&database.user);
         }
         Ok(database)
     }
@@ -182,8 +197,10 @@ fn decode(text: &str) -> Result<String, DatabaseError> {
             let digits = bytes
                 .get(index + 1..index + 3)
                 .ok_or(DatabaseError::Invalid)?;
-            let digits = std::str::from_utf8(digits).map_err(|_| DatabaseError::Invalid)?;
-            decoded.push(u8::from_str_radix(digits, 16).map_err(|_| DatabaseError::Invalid)?);
+            let digit = |byte: u8| char::from(byte).to_digit(16).ok_or(DatabaseError::Invalid);
+            // Two hex digits exactly: `u8::from_str_radix` would also accept a sign.
+            let value = digit(digits[0])? * 16 + digit(digits[1])?;
+            decoded.push(u8::try_from(value).map_err(|_| DatabaseError::Invalid)?);
             index += 3;
         } else {
             decoded.push(byte);

@@ -178,28 +178,61 @@ async fn shared_response_fixtures_classify_replies_like_the_typescript_client() 
     }
 }
 
-#[tokio::test]
-async fn a_lost_response_repeats_a_change_with_the_same_key() {
-    // The platform applies the change but its response is lost, so the client repeats it.
-    let core = FakeCore::start(|_, attempt| match attempt {
-        1 => problem(503, "platformUnavailable"),
-        _ => no_content(),
-    });
+/// Publish the fixture notification with one key and return the key.
+async fn publish(core: &FakeCore) -> (String, Result<Option<Value>, PlatformError>) {
     let notification: Value = serde_json::from_str(NOTIFICATION).unwrap();
     let key = new_idempotency_key();
     let options = CallOptions::new().idempotency_key(&key).body(&notification);
     let result = core
         .client()
         .call(HttpOperation::PublishNotification, options)
-        .await
-        .unwrap();
-    assert_eq!(result, None);
-    let requests = core.requests();
+        .await;
+    (key, result)
+}
+
+fn assert_same_change(requests: &[Recorded], key: &str) {
+    let notification: Value = serde_json::from_str(NOTIFICATION).unwrap();
     assert_eq!(requests.len(), 2);
-    for request in &requests {
-        assert_eq!(request.header("idempotency-key"), Some(key.as_str()));
+    for request in requests {
+        assert_eq!(request.header("idempotency-key"), Some(key));
         assert_eq!(request.json(), notification);
     }
+}
+
+#[tokio::test]
+async fn a_change_is_repeated_with_its_key_while_the_platform_is_unavailable() {
+    let core = FakeCore::start(|_, attempt| match attempt {
+        1 => problem(503, "platformUnavailable"),
+        _ => no_content(),
+    });
+    let (key, result) = publish(&core).await;
+    assert_eq!(result.unwrap(), None);
+    assert_same_change(&core.requests(), &key);
+}
+
+#[tokio::test]
+async fn a_change_is_repeated_with_its_key_when_its_response_is_lost() {
+    // The platform applies the change, but the connection ends inside the response.
+    let core = FakeCore::start(|_, attempt| match attempt {
+        1 => {
+            let mut bytes = head(202, "application/json", Some(64));
+            bytes.extend_from_slice(b"{\"id\":");
+            vec![Step::Write(bytes)]
+        }
+        _ => no_content(),
+    });
+    let (key, result) = publish(&core).await;
+    assert_eq!(result.unwrap(), None);
+    assert_same_change(&core.requests(), &key);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_deadline_ends_the_repetitions() {
+    let core = FakeCore::start(|_, _| problem(503, "platformUnavailable"));
+    let (_, result) = publish(&core).await;
+    assert!(matches!(&result, Err(PlatformError::Deadline)));
+    assert!(result.unwrap_err().is_transient());
+    assert!(!core.requests().is_empty());
 }
 
 #[tokio::test]

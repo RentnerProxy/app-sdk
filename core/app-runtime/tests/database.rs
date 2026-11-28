@@ -42,6 +42,9 @@ fn escapes_ports_ipv6_hosts_and_host_sockets_are_understood() {
     assert_eq!(database.socket_directory(), Some(Path::new("/tmp/pg")));
     assert_eq!(database.max_connections(), None);
 
+    let unnamed = AppDatabase::parse("postgresql://role:secret@localhost/").unwrap();
+    assert_eq!(unnamed.database(), "role");
+
     let tcp =
         AppDatabase::parse("postgresql://role@db.internal:5432/role?host=db.internal").unwrap();
     assert_eq!(tcp.password(), "");
@@ -53,7 +56,6 @@ fn other_schemes_and_malformed_urls_are_invalid() {
     for url in [
         "mysql://role:secret@localhost/role",
         "postgresql://localhost/role",
-        "postgresql://role:secret@localhost/",
         "postgresql://:secret@localhost/role",
         "postgresql://role:secret@localhost:port/role",
         "postgresql://role:secret@[::1/role",
@@ -61,6 +63,11 @@ fn other_schemes_and_malformed_urls_are_invalid() {
         "postgresql://role:secret@localhost/role?max=many",
         "postgresql://ro%zzle:secret@localhost/role",
         "postgresql://ro%ffle:secret@localhost/role",
+        "postgresql://ro%+1le:secret@localhost/role",
+        "postgresql://role:secret@h1:5432,h2:5433/role",
+        "postgresql://role:secret@h1,h2/role",
+        "postgresql://role:secret@::1/role",
+        "postgresql://role:secret@localhost:+5432/role",
     ] {
         assert!(
             matches!(AppDatabase::parse(url), Err(DatabaseError::Invalid)),

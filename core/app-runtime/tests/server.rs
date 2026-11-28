@@ -5,7 +5,10 @@ mod common;
 use std::{
     os::unix::fs::PermissionsExt,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use bytes::Bytes;
@@ -19,7 +22,11 @@ use rentnerproxy_app_runtime::{
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use tokio::{net::UnixStream, sync::oneshot, task::JoinHandle};
+use tokio::{
+    net::UnixStream,
+    sync::{Notify, oneshot},
+    task::JoinHandle,
+};
 
 /// An app that records what it receives and answers as the test configured it.
 #[derive(Default)]
@@ -29,6 +36,18 @@ struct Fixture {
     provider_payloads: Mutex<Vec<Value>>,
     unready: bool,
     provider_result: Option<Value>,
+    /// Signalled when the `hang` operation runs; set when its future is dropped.
+    hanging: Notify,
+    cancelled: Arc<AtomicBool>,
+}
+
+/// Sets its flag when dropped, so a test sees that a request future was cancelled.
+struct DropFlag(Arc<AtomicBool>);
+
+impl Drop for DropFlag {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
 }
 
 impl App for Fixture {
@@ -44,6 +63,13 @@ impl App for Fixture {
         match request.operation_id() {
             "echo" => Ok(request.payload().clone()),
             "list" => Ok(json!([1, 2])),
+            "huge" => Ok(json!({ "padding": "x".repeat(1_048_576) })),
+            "hang" => {
+                let _flag = DropFlag(Arc::clone(&self.cancelled));
+                self.hanging.notify_one();
+                std::future::pending::<()>().await;
+                Ok(json!({}))
+            }
             "too-long" => Err(AppProblem::new(
                 400,
                 "greetingTooLong",
@@ -419,6 +445,13 @@ async fn app_operations_validate_controls_and_payloads_in_both_directions() {
             "internalError",
         ),
         (
+            "/app/v1/api/huge",
+            vec![KEY, JSON],
+            "{}",
+            500,
+            "internalError",
+        ),
+        (
             "/app/v1/api/too-long",
             vec![KEY, JSON],
             "{}",
@@ -473,6 +506,15 @@ async fn app_operations_validate_controls_and_payloads_in_both_directions() {
     let get = send(socket, "GET", "/app/v1/api/echo", &[], b"").await;
     assert_eq!(get.status, 405);
     assert_eq!(get.headers["allow"], "POST");
+    // An unknown operation or provider is not found, whatever the method.
+    for path in ["/app/v1/api/Not-An-Id", "/app/v1/providers/unknown"] {
+        let answer = send(socket, "GET", path, &[], b"").await;
+        assert_eq!(
+            (answer.status, answer.problem_code()),
+            (404, "notFound".to_owned()),
+            "{path}"
+        );
+    }
     server.stop().await;
 }
 
@@ -681,4 +723,32 @@ async fn the_default_app_serves_health_and_rejects_operations() {
     assert_eq!(activate.status, 204);
     stop.send(()).unwrap();
     task.await.unwrap().unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn shutdown_cancels_requests_that_outlive_the_grace_period() {
+    let server = start(Fixture::default(), Readiness::new());
+    let app = Arc::clone(&server.app);
+    let socket = server.socket.clone();
+    let request = tokio::spawn(async move {
+        let stream = UnixStream::connect(socket).await.unwrap();
+        let (mut sender, connection) = http1::handshake(TokioIo::new(stream)).await.unwrap();
+        tokio::spawn(connection);
+        let request = Request::post("/app/v1/api/hang")
+            .header("host", "localhost")
+            .header("authorization", format!("Bearer {APP_CREDENTIAL}"))
+            .header("x-app-installation", INSTALLATION)
+            .header("x-app-generation", "3")
+            .header("idempotency-key", "change-1")
+            .header("content-type", "application/json")
+            .body(Full::new(Bytes::from_static(b"{}")))
+            .unwrap();
+        sender.send_request(request).await.is_ok()
+    });
+    app.hanging.notified().await;
+    assert!(!app.cancelled.load(Ordering::SeqCst));
+    // The grace period elapses on the paused clock; then serve cancels the request.
+    server.stop().await;
+    assert!(app.cancelled.load(Ordering::SeqCst));
+    assert!(!request.await.unwrap(), "the hanging request got no answer");
 }

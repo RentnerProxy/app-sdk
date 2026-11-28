@@ -7,6 +7,7 @@ use hyper::{
     body::Incoming,
     header::{AUTHORIZATION, CONTENT_TYPE},
 };
+use rentnerproxy_app_contracts::MAX_JSON_BYTES;
 use serde_json::{Value, json};
 use subtle::ConstantTimeEq;
 use tokio::time::timeout;
@@ -97,24 +98,46 @@ async fn route<A: App>(state: &State<A>, request: Request<Incoming>) -> Result<R
     }
     let path = uri.path().to_owned();
     let route = Route::of(&path).ok_or_else(not_found)?;
+    // An unknown operation or provider is not found, whatever the method.
+    let provider = match route {
+        Route::Api(operation_id) => {
+            if state
+                .contracts
+                .validate("RecordId", &Value::from(operation_id))
+                .is_err()
+            {
+                return Err(not_found());
+            }
+            None
+        }
+        Route::Provider(provider_id) => Some(
+            state
+                .providers
+                .iter()
+                .find(|provider| provider.id() == provider_id)
+                .ok_or_else(not_found)?
+                .clone(),
+        ),
+        Route::Health | Route::Ready | Route::Lifecycle(_) => None,
+    };
     let (method, allow) = route.method();
     if request.method() != method {
         return Ok(response::method_not_allowed(allow));
     }
-    match route {
-        Route::Health => {
+    match (route, provider) {
+        (Route::Health, _) => {
             if !state.app.healthy().await {
                 return Err(AppProblem::new(503, "unhealthy", "The app is unhealthy"));
             }
             Ok(response::json_value(&json!({ "healthy": true })))
         }
-        Route::Ready => {
+        (Route::Ready, _) => {
             if !state.app.ready().await {
                 return Err(AppProblem::new(503, "notReady", "The app is not ready"));
             }
             Ok(response::json(state.readiness.clone()))
         }
-        Route::Lifecycle(lifecycle) => {
+        (Route::Lifecycle(lifecycle), _) => {
             let idempotency_key = idempotency_key(state, request.headers())?;
             // Lifecycle changes carry no body.
             read_body(request.into_body(), 0).await?;
@@ -125,14 +148,7 @@ async fn route<A: App>(state: &State<A>, request: Request<Incoming>) -> Result<R
             state.app.lifecycle(change).await?;
             Ok(response::no_content())
         }
-        Route::Api(operation_id) => {
-            if state
-                .contracts
-                .validate("RecordId", &Value::from(operation_id))
-                .is_err()
-            {
-                return Err(not_found());
-            }
+        (Route::Api(operation_id), _) => {
             let idempotency_key = idempotency_key(state, request.headers())?;
             let payload = json_body(state, request, "AppApiPayload").await?;
             let request = ApiRequest {
@@ -147,15 +163,9 @@ async fn route<A: App>(state: &State<A>, request: Request<Incoming>) -> Result<R
                 .contracts
                 .validate("AppApiPayload", &result)
                 .map_err(|_| AppProblem::internal())?;
-            Ok(response::json_value(&result))
+            bounded_json(&result)
         }
-        Route::Provider(provider_id) => {
-            let provider = state
-                .providers
-                .iter()
-                .find(|provider| provider.id() == provider_id)
-                .ok_or_else(not_found)?
-                .clone();
+        (Route::Provider(_), Some(provider)) => {
             let idempotency_key = idempotency_key(state, request.headers())?;
             let invocation = json_body(state, request, "ProviderRequest").await?;
             if invocation["profile"] != provider.profile() {
@@ -178,9 +188,19 @@ async fn route<A: App>(state: &State<A>, request: Request<Incoming>) -> Result<R
             {
                 return Err(AppProblem::internal());
             }
-            Ok(response::json_value(&result))
+            bounded_json(&result)
         }
+        (Route::Provider(_), None) => Err(not_found()),
     }
+}
+
+/// Answer a result only within the JSON size limit: the platform discards a larger reply.
+fn bounded_json(result: &Value) -> Result<Reply, AppProblem> {
+    let body = serde_json::to_vec(result).map_err(|_| AppProblem::internal())?;
+    if body.len() > MAX_JSON_BYTES {
+        return Err(AppProblem::internal());
+    }
+    Ok(response::json(Bytes::from(body)))
 }
 
 fn idempotency_key<A>(state: &State<A>, headers: &HeaderMap) -> Result<String, AppProblem> {

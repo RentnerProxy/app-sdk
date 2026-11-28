@@ -17,7 +17,7 @@ use rentnerproxy_app_contracts::{
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use tokio::{net::UnixListener, sync::Semaphore, time::sleep};
+use tokio::{net::UnixListener, sync::Semaphore, task::JoinSet, time::sleep};
 
 use crate::{Bootstrap, ProviderRegistration, contracts};
 
@@ -415,7 +415,8 @@ impl<A: App> AppServer<A> {
     }
 
     /// Serve until `shutdown` completes, then stop accepting connections and let open requests
-    /// finish for up to 10 seconds. At most 32 connections are served at once.
+    /// finish for up to 10 seconds. Requests still running then are cancelled, so no [`App`]
+    /// method runs after `serve` returns. At most 32 connections are served at once.
     ///
     /// # Errors
     ///
@@ -427,8 +428,11 @@ impl<A: App> AppServer<A> {
         let state = Arc::new(state);
         let permits = Arc::new(Semaphore::new(MAX_CONNECTIONS));
         let graceful = GracefulShutdown::new();
+        let mut connections = JoinSet::new();
         let mut shutdown = pin!(shutdown);
         loop {
+            // Forget finished connections, so the set holds at most the open ones.
+            while connections.try_join_next().is_some() {}
             let permit = tokio::select! {
                 () = &mut shutdown => break,
                 permit = Arc::clone(&permits).acquire_owned() => permit.map_err(io::Error::other)?,
@@ -455,7 +459,7 @@ impl<A: App> AppServer<A> {
                 .max_buf_size(MAX_HEADER_BYTES)
                 .serve_connection(TokioIo::new(stream), service);
             let connection = graceful.watch(connection);
-            tokio::spawn(async move {
+            connections.spawn(async move {
                 let _permit = permit;
                 // A failed connection only concerns its own request.
                 let _ = connection.await;
@@ -463,6 +467,7 @@ impl<A: App> AppServer<A> {
         }
         drop(listener);
         let _ = tokio::time::timeout(SHUTDOWN_GRACE, graceful.shutdown()).await;
+        connections.shutdown().await;
         Ok(())
     }
 }

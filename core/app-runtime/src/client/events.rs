@@ -4,12 +4,12 @@ use std::{
 
 use http_body_util::BodyExt;
 use hyper::{body::Incoming, header::CONTENT_TYPE};
-use rentnerproxy_app_contracts::HttpOperation;
+use rentnerproxy_app_contracts::{ContractError, HttpOperation};
 use serde_json::Value;
-use tokio::time::sleep;
+use tokio::time::{sleep, timeout};
 
 use super::{
-    BoxError, CallOptions, EventError, PlatformClient, PlatformError,
+    BoxError, CallOptions, DEADLINE, EventError, PlatformClient, PlatformError,
     sse::SseDecoder,
     transport::{self, Connection},
 };
@@ -141,8 +141,9 @@ impl EventStream {
 /// Applies platform events for [`PlatformClient::follow_events`].
 ///
 /// Implement the methods with `async fn`. A handler error is retried by reconnecting after one
-/// second and delivering the event again, unless it is a final [`PlatformError`], which stops
-/// following, just like a platform failure.
+/// second and delivering the event again. Errors that cannot heal stop following instead: a
+/// final [`PlatformError`], a [`ContractError`], a `serde_json::Error` or an [`EventError`],
+/// also as the source of the handler's own error type.
 pub trait EventHandler: Send {
     /// Apply one event idempotently, then persist its cursor. Return `Break` to stop following;
     /// no further event is delivered.
@@ -168,11 +169,12 @@ pub enum FollowError {
 }
 
 impl FollowError {
-    /// The platform failure behind this error, also when the handler returned it.
+    /// The platform failure behind this error, also when the handler returned it, directly or
+    /// as the source of its own error.
     pub fn platform(&self) -> Option<&PlatformError> {
         match self {
             Self::Platform(error) => Some(error),
-            Self::Handler(error) => error.downcast_ref(),
+            Self::Handler(error) => platform_cause(error.as_ref()),
         }
     }
 
@@ -218,22 +220,28 @@ impl Interruption {
 }
 
 impl PlatformClient {
-    /// Open the durable event stream once, resuming after `cursor`.
+    /// Open the durable event stream once, resuming after `cursor`. Opening has the call
+    /// deadline of 10 seconds; the open stream itself has none.
     ///
     /// # Errors
     ///
     /// Returns [`PlatformError::Contract`] for an invalid cursor, [`PlatformError::Api`] for a
     /// problem such as an expired cursor (410), [`PlatformError::NotEventStream`] when the
-    /// platform answers without an event stream, and transport failures.
+    /// platform answers without an event stream, [`PlatformError::Deadline`] when it does not
+    /// answer in time, and transport failures.
     pub async fn events(&self, cursor: Option<&str>) -> Result<EventStream, PlatformError> {
         let operation = HttpOperation::SubscribeToEvents;
         let prepared = self.prepare(operation, CallOptions::new(), cursor)?;
-        let (response, connection) = transport::send(&self.inner.socket, self.request(&prepared)?)
+        let sending = transport::send(&self.inner.socket, self.request(&prepared)?);
+        let (response, connection) = timeout(DEADLINE, sending)
             .await
+            .map_err(|_| PlatformError::Deadline)?
             .map_err(PlatformError::Transport)?;
         let status = response.status().as_u16();
         if status != operation.descriptor().success_status {
-            let body = transport::collect(response.into_body()).await?;
+            let body = timeout(DEADLINE, transport::collect(response.into_body()))
+                .await
+                .map_err(|_| PlatformError::Deadline)??;
             self.result(operation, status, (!body.is_empty()).then_some(&body[..]))?;
             return Err(PlatformError::NotEventStream);
         }
@@ -300,24 +308,74 @@ impl PlatformClient {
                 },
                 Err(error) => Interruption::Platform(error),
             };
-            let platform = match &interruption {
-                Interruption::Platform(error) => Some(error),
-                Interruption::Handler(error) => error.downcast_ref::<PlatformError>(),
-                Interruption::Ended => None,
+            let next = match &interruption {
+                Interruption::Platform(error) => classify(error),
+                Interruption::Handler(error) => classify(error.as_ref()),
+                Interruption::Ended => Next::Reconnect,
             };
-            if platform.is_some_and(PlatformError::cursor_expired) {
-                handler.on_resync().await.map_err(FollowError::Handler)?;
-                cursor = None;
-                continue;
+            match next {
+                Next::Resync => {
+                    // An expired cursor resubscribes at once, unless the subscription had no
+                    // cursor already: then the platform needs time before it can succeed.
+                    if cursor.is_none() {
+                        sleep(RECONNECT_DELAY).await;
+                    }
+                    handler.on_resync().await.map_err(FollowError::Handler)?;
+                    cursor = None;
+                }
+                Next::Stop => {
+                    if let Some(error) = interruption.into_error() {
+                        return Err(error);
+                    }
+                }
+                Next::Reconnect => sleep(RECONNECT_DELAY).await,
             }
-            // A stale generation, a missing grant or an invalid event does not heal by
-            // reconnecting.
-            if platform.is_some_and(|error| !error.is_transient())
-                && let Some(error) = interruption.into_error()
-            {
-                return Err(error);
-            }
-            sleep(RECONNECT_DELAY).await;
         }
     }
+}
+
+/// How following continues after an interruption.
+enum Next {
+    Resync,
+    Stop,
+    Reconnect,
+}
+
+/// Classify an error and its causes like `isTransient` in the TypeScript client. An expired
+/// cursor resynchronizes. A stale generation, a missing grant, a contract violation, undecodable
+/// JSON and an invalid event cannot heal by reconnecting and stop following. Anything else, such
+/// as an app database that is briefly unavailable, reconnects and delivers the event again.
+fn classify(error: &(dyn Error + 'static)) -> Next {
+    if let Some(platform) = platform_cause(error) {
+        return if platform.cursor_expired() {
+            Next::Resync
+        } else if platform.is_transient() {
+            Next::Reconnect
+        } else {
+            Next::Stop
+        };
+    }
+    let mut cause = Some(error);
+    while let Some(error) = cause {
+        if error.is::<ContractError>()
+            || error.is::<serde_json::Error>()
+            || error.is::<EventError>()
+        {
+            return Next::Stop;
+        }
+        cause = error.source();
+    }
+    Next::Reconnect
+}
+
+/// The first platform failure in the chain of an error and its sources.
+fn platform_cause<'a>(error: &'a (dyn Error + 'static)) -> Option<&'a PlatformError> {
+    let mut cause = Some(error);
+    while let Some(error) = cause {
+        if let Some(platform) = error.downcast_ref() {
+            return Some(platform);
+        }
+        cause = error.source();
+    }
+    None
 }
