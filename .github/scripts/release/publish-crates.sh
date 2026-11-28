@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the SDK crates to crates.io in dependency order and skip versions that already exist.
-# CARGO_REGISTRY_TOKEN comes either from the release environment secret (first release only)
-# or from rust-lang/crates-io-auth-action (trusted publishing).
+# CARGO_REGISTRY_TOKEN is the short-lived token from rust-lang/crates-io-auth-action (trusted
+# publishing); the crates accept no other tokens.
 set -euo pipefail
 : "${RELEASE_TAG:?Release tag is required}"
 : "${CARGO_REGISTRY_TOKEN:?A crates.io token is required}"

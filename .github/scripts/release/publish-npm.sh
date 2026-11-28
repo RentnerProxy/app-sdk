@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish the verified npm tarball. npm 11.5.1 or later authenticates through trusted publishing
-# (OIDC) and records provenance. NPM_TOKEN is only for the very first release of the package.
+# (OIDC) and records provenance; the package accepts no tokens.
 set -euo pipefail
 : "${RELEASE_TAG:?Release tag is required}"
 : "${SDK_DIR:?Directory with the verified packages is required}"
@@ -29,12 +29,5 @@ fi
 args=(publish "$tarball" --access public --provenance)
 if [[ "$version" == *-* ]]; then
     args+=(--tag next)
-fi
-if [[ -n "${NPM_TOKEN:-}" ]]; then
-    # npm expands ${NPM_TOKEN} itself, so the token never appears in the file.
-    userconfig="$RUNNER_TEMP/npmrc"
-    # shellcheck disable=SC2016
-    printf '%s\n' '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$userconfig"
-    args+=(--userconfig "$userconfig")
 fi
 npm "${args[@]}"

@@ -67,19 +67,14 @@ A release publishes the four Rust crates to crates.io (`rentnerproxy-artifacts`,
     git push origin v1.1.0
     ```
 
-4. [release.yml](.github/workflows/release.yml) verifies that the tag equals the versions and that its commit is on `main`, runs the full checks, builds and smoke-tests the packages, then publishes the crates in dependency order, the npm package and the GitHub release. The publishing jobs run in the GitHub environment `release`. Every publishing step skips a version that already exists, so a failed run can be rerun.
+4. [release.yml](.github/workflows/release.yml) runs without a manual step. It verifies that the tag equals the versions and that its commit is on `main`, and creates the GitHub release with a building banner. Then it runs the full checks, builds and smoke-tests the packages, and publishes the crates in dependency order and the npm package. Finally it attaches the packages and replaces the banner with the release notes: the packages, the merged pull requests by category, the contributors and the comparison with the previous release.
+5. If a step fails, the release shows a failure banner. Every publishing step skips a version that already exists, so rerunning the failed jobs completes the release.
 
-### One-time setup for the first release
+The repository rulesets let only the maintainer create or change release tags. The publishing jobs run in the GitHub environment `release`, which only allows tags matching `v*.*.*`. The status banners live in [.github/assets/release-banners](.github/assets/release-banners).
 
-crates.io requires the first version of a crate to be published with an API token, and npm needs the package to exist before a trusted publisher can be configured for it. Do this once:
+### Trusted publishing
 
-1. Create the GitHub environment `release` (Settings, Environments). Restrict its deployment to tags matching `v*.*.*` and add a required reviewer if wanted.
-2. Create a crates.io API token with the scopes `publish-new` and `publish-update`, and an npm granular access token that may publish `@rentnerproxy/app-contracts` and bypasses 2FA. Store them as the environment secrets `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN`.
-3. Push the first tag. The jobs use the secrets because they are set, publish all packages and attach the artifacts to the release.
-4. Configure trusted publishing for each package, as described below.
-5. Delete the environment secrets `CARGO_REGISTRY_TOKEN` and `NPM_TOKEN` and revoke both tokens. From now on the release workflow publishes with trusted publishing only; the workflow switches automatically when a secret is not set.
-
-Trusted publisher settings (repository owner `RentnerProxy`, repository `app-sdk`, workflow `release.yml`, environment `release`):
+All packages are published only through trusted publishing; no registry tokens are stored or accepted. Trusted publisher settings (repository owner `RentnerProxy`, repository `app-sdk`, workflow `release.yml`, environment `release`):
 
 - crates.io: on each of the four crates, Settings, Trusted Publishing, Add (GitHub).
 - npm: on `@rentnerproxy/app-contracts`, Settings, Trusted Publisher, GitHub Actions. The repository URL in `packages/app-contracts/package.json` must stay exactly `git+https://github.com/RentnerProxy/app-sdk.git`.
