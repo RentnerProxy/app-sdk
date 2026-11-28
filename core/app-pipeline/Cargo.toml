@@ -22,6 +22,7 @@ pipeline = [
     "dep:regex",
     "dep:rustix",
     "dep:time",
+    "dep:toml",
     "dep:uuid",
     "dep:windows-sys",
     "dep:zstd",
@@ -37,6 +38,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
 tempfile = "3"
 time = { version = "0.3", features = ["formatting", "parsing"], optional = true }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde", "std"], optional = true }
 uuid = { version = "1", features = ["v4"], optional = true }
 zstd = { version = "0.14.4", default-features = false, optional = true }
 

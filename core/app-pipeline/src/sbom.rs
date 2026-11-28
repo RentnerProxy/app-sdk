@@ -7,7 +7,10 @@ use rentnerproxy_artifacts::{parse_json, read_file};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::{dependency::has_dependencies, evidence::order::OrderedJson};
+use crate::{
+    dependency::{has_dependencies, read_cargo_lock},
+    evidence::order::OrderedJson,
+};
 
 pub(crate) const SIZE_LIMIT: u64 = 16 * 1024 * 1024;
 const COMPONENT_LIMIT: usize = 16_384;
@@ -170,7 +173,10 @@ fn normalize_file(input: NormalizeFileInput) -> io::Result<Value> {
         1024 * 1024,
     )?;
     let package = package.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&package);
-    let has_deps = has_dependencies(&parse_json(package)?)?;
+    // Trivy inventories bun.lock and core/Cargo.lock from the same staged inputs.
+    let has_deps = has_dependencies(&parse_json(package)?)?
+        || read_cargo_lock(&input.dependencies_directory)?
+            .is_some_and(|lock| lock.has_dependencies);
     let scanner_output = read_file(&input.path, SIZE_LIMIT)?;
     if scanner_output.is_empty() {
         return Err(invalid("Candidate SBOM violates its size limit"));

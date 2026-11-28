@@ -3,6 +3,8 @@ use std::{collections::HashSet, io};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::dependency::{CARGO_LOCK_LIMIT, CARGO_LOCK_PATH};
+
 const PACKAGE_LIMIT: u64 = 1024 * 1024;
 const LOCK_LIMIT: u64 = 8 * 1024 * 1024;
 const ARCHIVE_LIMIT: u64 = 64 * 1024 * 1024;
@@ -130,6 +132,7 @@ fn check_staged_file(input: FileInput) -> io::Result<Value> {
     let (limit, required) = match input.name.as_str() {
         "package.json" => (PACKAGE_LIMIT, true),
         "bun.lock" => (LOCK_LIMIT, false),
+        CARGO_LOCK_PATH => (CARGO_LOCK_LIMIT, false),
         _ => return Err(invalid("Unexpected staged candidate input")),
     };
     let entry = input.entry.trim_end();

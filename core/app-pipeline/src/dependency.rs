@@ -1,4 +1,9 @@
+mod cargo;
 mod jsonc;
+
+pub(crate) use cargo::{
+    LOCK_LIMIT as CARGO_LOCK_LIMIT, LOCK_PATH as CARGO_LOCK_PATH, read as read_cargo_lock,
+};
 
 use std::{fs, io, path::PathBuf, sync::LazyLock};
 
@@ -220,12 +225,17 @@ fn admit(input: AdmitInput) -> io::Result<Value> {
     };
     let manifest = Value::Object(package_manifest(&parse_json(jsonc::strip_bom(&package))?)?);
     let needs_install = has_dependencies(&manifest)?;
+    let cargo = read_cargo_lock(&input.directory)?;
     let mut identities = json!({
         "packageSha256": digest(&package),
         "hasDependencies": needs_install,
     });
     if let Some(bytes) = &lock {
         identities["lockSha256"] = json!(digest(bytes));
+    }
+    if let Some(cargo) = cargo {
+        identities["cargoLockSha256"] = json!(cargo.sha256);
+        identities["hasCargoDependencies"] = json!(cargo.has_dependencies);
     }
     if needs_install {
         let lock =
