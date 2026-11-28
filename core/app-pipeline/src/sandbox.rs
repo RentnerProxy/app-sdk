@@ -11,7 +11,10 @@ use std::time::{Duration, Instant};
 const LOG_LIMIT: u64 = 1024 * 1024;
 const MAX_ARCHIVE: u64 = 512 * 1024 * 1024;
 const CREATE_TIMEOUT: u64 = 300_000;
+// A release build of a Rust backend runs longer than any other sandbox step.
+const MAX_TIMEOUT: u64 = 900_000;
 const DEFAULT_TIMEOUT: u64 = 20_000;
+const MAX_MEMORY_MIB: u32 = 4096;
 const PREFIX: &str = "marketplace-candidate-";
 
 #[derive(Deserialize)]
@@ -82,7 +85,7 @@ fn run(
     input: &str,
     archive: Option<Archive>,
 ) -> io::Result<Outcome> {
-    if !(1..=CREATE_TIMEOUT).contains(&timeout) || input.len() > LOG_LIMIT as usize {
+    if !(1..=MAX_TIMEOUT).contains(&timeout) || input.len() > LOG_LIMIT as usize {
         return Err(invalid("Invalid sandbox process bounds"));
     }
     let mut staged = archive.as_ref().map(stage_archive).transpose()?;
@@ -193,21 +196,24 @@ fn mount_pairs(mounts: &[String]) -> bool {
         })
 }
 
+fn sha256_hex(hash: &str) -> bool {
+    hash.len() == 64
+        && hash
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+/// The pinned platform image, or a local content-addressed image ID that the trusted host
+/// built from pinned sources, such as a candidate builder image.
 fn pinned_image(image: &str) -> bool {
     image
         .strip_prefix("ghcr.io/rentnerproxy/platform@sha256:")
-        .is_some_and(|hash| {
-            hash.len() == 64
-                && hash
-                    .bytes()
-                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-        })
+        .or_else(|| image.strip_prefix("sha256:"))
+        .is_some_and(sha256_hex)
 }
 
-fn create_docker(config: Sandbox, name: &str) -> io::Result<String> {
-    if !valid_name(name) {
-        return Err(invalid("Invalid candidate sandbox name"));
-    }
+/// Check the configuration and return the Docker platform, user and network it runs with.
+fn checked_config(config: &Sandbox) -> io::Result<(&'static str, &str, &str)> {
     let arch = match config.target.as_str() {
         "linux-amd64" => "linux/amd64",
         "linux-arm64" => "linux/arm64",
@@ -215,7 +221,7 @@ fn create_docker(config: Sandbox, name: &str) -> io::Result<String> {
     };
     let user = config.user.as_deref().unwrap_or("21001:21004");
     let network = config.network.as_deref().unwrap_or("none");
-    if !(1..=2048).contains(&config.memory_mi_b)
+    if !(1..=MAX_MEMORY_MIB).contains(&config.memory_mi_b)
         || !(1..=512).contains(&config.process_limit)
         || !matches!(user, "21001:21004" | "21002:21004")
         || !matches!(network, "none" | "bridge")
@@ -225,6 +231,15 @@ fn create_docker(config: Sandbox, name: &str) -> io::Result<String> {
     {
         return Err(invalid("Invalid candidate sandbox configuration"));
     }
+    Ok((arch, user, network))
+}
+
+fn create_docker(config: Sandbox, name: &str) -> io::Result<String> {
+    if !valid_name(name) {
+        return Err(invalid("Invalid candidate sandbox name"));
+    }
+    let (arch, user, network) = checked_config(&config)?;
+    let (user, network) = (user.to_owned(), network.to_owned());
     let native = run(
         &args(&["version", "--format", "{{.Server.Os}}/{{.Server.Arch}}"]),
         DEFAULT_TIMEOUT,
@@ -247,11 +262,11 @@ fn create_docker(config: Sandbox, name: &str) -> io::Result<String> {
         "--platform",
         arch,
         "--network",
-        network,
+        &network,
         "--read-only",
         "--no-healthcheck",
         "--user",
-        user,
+        &user,
         "--cap-drop",
         "ALL",
         "--security-opt",
@@ -406,4 +421,12 @@ pub fn execute(operation: &str, input: Value) -> io::Result<Value> {
         }
         _ => Err(invalid("Unknown sandbox operation")),
     }
+}
+
+#[cfg(test)]
+mod tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/sandbox_config.rs"
+    ));
 }
