@@ -223,9 +223,9 @@ const legacyHandoffAbortReason = z
     )
 const legacyHandoffAbortDetail = z
     .string()
-    .regex(/^[^\p{Cc}\p{Cs}]{1,500}$/u)
+    .regex(/^[^\p{Cc}\p{Cs}\p{Zl}\p{Zp}]{1,500}$/u)
     .describe(
-        'Optional one-line explanation for administrators, at most 500 characters without control characters. It must not contain any value from the export: no credentials, host names, addresses or other data of the built-in feature. The platform shows it to administrators and records it as given.',
+        'Optional one-line explanation for administrators, at most 500 characters without control characters or line and paragraph separators. It must not contain any value from the export: no credentials, host names, addresses or other data of the built-in feature. The platform shows it to administrators and records it as given.',
     )
 const legacyHandoffSequence = z
     .number()

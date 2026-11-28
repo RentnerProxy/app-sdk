@@ -83,7 +83,7 @@ installation.
 idempotencyConflict`. Without a handoff of the domain, abort has nothing to undo and returns `platform`.
 - **Effect:** the platform deletes the export, runs the `restore` of the domain source, returns the domain to the
   platform, resumes built-in features and records the reason and time for administrators. The app may call begin again
-  afterwards, which fixes a new export with a new digest.
+  afterwards, which fixes a fresh export; its digest changes only when the exported parts change.
 - **Request:** `reason` is `invalidExport`, `unsupportedFormat`, `importFailed` or `other`. `detail` is optional, at
   most 500 characters without control characters, and must contain no value from the export (no credentials, host
   names or addresses), because administrators see it.
