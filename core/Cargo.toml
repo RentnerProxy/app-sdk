@@ -3,6 +3,7 @@ members = [
     "app-catalog",
     "app-contracts",
     "app-pipeline",
+    "app-runtime",
     "artifacts",
     "tooling",
 ]

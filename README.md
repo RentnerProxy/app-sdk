@@ -21,12 +21,13 @@ catalog documents, the platform API, the app protocol, the UI bridge and the HTT
 | [`rentnerproxy-app-catalog`](core/app-catalog)          | `cargo add rentnerproxy-app-catalog`      | Verify and update signed app catalogs                                              |
 | [`rentnerproxy-app-pipeline`](core/app-pipeline)        | `cargo add rentnerproxy-app-pipeline`     | Package, evidence and smoke-probe operations                                       |
 | [`rentnerproxy-artifacts`](core/artifacts)              | `cargo add rentnerproxy-artifacts`        | Bounded JSON, file and stream helpers                                              |
+| [`rentnerproxy-app-runtime`](core/app-runtime)          | `cargo add rentnerproxy-app-runtime`      | Write app backends in Rust: bootstrap, platform API client and `app.sock` server   |
 
 `core/tooling` is the unpublished generator and packaging tool behind `bun run contracts:generate`.
 
 ## Versioning
 
-The contract has one version, and every package and crate carries it: `@rentnerproxy/app-contracts`, the four crates
+The contract has one version, and every package and crate carries it: `@rentnerproxy/app-contracts`, the five crates
 and `contractVersion` in `contracts/v1/primitives.ts` always match, and a release tag is `v<version>`.
 
 - The contract follows SemVer. Within v1, changes are additive: new optional fields, operations and fixtures that

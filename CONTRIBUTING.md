@@ -56,7 +56,7 @@ Complete the pull request template. Describe the problem, resulting behavior, ve
 
 ## Releasing
 
-A release publishes the four Rust crates to crates.io (`rentnerproxy-artifacts`, `rentnerproxy-app-contracts`, `rentnerproxy-app-catalog`, `rentnerproxy-app-pipeline`), the npm package `@rentnerproxy/app-contracts`, and a GitHub release with the packaged artifacts. Only the maintainer releases. A contribution or a successful CI run does not authorize publishing, creating credentials, or changing repository settings.
+A release publishes the five Rust crates to crates.io (`rentnerproxy-artifacts`, `rentnerproxy-app-contracts`, `rentnerproxy-app-catalog`, `rentnerproxy-app-pipeline`, `rentnerproxy-app-runtime`), the npm package `@rentnerproxy/app-contracts`, and a GitHub release with the packaged artifacts. Only the maintainer releases. A contribution or a successful CI run does not authorize publishing, creating credentials, or changing repository settings.
 
 1. Choose the next version. It is the contract version: patch for fixes, minor for additive changes, major for breaking changes.
 2. In one pull request, set the version in `core/Cargo.toml` (`[workspace.package]` and both `[workspace.dependencies]` entries), `packages/app-contracts/package.json` and `contractVersion` in `contracts/v1/primitives.ts`, run `bun run contracts:generate` and update `core/Cargo.lock`. `bun run release:check` verifies that everything matches.
@@ -76,7 +76,7 @@ The repository rulesets let only the maintainer create or change release tags. T
 
 All packages are published only through trusted publishing; no registry tokens are stored or accepted. Trusted publisher settings (repository owner `RentnerProxy`, repository `app-sdk`, workflow `release.yml`, environment `release`):
 
-- crates.io: on each of the four crates, Settings, Trusted Publishing, Add (GitHub).
+- crates.io: on each of the five crates, Settings, Trusted Publishing, Add (GitHub). crates.io offers trusted publishing only for a crate that exists, so the maintainer publishes the first version of a new crate once with a short-lived token scoped to that crate, then adds the trusted publisher. A release that fails on the new crate completes when its failed jobs are rerun.
 - npm: on `@rentnerproxy/app-contracts`, Settings, Trusted Publisher, GitHub Actions. The repository URL in `packages/app-contracts/package.json` must stay exactly `git+https://github.com/RentnerProxy/app-sdk.git`.
 
 The workflow grants `id-token: write` only to the two publishing jobs. npm trusted publishing needs npm 11.5.1 or later and Node 22.14 or later; the workflow uses Node 24.

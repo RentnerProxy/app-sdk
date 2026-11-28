@@ -5,7 +5,10 @@ use serde_json::Value;
 use crate::validation::integer;
 use crate::{ContractError, ProtocolContracts};
 
-pub use operations::{HttpOperation, MAX_JSON_DEPTH};
+pub use operations::{
+    DEFAULT_DEADLINE_MS, HttpOperation, MAX_DEADLINE_MS, MAX_JSON_BYTES, MAX_JSON_DEPTH,
+    MAX_LIST_ENTRIES,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HttpMethod {

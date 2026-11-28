@@ -3,6 +3,14 @@
 use super::{HttpDescriptor, HttpMethod, HttpSocket};
 
 pub const MAX_JSON_DEPTH: usize = 64;
+/// The largest JSON body, and the largest data of one event, in bytes.
+pub const MAX_JSON_BYTES: usize = 1048576;
+/// The most entries a list request may ask for.
+pub const MAX_LIST_ENTRIES: usize = 100;
+/// The deadline of a call that names none, in milliseconds.
+pub const DEFAULT_DEADLINE_MS: u64 = 10000;
+/// The longest deadline a call may name, in milliseconds.
+pub const MAX_DEADLINE_MS: u64 = 30000;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HttpOperation {

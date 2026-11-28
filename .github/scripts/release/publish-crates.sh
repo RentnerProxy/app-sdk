@@ -13,6 +13,7 @@ crates=(
     rentnerproxy-app-contracts
     rentnerproxy-app-catalog
     rentnerproxy-app-pipeline
+    rentnerproxy-app-runtime
 )
 
 for crate in "${crates[@]}"; do
