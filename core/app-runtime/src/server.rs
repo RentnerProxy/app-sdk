@@ -12,7 +12,7 @@ use hyper_util::{
     rt::{TokioIo, TokioTimer},
     server::graceful::GracefulShutdown,
 };
-use rentnerproxy_app_contracts::{ContractError, PROTOCOL_VERSION, ProtocolContracts};
+use rentnerproxy_app_contracts::{ContractError, ProtocolContracts};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::{net::UnixListener, sync::Semaphore, task::JoinSet, time::sleep};
@@ -285,10 +285,10 @@ impl Readiness {
         self
     }
 
-    fn document(&self) -> Value {
+    fn document(&self, protocol_version: &str) -> Value {
         let mut document = json!({
             "ready": true,
-            "protocolVersion": PROTOCOL_VERSION,
+            "protocolVersion": protocol_version,
             "providers": self.providers.iter().map(ProviderRegistration::document).collect::<Vec<_>>(),
         });
         if let Some(version) = self.data_version {
@@ -375,7 +375,7 @@ impl<A: App> AppServer<A> {
     /// and [`ServerError::Bind`] when the socket cannot be bound or protected.
     pub fn bind(bootstrap: &Bootstrap, readiness: Readiness, app: A) -> Result<Self, ServerError> {
         let contracts = contracts().map_err(ServerError::Contracts)?;
-        let document = readiness.document();
+        let document = readiness.document(bootstrap.versions().reported_protocol());
         contracts
             .validate("AppReadiness", &document)
             .map_err(ServerError::InvalidReadiness)?;

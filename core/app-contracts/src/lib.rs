@@ -23,9 +23,11 @@ use validation::{
 pub const CONTRACT_SCHEMA: &str = include_str!(concat!(env!("OUT_DIR"), "/contracts.schema.json"));
 /// The contract version, which is also the version of this crate and of the npm package.
 pub const CONTRACT_VERSION: &str = env!("CARGO_PKG_VERSION");
-/// The version of the platform API, app protocol and UI bridge that v1 apps negotiate. It stays
-/// fixed while additive contract releases raise [`CONTRACT_VERSION`].
-pub const PROTOCOL_VERSION: &str = "1.0.0";
+/// The version of the platform API, app protocol and UI bridge that v1 apps negotiate. It
+/// rises with additive protocol features such as the legacy handoff abort (1.1.0), not with every
+/// contract release, and stays within major 1. Compare it with manifest ranges and never for
+/// equality with a negotiated version: a 1.1.0 platform runs apps that speak 1.0.0.
+pub const PROTOCOL_VERSION: &str = "1.1.0";
 /// Shared cases that pair an `UpstreamProbeOutcome` with the outcome built-in host monitoring
 /// records, so platforms and apps can check that they classify probe results the same way.
 pub const UPSTREAM_PROBE_FIXTURES: &str =

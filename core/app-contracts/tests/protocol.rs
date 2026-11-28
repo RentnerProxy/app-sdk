@@ -238,11 +238,25 @@ fn legacy_handoff_operations_address_one_provider_domain() {
             event: None,
         },
     ];
+    let mut expected = expected.to_vec();
+    expected.push(HttpDescriptor {
+        method: HttpMethod::Post,
+        socket: HttpSocket::Core,
+        path: "/platform/v1/legacy-handoffs/{domain}/abort",
+        path_parameter: Some("domain"),
+        idempotency_key: true,
+        resume_cursor: false,
+        request: Some("LegacyHandoffAbort"),
+        success_status: 200,
+        response: Some("LegacyHandoffAbortResult"),
+        event: None,
+    });
     let operations = [
         HttpOperation::GetLegacyHandoff,
         HttpOperation::BeginLegacyHandoff,
         HttpOperation::ReadLegacyHandoffPart,
         HttpOperation::CommitLegacyHandoff,
+        HttpOperation::AbortLegacyHandoff,
     ];
     for (operation, expected) in operations.into_iter().zip(expected) {
         assert_eq!(operation.descriptor(), expected, "{}", operation.id());

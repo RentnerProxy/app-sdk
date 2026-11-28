@@ -2008,6 +2008,691 @@
                 "partCount": 3
             },
             "valid": false
+        },
+        {
+            "title": "a platform that advertises 1.1.0 starts an app",
+            "schema": "BootstrapDescriptor",
+            "document": {
+                "formatVersion": 1,
+                "appId": "rentnerproxy.reference",
+                "installationId": "reference-install",
+                "generation": 7,
+                "runtimeProfile": "rentnerproxy-linux-v1",
+                "versions": {
+                    "appProtocol": "1.1.0",
+                    "platformApi": "1.1.0",
+                    "uiBridge": "1.1.0"
+                },
+                "appSocket": "/run/rentnerproxy/reference/app.sock",
+                "coreSocket": "/run/rentnerproxy/reference/core.sock",
+                "appCredential": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "coreCredential": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "valid": true
+        },
+        {
+            "title": "a platform that advertises 1.0.0 still starts an app",
+            "schema": "BootstrapDescriptor",
+            "document": {
+                "formatVersion": 1,
+                "appId": "rentnerproxy.reference",
+                "installationId": "reference-install",
+                "generation": 7,
+                "runtimeProfile": "rentnerproxy-linux-v1",
+                "versions": {
+                    "appProtocol": "1.0.0",
+                    "platformApi": "1.0.0"
+                },
+                "appSocket": "/run/rentnerproxy/reference/app.sock",
+                "coreSocket": "/run/rentnerproxy/reference/core.sock",
+                "appCredential": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "coreCredential": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "valid": true
+        },
+        {
+            "title": "a bootstrap rejects a protocol version of another major",
+            "schema": "BootstrapDescriptor",
+            "document": {
+                "formatVersion": 1,
+                "appId": "rentnerproxy.reference",
+                "installationId": "reference-install",
+                "generation": 7,
+                "runtimeProfile": "rentnerproxy-linux-v1",
+                "versions": {
+                    "appProtocol": "1.1.0",
+                    "platformApi": "2.0.0"
+                },
+                "appSocket": "/run/rentnerproxy/reference/app.sock",
+                "coreSocket": "/run/rentnerproxy/reference/core.sock",
+                "appCredential": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "coreCredential": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "valid": false
+        },
+        {
+            "title": "a bootstrap rejects a protocol version without a patch number",
+            "schema": "BootstrapDescriptor",
+            "document": {
+                "formatVersion": 1,
+                "appId": "rentnerproxy.reference",
+                "installationId": "reference-install",
+                "generation": 7,
+                "runtimeProfile": "rentnerproxy-linux-v1",
+                "versions": {
+                    "appProtocol": "1.1",
+                    "platformApi": "1.1.0"
+                },
+                "appSocket": "/run/rentnerproxy/reference/app.sock",
+                "coreSocket": "/run/rentnerproxy/reference/core.sock",
+                "appCredential": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "coreCredential": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "valid": false
+        },
+        {
+            "title": "an app that speaks 1.1.0 reports it at readiness",
+            "schema": "AppReadiness",
+            "document": {
+                "ready": true,
+                "protocolVersion": "1.1.0",
+                "providers": []
+            },
+            "valid": true
+        },
+        {
+            "title": "readiness rejects a protocol version of another major",
+            "schema": "AppReadiness",
+            "document": {
+                "ready": true,
+                "protocolVersion": "2.0.0",
+                "providers": []
+            },
+            "valid": false
+        },
+        {
+            "title": "readiness rejects a protocol version with a leading zero",
+            "schema": "AppReadiness",
+            "document": {
+                "ready": true,
+                "protocolVersion": "1.01.0",
+                "providers": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a platform-owned domain may report that it is offered",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "offered": true,
+                "refused": null
+            },
+            "valid": true
+        },
+        {
+            "title": "a platform-owned domain may report that no source is offered",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "offered": false
+            },
+            "valid": true
+        },
+        {
+            "title": "a platform-owned domain may report the last refusal",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "offered": true,
+                "refused": {
+                    "reason": "invalidExport",
+                    "at": "2026-11-28T10:15:30.123Z"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "an exported domain may carry its availability",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "exported",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "partCount": 3,
+                "offered": true,
+                "refused": {
+                    "reason": "invalidExport",
+                    "at": "2026-11-28T10:15:30.123Z"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "a committed domain may carry its availability",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "committed",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "offered": true,
+                "refused": null
+            },
+            "valid": true
+        },
+        {
+            "title": "a handoff status rejects a non-boolean offered",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "offered": "yes"
+            },
+            "valid": false
+        },
+        {
+            "title": "a handoff status rejects a refusal with an unknown reason",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "refused": {
+                    "reason": "tired",
+                    "at": "2026-11-28T10:15:30.123Z"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "a handoff status rejects a refusal without a time",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "refused": {
+                    "reason": "invalidExport"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "a handoff status rejects a refusal time without milliseconds",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "refused": {
+                    "reason": "invalidExport",
+                    "at": "2026-11-28T10:15:30Z"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "a handoff status never reports the refusal detail",
+            "schema": "LegacyHandoffStatus",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "refused": {
+                    "reason": "invalidExport",
+                    "at": "2026-11-28T10:15:30.123Z",
+                    "detail": "part 2 is broken"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort names the export and the reason",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport"
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort may explain itself",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "importFailed",
+                "detail": "The import could not store part 2."
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort accepts the unsupported format reason",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "unsupportedFormat"
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort accepts the other reason with a detail",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "other",
+                "detail": "Maintenance."
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort detail may use the full length",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort detail counts characters, not bytes",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "detail": "🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦"
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort rejects a detail beyond 500 characters",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort rejects a detail beyond 500 characters of emoji",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "detail": "🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦🦦"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort rejects an empty detail",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "detail": ""
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort rejects a detail with a line break",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "detail": "first\nsecond"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort rejects a null detail",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "detail": null
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort rejects a reason outside the enum",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "tired"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort reason is case sensitive",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "InvalidExport"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort requires a reason",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort requires the export digest",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "reason": "invalidExport"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort rejects a malformed digest",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08",
+                "reason": "invalidExport"
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort rejects unknown members",
+            "schema": "LegacyHandoffAbort",
+            "document": {
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "reason": "invalidExport",
+                "partCount": 3
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort returns the domain to the platform",
+            "schema": "LegacyHandoffAbortResult",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform",
+                "offered": true,
+                "refused": {
+                    "reason": "invalidExport",
+                    "at": "2026-11-28T10:15:30.123Z"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort result may omit the availability",
+            "schema": "LegacyHandoffAbortResult",
+            "document": {
+                "domain": "monitoring",
+                "state": "platform"
+            },
+            "valid": true
+        },
+        {
+            "title": "an abort result never reports an export",
+            "schema": "LegacyHandoffAbortResult",
+            "document": {
+                "domain": "monitoring",
+                "state": "exported",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "partCount": 3
+            },
+            "valid": false
+        },
+        {
+            "title": "an abort result never reports ownership by the app",
+            "schema": "LegacyHandoffAbortResult",
+            "document": {
+                "domain": "monitoring",
+                "state": "committed",
+                "digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+            },
+            "valid": false
+        },
+        {
+            "title": "a committed handoff problem",
+            "schema": "Problem",
+            "document": {
+                "type": "urn:rentnerproxy:problem:handoffCommitted",
+                "title": "The handoff is committed",
+                "status": 409,
+                "code": "handoffCommitted",
+                "requestId": "request-9"
+            },
+            "valid": true
+        },
+        {
+            "title": "a committed handoff problem rejects a mismatched type",
+            "schema": "Problem",
+            "document": {
+                "type": "urn:rentnerproxy:problem:conflict",
+                "title": "The handoff is committed",
+                "status": 409,
+                "code": "handoffCommitted",
+                "requestId": "request-9"
+            },
+            "valid": false
+        },
+        {
+            "title": "an operation needs a permission key",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read"
+            },
+            "valid": true
+        },
+        {
+            "title": "an operation may guard the resource its request names",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "resource": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "an operation may filter the list of its response",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "results": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "listField": "hosts",
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "an operation may guard a resource and filter results",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "resource": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "resourceIdField": "hostId"
+                },
+                "results": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "listField": "hosts",
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "an operation access requires a permission key",
+            "schema": "OperationAccess",
+            "document": {
+                "results": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "listField": "hosts",
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "an operation access rejects a null results member",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "results": null
+            },
+            "valid": false
+        },
+        {
+            "title": "an operation access rejects a null resource member",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "resource": null
+            },
+            "valid": false
+        },
+        {
+            "title": "an operation access rejects unknown members",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "scope": "all"
+            },
+            "valid": false
+        },
+        {
+            "title": "results require the list field",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "results": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "results reject an unknown member",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "results": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "listField": "hosts",
+                    "resourceIdField": "hostId",
+                    "pageField": "next"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "results reject a field name that is not a plain member name",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "results": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "listField": "hosts.items",
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "a field name starts with a letter",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "resource": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "resourceIdField": "_hostId"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "a field name has at most 64 characters",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "resource": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "resourceIdField": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "an access capability must be a known capability",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "resource": {
+                    "capability": {
+                        "id": "proxy.hosts.write.v1",
+                        "scope": "proxyHosts"
+                    },
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "an access capability needs its own scope",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "monitoring-read",
+                "resource": {
+                    "capability": {
+                        "id": "proxy.hosts.read.v1",
+                        "scope": "installation"
+                    },
+                    "resourceIdField": "hostId"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "a permission key is lowercase",
+            "schema": "OperationAccess",
+            "document": {
+                "permissionKey": "Monitoring-Read"
+            },
+            "valid": false
         }
     ]
 }

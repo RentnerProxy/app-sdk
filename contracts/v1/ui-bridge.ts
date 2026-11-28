@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { capabilityRequest } from './manifest.ts'
 import { appApiPayload } from './platform-api.ts'
 import { positiveInteger, recordId } from './primitives.ts'
 import { problem } from './wire.ts'
@@ -101,7 +102,61 @@ const apiResult = z.strictObject({
     ]),
 })
 
+const accessField = z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/)
+    .describe(
+        'Name of a top-level member: at most 64 ASCII letters, digits and underscores, starting with a letter.',
+    )
+const accessCapability = capabilityRequest.describe(
+    'A capability, with its scope, that the manifest requests. The platform checks it against the resources the installation is granted.',
+)
+
+/**
+ * The `x-rentnerproxy-access` member of an operation in the app's OpenAPI document (the file the
+ * manifest names as `api`). The platform reads it for every `post` operation at
+ * `/app/v1/api/{operationId}`, where the path suffix equals `operationId`.
+ */
+export const operationAccess = z
+    .strictObject({
+        permissionKey: z
+            .string()
+            .regex(/^[a-z][a-z0-9-]{0,31}$/)
+            .describe(
+                'A key from the manifest permissions. The platform requires the user to hold it, qualified with the app ID, before it calls the operation. The platform ignores an operation whose key the manifest does not declare.',
+            ),
+        resource: z
+            .strictObject({
+                capability: accessCapability,
+                resourceIdField: accessField.describe(
+                    'Request member that holds the resource ID, as a string in the request body. The platform authorizes the user for that resource under the capability before it calls the operation.',
+                ),
+            })
+            .optional()
+            .describe(
+                'Guard a request that names one resource. Null is invalid: omit the member instead.',
+            ),
+        results: z
+            .strictObject({
+                capability: accessCapability,
+                listField: accessField.describe(
+                    'Response member that holds the list.',
+                ),
+                resourceIdField: accessField.describe(
+                    'Member of each list item that holds its resource ID as a string.',
+                ),
+            })
+            .optional()
+            .describe(
+                'Platform API 1.1.0 and newer: filter a list response per user. The platform removes every item whose resource the user may not see under the capability before it answers the UI. The 200 response schema must be filterable: a closed object of type object with additionalProperties false whose only properties are listField and an optional nextCursor, without allOf, anyOf or oneOf; nextCursor is a string or a string or null type; listField is an array without composition whose items are objects without composition that list resourceIdField in required and declare it with type string. Otherwise the platform ignores the operation. Null is invalid: omit the member instead. A platform below 1.1.0 rejects the member and drops the operation, so require platformApi 1.1.0 or newer in the manifest.',
+            ),
+    })
+    .describe(
+        'Access rules of one UI operation of the app. permissionKey is required. resource and results are optional and independent. The platform enforces them on every call, whatever the UI sends.',
+    )
+
 export const uiBridgeSchemas = {
+    OperationAccess: operationAccess,
     UiBridgeMessage: z
         .discriminatedUnion('type', [
             ready,

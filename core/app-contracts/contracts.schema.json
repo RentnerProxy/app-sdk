@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:rentnerproxy:app-contracts:1.3.0",
+    "$id": "urn:rentnerproxy:app-contracts:1.4.0",
     "title": "RentnerProxy App Contracts",
     "description": "Enable JSON Schema format assertions when validating these documents. The SDK validates formats including IP addresses and timestamps.",
     "$ref": "#/$defs/Catalog",
@@ -1081,15 +1081,18 @@
                     "properties": {
                         "appProtocol": {
                             "type": "string",
-                            "const": "1.0.0"
+                            "pattern": "^1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})$",
+                            "description": "Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version."
                         },
                         "platformApi": {
                             "type": "string",
-                            "const": "1.0.0"
+                            "pattern": "^1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})$",
+                            "description": "Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version."
                         },
                         "uiBridge": {
                             "type": "string",
-                            "const": "1.0.0"
+                            "pattern": "^1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})$",
+                            "description": "Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version."
                         }
                     },
                     "required": [
@@ -1156,7 +1159,8 @@
                 },
                 "protocolVersion": {
                     "type": "string",
-                    "const": "1.0.0"
+                    "pattern": "^1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})$",
+                    "description": "Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version."
                 },
                 "dataVersion": {
                     "type": "integer",
@@ -1202,15 +1206,18 @@
                     "properties": {
                         "appProtocol": {
                             "type": "string",
-                            "const": "1.0.0"
+                            "pattern": "^1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})$",
+                            "description": "Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version."
                         },
                         "platformApi": {
                             "type": "string",
-                            "const": "1.0.0"
+                            "pattern": "^1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})$",
+                            "description": "Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version."
                         },
                         "uiBridge": {
                             "type": "string",
-                            "const": "1.0.0"
+                            "pattern": "^1\\.(?:0|[1-9][0-9]{0,5})\\.(?:0|[1-9][0-9]{0,5})$",
+                            "description": "Protocol version within major 1. Check it against the manifest ranges instead of comparing it for equality with one version."
                         }
                     },
                     "required": [
@@ -3365,7 +3372,7 @@
                     "additionalProperties": false
                 }
             ],
-            "description": "Assert the current state of the incident the path key names. Open creates or updates it and resolve closes it. The SDK rejects link-like text. The platform renders title and message as plain text in its own templates, delivers through mail and webhook channels to users who subscribe to the category and may see the resource, and never sends a notification twice for a repeated state. Send the current state again with every observation: while notifications are paused after a restore, the platform keeps no incidents. Derive the idempotency key from the incident key and the asserted state, so a repeated observation reuses it and stays within the platform's idempotency record limit."
+            "description": "Assert the current state of the incident the path key names. Open creates or updates it and resolve closes it. The SDK rejects link-like text in title and message: after ASCII-only lowercasing, any occurrence of a URL scheme followed by '://', of 'mailto:', or of 'www.' anywhere in the text, including inside a longer word such as 'awww.example'. Write host names without a leading 'www.' and avoid URLs. The platform renders title and message as plain text in its own templates, delivers through mail and webhook channels to users who subscribe to the category and may see the resource, and never sends a notification twice for a repeated state. Send the current state again with every observation: while notifications are paused after a restore, the platform keeps no incidents. Derive the idempotency key from the incident key and the asserted state, so a repeated observation reuses it and stays within the platform's idempotency record limit."
         },
         "AppAuditEvent": {
             "type": "object",
@@ -3429,6 +3436,44 @@
                         "state": {
                             "type": "string",
                             "const": "platform"
+                        },
+                        "offered": {
+                            "description": "Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.",
+                            "type": "boolean"
+                        },
+                        "refused": {
+                            "description": "The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.",
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invalidExport",
+                                                "unsupportedFormat",
+                                                "importFailed",
+                                                "other"
+                                            ],
+                                            "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                                        },
+                                        "at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                            "description": "When the platform recorded the abort."
+                                        }
+                                    },
+                                    "required": [
+                                        "reason",
+                                        "at"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
                         }
                     },
                     "required": [
@@ -3447,10 +3492,48 @@
                             "type": "string",
                             "const": "exported"
                         },
+                        "offered": {
+                            "description": "Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.",
+                            "type": "boolean"
+                        },
+                        "refused": {
+                            "description": "The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.",
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invalidExport",
+                                                "unsupportedFormat",
+                                                "importFailed",
+                                                "other"
+                                            ],
+                                            "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                                        },
+                                        "at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                            "description": "When the platform recorded the abort."
+                                        }
+                                    },
+                                    "required": [
+                                        "reason",
+                                        "at"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
                         "digest": {
                             "type": "string",
                             "pattern": "^[a-f0-9]{64}$",
-                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                            "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
                         },
                         "partCount": {
                             "type": "integer",
@@ -3477,10 +3560,48 @@
                             "type": "string",
                             "const": "committed"
                         },
+                        "offered": {
+                            "description": "Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.",
+                            "type": "boolean"
+                        },
+                        "refused": {
+                            "description": "The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.",
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invalidExport",
+                                                "unsupportedFormat",
+                                                "importFailed",
+                                                "other"
+                                            ],
+                                            "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                                        },
+                                        "at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                            "description": "When the platform recorded the abort."
+                                        }
+                                    },
+                                    "required": [
+                                        "reason",
+                                        "at"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
                         "digest": {
                             "type": "string",
                             "pattern": "^[a-f0-9]{64}$",
-                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                            "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
                         }
                     },
                     "required": [
@@ -3491,7 +3612,7 @@
                     "additionalProperties": false
                 }
             ],
-            "description": "Ownership of the domain as seen by the active generation of the calling installation. platform means the platform still owns it. exported means this installation is importing the fixed export. committed means this installation owns it. Another holder is a conflict, never a state."
+            "description": "Ownership of the domain as seen by the active generation of the calling installation. platform means the platform still owns it, also after this installation aborted its handoff. exported means this installation is importing the fixed export. committed means this installation owns it. Another holder is a conflict, never a state. offered and refused are protocol 1.1.0 additions: the platform sends them only to installations whose manifest requires platformApi 1.1.0 or newer, because older SDKs reject unknown members of this closed shape. Readers accept documents with and without them."
         },
         "LegacyHandoffBeginResult": {
             "oneOf": [
@@ -3505,10 +3626,48 @@
                             "type": "string",
                             "const": "exported"
                         },
+                        "offered": {
+                            "description": "Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.",
+                            "type": "boolean"
+                        },
+                        "refused": {
+                            "description": "The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.",
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invalidExport",
+                                                "unsupportedFormat",
+                                                "importFailed",
+                                                "other"
+                                            ],
+                                            "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                                        },
+                                        "at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                            "description": "When the platform recorded the abort."
+                                        }
+                                    },
+                                    "required": [
+                                        "reason",
+                                        "at"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
                         "digest": {
                             "type": "string",
                             "pattern": "^[a-f0-9]{64}$",
-                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                            "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
                         },
                         "partCount": {
                             "type": "integer",
@@ -3535,10 +3694,48 @@
                             "type": "string",
                             "const": "committed"
                         },
+                        "offered": {
+                            "description": "Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.",
+                            "type": "boolean"
+                        },
+                        "refused": {
+                            "description": "The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.",
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "reason": {
+                                            "type": "string",
+                                            "enum": [
+                                                "invalidExport",
+                                                "unsupportedFormat",
+                                                "importFailed",
+                                                "other"
+                                            ],
+                                            "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                                        },
+                                        "at": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                            "description": "When the platform recorded the abort."
+                                        }
+                                    },
+                                    "required": [
+                                        "reason",
+                                        "at"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        },
                         "digest": {
                             "type": "string",
                             "pattern": "^[a-f0-9]{64}$",
-                            "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                            "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
                         }
                     },
                     "required": [
@@ -3557,7 +3754,7 @@
                 "digest": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$",
-                    "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                    "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
                 },
                 "sequence": {
                     "type": "integer",
@@ -3599,7 +3796,7 @@
                 "digest": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$",
-                    "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                    "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
                 }
             },
             "required": [
@@ -3618,10 +3815,48 @@
                     "type": "string",
                     "const": "committed"
                 },
+                "offered": {
+                    "description": "Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.",
+                    "type": "boolean"
+                },
+                "refused": {
+                    "description": "The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.",
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                        "invalidExport",
+                                        "unsupportedFormat",
+                                        "importFailed",
+                                        "other"
+                                    ],
+                                    "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                                },
+                                "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                    "description": "When the platform recorded the abort."
+                                }
+                            },
+                            "required": [
+                                "reason",
+                                "at"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "digest": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$",
-                    "description": "Opaque lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes. Pass it unchanged to every part read and to commit."
+                    "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
                 }
             },
             "required": [
@@ -3631,6 +3866,588 @@
             ],
             "additionalProperties": false,
             "description": "This installation owns the domain. A repeated commit with the same digest returns the same result."
+        },
+        "LegacyHandoffAbort": {
+            "type": "object",
+            "properties": {
+                "digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "Lowercase hexadecimal SHA-256 of the fixed export. It binds the domain and the ordered part hashes: the digest is the SHA-256 of the UTF-8 text \"rentnerproxy-legacy-feature-handoff-v1\", the domain, the decimal part count and the lowercase hexadecimal SHA-256 of each part in sequence order, joined by single line feeds (\"\\n\") without a trailing one. The hash of a part is the SHA-256 of its compact JSON.stringify form as UTF-8, which is the form the platform stored and the form the size limit counts. An app may recompute it to verify the parts it read. Pass it unchanged to every part read, to commit and to abort."
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "invalidExport",
+                        "unsupportedFormat",
+                        "importFailed",
+                        "other"
+                    ],
+                    "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                },
+                "detail": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,500}$",
+                    "description": "Optional one-line explanation for administrators, at most 500 characters without control characters. It must not contain any value from the export: no credentials, host names, addresses or other data of the built-in feature. The platform shows it to administrators and records it as given."
+                }
+            },
+            "required": [
+                "digest",
+                "reason"
+            ],
+            "additionalProperties": false,
+            "description": "Refuse the export that begin returned and give the domain back to the platform. The digest names the export being refused."
+        },
+        "LegacyHandoffAbortResult": {
+            "type": "object",
+            "properties": {
+                "domain": {
+                    "$ref": "#/$defs/LegacyHandoffDomain"
+                },
+                "state": {
+                    "type": "string",
+                    "const": "platform"
+                },
+                "offered": {
+                    "description": "Whether begin can answer for this domain without a not-found problem. In state platform it is true when the platform offers a source for the domain, so begin fences the platform writers and fixes an export, and false while no source exists: begin answers 404 and the app keeps waiting without polling begin. In states exported and committed it is always true, because the recorded handoff answers begin. Absent on a platform below protocol 1.1.0, where the app cannot tell and must treat a 404 from begin as not offered yet.",
+                    "type": "boolean"
+                },
+                "refused": {
+                    "description": "The last abort of this installation for this domain, kept for visibility. Null means this installation never aborted the domain. A value stays after the abort, so in state platform it shows that the app refused an earlier export, and in state exported it shows the refusal that preceded the current export. It never reports a detail. Commit clears it. Absent on a platform below protocol 1.1.0.",
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "reason": {
+                                    "type": "string",
+                                    "enum": [
+                                        "invalidExport",
+                                        "unsupportedFormat",
+                                        "importFailed",
+                                        "other"
+                                    ],
+                                    "description": "Why the app refuses the export. invalidExport: a part or the whole export does not satisfy what the app requires. unsupportedFormat: the app does not understand the export format or version. importFailed: the app could not store the export durably. other: any other reason; add a detail."
+                                },
+                                "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                    "description": "When the platform recorded the abort."
+                                }
+                            },
+                            "required": [
+                                "reason",
+                                "at"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "domain",
+                "state"
+            ],
+            "additionalProperties": false,
+            "description": "The platform owns the domain again and built-in features resume. A repeated abort with the same key returns the same result."
+        },
+        "OperationAccess": {
+            "type": "object",
+            "properties": {
+                "permissionKey": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,31}$",
+                    "description": "A key from the manifest permissions. The platform requires the user to hold it, qualified with the app ID, before it calls the operation. The platform ignores an operation whose key the manifest does not declare."
+                },
+                "resource": {
+                    "description": "Guard a request that names one resource. Null is invalid: omit the member instead.",
+                    "type": "object",
+                    "properties": {
+                        "capability": {
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "proxy.hosts.read.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "proxy.hosts.manage-owned.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "ownedProxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "diagnostics.upstream.probe.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "diagnostics.upstream.probe.v2"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "notifications.publish.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "installation"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "notifications.incidents.manage.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "installation"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "docker.inventory.observe.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "dockerConnections"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "dns.challenge.manage.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "dnsZones"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "engine.contributions.submit.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "ownedEngineResources"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "identity.provider.register.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "identityProviders"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "access.logs.read.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "security.enforcement.contribute.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "ownedEngineResources"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            ],
+                            "description": "A capability, with its scope, that the manifest requests. The platform checks it against the resources the installation is granted."
+                        },
+                        "resourceIdField": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                            "description": "Request member that holds the resource ID, as a string in the request body. The platform authorizes the user for that resource under the capability before it calls the operation."
+                        }
+                    },
+                    "required": [
+                        "capability",
+                        "resourceIdField"
+                    ],
+                    "additionalProperties": false
+                },
+                "results": {
+                    "description": "Platform API 1.1.0 and newer: filter a list response per user. The platform removes every item whose resource the user may not see under the capability before it answers the UI. The 200 response schema must be filterable: a closed object of type object with additionalProperties false whose only properties are listField and an optional nextCursor, without allOf, anyOf or oneOf; nextCursor is a string or a string or null type; listField is an array without composition whose items are objects without composition that list resourceIdField in required and declare it with type string. Otherwise the platform ignores the operation. Null is invalid: omit the member instead. A platform below 1.1.0 rejects the member and drops the operation, so require platformApi 1.1.0 or newer in the manifest.",
+                    "type": "object",
+                    "properties": {
+                        "capability": {
+                            "anyOf": [
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "proxy.hosts.read.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "proxy.hosts.manage-owned.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "ownedProxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "diagnostics.upstream.probe.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "diagnostics.upstream.probe.v2"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "notifications.publish.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "installation"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "notifications.incidents.manage.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "installation"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "docker.inventory.observe.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "dockerConnections"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "dns.challenge.manage.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "dnsZones"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "engine.contributions.submit.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "ownedEngineResources"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "identity.provider.register.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "identityProviders"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "access.logs.read.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "proxyHosts"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "const": "security.enforcement.contribute.v1"
+                                        },
+                                        "scope": {
+                                            "type": "string",
+                                            "const": "ownedEngineResources"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "scope"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            ],
+                            "description": "A capability, with its scope, that the manifest requests. The platform checks it against the resources the installation is granted."
+                        },
+                        "listField": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                            "description": "Response member that holds the list."
+                        },
+                        "resourceIdField": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                            "description": "Member of each list item that holds its resource ID as a string."
+                        }
+                    },
+                    "required": [
+                        "capability",
+                        "listField",
+                        "resourceIdField"
+                    ],
+                    "additionalProperties": false
+                }
+            },
+            "required": [
+                "permissionKey"
+            ],
+            "additionalProperties": false,
+            "description": "Access rules of one UI operation of the app. permissionKey is required. resource and results are optional and independent. The platform enforces them on every call, whatever the UI sends."
         },
         "UiBridgeMessage": {
             "oneOf": [
@@ -4114,6 +4931,9 @@
         "LegacyHandoffPart",
         "LegacyHandoffCommit",
         "LegacyHandoffCommitResult",
+        "LegacyHandoffAbort",
+        "LegacyHandoffAbortResult",
+        "OperationAccess",
         "UiBridgeMessage",
         "Problem",
         "Operation"

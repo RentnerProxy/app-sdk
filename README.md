@@ -35,6 +35,146 @@ and `contractVersion` in `contracts/v1/primitives.ts` always match, and a releas
 - A breaking change needs a new major version and a new `contracts/v<major>` source tree. v1 stays available.
 - Patch releases fix defects without changing what a valid document is.
 
+### Protocol version
+
+The platform API, the app protocol and the UI bridge share one protocol version, `PROTOCOL_VERSION` in the Rust crate
+and `currentProtocolVersion` in the package. It is not the contract version: it rises only when a release adds
+protocol features that an app may need, and it stays within major 1.
+
+| Protocol | Contract | What it adds                                                                                                                     |
+| -------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.0    | 1.0.0    | The first stable protocol.                                                                                                       |
+| 1.1.0    | 1.4.0    | `abortLegacyHandoff`, `offered` and `refused` in `LegacyHandoffStatus`, and `results` in `x-rentnerproxy-access` (list filters). |
+
+- A platform advertises the version it implements at installation, in the bootstrap descriptor and in the platform
+  context. It checks an app's `requires.platformApi`, `requires.appProtocol` and `requires.uiBridge` ranges against that
+  version, so an app that needs a newer feature declares `>=1.1.0 <2.0.0` and a platform below 1.1.0 refuses to install
+  it. An app that declares `>=1.0.0 <2.0.0` runs on every platform of major 1 and must not use newer features.
+- An app reports in `GET /app/v1/ready` the protocol version it speaks. That is the version of the bootstrap
+  descriptor, capped at the version the app was built for, so it never exceeds what the platform advertised. The
+  platform accepts any version of major 1 that its own version and the app's `requires.appProtocol` admit; it must not
+  compare it for equality with its own version. `rentnerproxy-app-runtime` reports exactly that.
+- Provider registrations keep the provider API version `1.0.0`, and UI bridge messages keep `bridgeVersion` `1.0.0`:
+  both are wire versions of their own and do not move with the protocol version.
+- The bootstrap descriptor and the readiness document accept any protocol version of major 1, because the manifest
+  ranges decide compatibility. Do not pin a single version in an app.
+
+## Legacy handoff
+
+An official app takes over a built-in feature domain, such as `monitoring`, with the handoff operations. The domain
+equals a provider profile that the manifest declares. The calls run on `core.sock` for the active generation of the
+installation:
+
+| Operation               | Request                                                           | Result                                                       |
+| ----------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| `getLegacyHandoff`      | none                                                              | `LegacyHandoffStatus`: `platform`, `exported` or `committed` |
+| `beginLegacyHandoff`    | `Idempotency-Key`                                                 | `exported` with the digest and part count, or `committed`    |
+| `readLegacyHandoffPart` | `{ digest, sequence }`                                            | `{ sequence, part }`                                         |
+| `commitLegacyHandoff`   | `Idempotency-Key`, `{ digest }`                                   | `committed`                                                  |
+| `abortLegacyHandoff`    | `Idempotency-Key`, `{ digest, reason, detail? }` (protocol 1.1.0) | `platform` after the platform restored its state             |
+
+`abortLegacyHandoff` is `POST /platform/v1/legacy-handoffs/{domain}/abort`. An app calls it when it refuses the export
+or cannot import it, so built-in features resume instead of staying paused until an administrator resets the
+installation.
+
+- **When:** only while the handoff of the domain is `exported` and not committed, and only by the installation that
+  began it. A committed handoff answers `409` with the problem code `handoffCommitted`. Another installation, or a
+  digest that differs from the recorded export, answers `409 conflict`. A key reused with other input answers `409
+idempotencyConflict`. Without a handoff of the domain, abort has nothing to undo and returns `platform`.
+- **Effect:** the platform deletes the export, runs the `restore` of the domain source, returns the domain to the
+  platform, resumes built-in features and records the reason and time for administrators. The app may call begin again
+  afterwards, which fixes a new export with a new digest.
+- **Request:** `reason` is `invalidExport`, `unsupportedFormat`, `importFailed` or `other`. `detail` is optional, at
+  most 500 characters without control characters, and must contain no value from the export (no credentials, host
+  names or addresses), because administrators see it.
+- **Idempotency:** repeat an interrupted abort with the same key and input to get the same result.
+
+`LegacyHandoffStatus` carries two optional members since protocol 1.1.0. The platform sends them only to
+installations whose manifest requires platform API 1.1.0 or newer, and readers accept documents without them.
+
+| State       | `offered`                                                                                              | `refused`                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `platform`  | `true`: the platform offers a source, so begin exports. `false`: it does not yet, begin answers `404`. | The last abort of this installation (`{ reason, at }`), or `null` when it never aborted. |
+| `exported`  | Always `true`.                                                                                         | The refusal that preceded the current export, or `null`.                                 |
+| `committed` | Always `true`.                                                                                         | `null`: committing clears it.                                                            |
+
+An app that sees `offered: false` waits and reads the status again later, instead of probing begin.
+
+### Digest of an export
+
+`digest` is lowercase hexadecimal SHA-256 of one UTF-8 text. The text joins these lines with a single line feed (`\n`)
+and no trailing one:
+
+1. the label `rentnerproxy-legacy-feature-handoff-v1`,
+2. the domain, such as `monitoring`,
+3. the part count in decimal,
+4. the hash of each part in sequence order, where the hash of a part is the lowercase hexadecimal SHA-256 of its
+   compact `JSON.stringify` form as UTF-8.
+
+```ts
+import { createHash } from 'node:crypto'
+
+const sha = (text: string) =>
+    createHash('sha256').update(text, 'utf8').digest('hex')
+const digest = (domain: string, parts: unknown[]) =>
+    sha(
+        [
+            'rentnerproxy-legacy-feature-handoff-v1',
+            domain,
+            String(parts.length),
+            ...parts.map((part) => sha(JSON.stringify(part))),
+        ].join('\n'),
+    )
+```
+
+An export without parts has the digest of the three lines label, domain and `0`. The platform computes the digest when
+it fixes the export (`exportDigest` in the platform's `web/src/server/LegacyHandoff/journal.server.ts`, label in
+`web/src/config/legacy-handoff.config.ts`). An app can recompute it from the parts it read to verify that it holds the
+whole export before it commits: hash `JSON.stringify` of each part as parsed from the response.
+
+## Incident text
+
+`SetIncident` accepts plain one-line text for `title` and `message`. The SDK rejects link-like text: after ASCII-only
+lowercasing, any occurrence of a URL scheme followed by `://`, of `mailto:` or of `www.` anywhere in the text, also
+inside a longer word such as `awww.example`. Write host names without a leading `www.` and avoid URLs.
+
+## UI operation access
+
+An app declares the operations its UI may call in the OpenAPI document that the manifest names as `api`. Each
+`post` operation at `/app/v1/api/{operationId}`, where the path suffix equals `operationId`, carries an
+`x-rentnerproxy-access` member that the platform enforces on every call. Validate it with `operationAccess` from
+`@rentnerproxy/app-contracts/schemas`, or with the `OperationAccess` protocol document.
+
+```json
+"x-rentnerproxy-access": {
+    "permissionKey": "monitoring-read",
+    "results": {
+        "capability": { "id": "proxy.hosts.read.v1", "scope": "proxyHosts" },
+        "listField": "hosts",
+        "resourceIdField": "hostId"
+    }
+}
+```
+
+- `permissionKey` is required: a key from the manifest `permissions`. The platform requires the user to hold it.
+  The platform ignores an operation whose key the manifest does not declare.
+- `resource` is optional and guards a request that names one resource: `capability` is a capability from the manifest
+  and `resourceIdField` the member of the request body that holds the resource ID as a string. The platform checks
+  that the user may use that resource under the capability.
+- `results` is optional, needs platform API 1.1.0 and filters a list response per user. `capability` is a capability
+  from the manifest, `listField` the response member that holds the list and `resourceIdField` the member of each item
+  that holds its resource ID. The platform drops every item whose resource the user may not see.
+- Field names are at most 64 ASCII letters, digits and underscores, starting with a letter. `null` is invalid for
+  `resource` and `results`: omit the member. Unknown members make the platform ignore the operation, and a platform
+  below 1.1.0 rejects `results` and drops the operation, so an app that uses it requires `platformApi` `>=1.1.0 <2.0.0`.
+- The 200 response schema of an operation with `results` must be filterable, or the platform ignores the operation:
+    - It is an object schema with `additionalProperties: false` and only `listField` and an optional `nextCursor` as
+      properties, without `allOf`, `anyOf` or `oneOf`. `nextCursor` has the type `string`, `["string", "null"]` or
+      `["null", "string"]`.
+    - `listField` is an `array` schema without composition. Its `items` are an `object` schema without composition
+      that lists `resourceIdField` in `required` and declares it as `type: "string"`.
+    - Local `$ref` references are resolved before the check.
+
 ## Development
 
 Use Bun 1.4.5 and the Rust toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml).

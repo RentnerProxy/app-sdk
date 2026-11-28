@@ -39,6 +39,7 @@ pub enum HttpOperation {
     BeginLegacyHandoff,
     ReadLegacyHandoffPart,
     CommitLegacyHandoff,
+    AbortLegacyHandoff,
 }
 
 impl HttpOperation {
@@ -69,6 +70,7 @@ impl HttpOperation {
             "beginLegacyHandoff" => Some(Self::BeginLegacyHandoff),
             "readLegacyHandoffPart" => Some(Self::ReadLegacyHandoffPart),
             "commitLegacyHandoff" => Some(Self::CommitLegacyHandoff),
+            "abortLegacyHandoff" => Some(Self::AbortLegacyHandoff),
             _ => None,
         }
     }
@@ -100,6 +102,7 @@ impl HttpOperation {
             Self::BeginLegacyHandoff => "beginLegacyHandoff",
             Self::ReadLegacyHandoffPart => "readLegacyHandoffPart",
             Self::CommitLegacyHandoff => "commitLegacyHandoff",
+            Self::AbortLegacyHandoff => "abortLegacyHandoff",
         }
     }
 
@@ -403,6 +406,18 @@ impl HttpOperation {
                 request: Some("LegacyHandoffCommit"),
                 success_status: 200,
                 response: Some("LegacyHandoffCommitResult"),
+                event: None,
+            },
+            Self::AbortLegacyHandoff => HttpDescriptor {
+                method: HttpMethod::Post,
+                socket: HttpSocket::Core,
+                path: "/platform/v1/legacy-handoffs/{domain}/abort",
+                path_parameter: Some("domain"),
+                idempotency_key: true,
+                resume_cursor: false,
+                request: Some("LegacyHandoffAbort"),
+                success_status: 200,
+                response: Some("LegacyHandoffAbortResult"),
                 event: None,
             },
         }
