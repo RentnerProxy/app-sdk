@@ -9,5 +9,8 @@
         "declaration": true,
         "rewriteRelativeImportExtensions": true
     },
-    "files": ["../../contracts/v1/index.ts"]
+    "files": [
+        "../../contracts/v1/index.ts",
+        "../../contracts/v1/public-schemas.ts"
+    ]
 }

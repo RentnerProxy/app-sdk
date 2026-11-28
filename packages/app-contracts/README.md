@@ -14,6 +14,13 @@ import schema from '@rentnerproxy/app-contracts/contracts.schema.json' with { ty
 const manifest = parseAppManifest(JSON.parse(source))
 ```
 
+The Zod schemas behind the validators are available from `@rentnerproxy/app-contracts/schemas`, for consumers that
+build their own validation on top of the contract:
+
+```ts
+import { appManifest, commit } from '@rentnerproxy/app-contracts/schemas'
+```
+
 Besides the validators, the package ships the generated JSON documents and the shared fixtures, so an app can test
 against exactly the cases the platform checks:
 

@@ -15,16 +15,16 @@ pub mod smoke;
 pub mod source;
 
 #[cfg(feature = "pipeline")]
-use rentnerproxy_app_contracts::{CONTRACT_VERSION, ManifestEnvironment};
+use rentnerproxy_app_contracts::{ManifestEnvironment, PROTOCOL_VERSION};
 
 #[cfg(feature = "pipeline")]
 fn candidate_runtime(target: &str) -> ManifestEnvironment<'_> {
     ManifestEnvironment {
         target,
         runtime_profile: "rentnerproxy-linux-v1",
-        platform_api: CONTRACT_VERSION,
-        app_protocol: CONTRACT_VERSION,
-        ui_bridge: Some(CONTRACT_VERSION),
+        platform_api: PROTOCOL_VERSION,
+        app_protocol: PROTOCOL_VERSION,
+        ui_bridge: Some(PROTOCOL_VERSION),
         engine_capabilities: &["caddy.load-balancing.v1", "caddy.crowdsec.v1"],
     }
 }

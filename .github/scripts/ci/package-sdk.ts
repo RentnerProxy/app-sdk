@@ -230,15 +230,17 @@ import fixtures from '${npmName}/fixtures.json' with { type: 'json' }
 import probes from '${npmName}/upstream-probe-fixtures.json' with { type: 'json' }
 import schema from '${npmName}/contracts.schema.json' with { type: 'json' }
 import openapi from '${npmName}/openapi.json' with { type: 'json' }
+import { appManifest, commit } from '${npmName}/schemas'
 const { manifest } = fixtures
 const app: AppManifest = parseAppManifest(manifest)
 const readiness = prepareHttpRequest('getAppReadiness')
 if (app.id !== manifest.id || contractVersion !== '${version}' ||
+    appManifest.parse(manifest).id !== manifest.id || commit.safeParse('A'.repeat(40)).success ||
     openapi.info.version !== contractVersion ||
     schema.$id !== 'urn:rentnerproxy:app-contracts:' + contractVersion ||
     probes.cases.length === 0 ||
     readiness.method !== 'GET' || readiness.socket !== 'app.sock' || readiness.path !== '/app/v1/ready')
-    throw new Error('Installed SDK failed the manifest, probe fixture or readiness check')
+    throw new Error('Installed SDK failed the manifest, schema, probe fixture or readiness check')
 `,
     )
     compileTypeScript(join(directory, 'tsconfig.json'), entry, {
@@ -306,7 +308,7 @@ ${patches}
         `use rentnerproxy_app_catalog::CatalogError;
 use rentnerproxy_app_contracts::{
     CONTRACT_SCHEMA, CONTRACT_VERSION, Contracts, HttpMethod, HttpOperation, HttpRequestOptions,
-    HttpSocket, ProtocolContracts, UPSTREAM_PROBE_FIXTURES,
+    HttpSocket, PROTOCOL_VERSION, ProtocolContracts, UPSTREAM_PROBE_FIXTURES,
 };
 use serde_json::{Value, json};
 
@@ -322,6 +324,7 @@ fn main() {
     assert_eq!(readiness.socket(), HttpSocket::App);
     assert_eq!(readiness.path(), "/app/v1/ready");
     assert_eq!(CONTRACT_VERSION, "${version}");
+    assert_eq!(PROTOCOL_VERSION, "1.0.0");
     let schema: Value = serde_json::from_str(CONTRACT_SCHEMA).unwrap();
     assert_eq!(schema["$id"], format!("urn:rentnerproxy:app-contracts:{CONTRACT_VERSION}"));
     let probes: Value = serde_json::from_str(UPSTREAM_PROBE_FIXTURES).unwrap();
