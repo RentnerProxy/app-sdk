@@ -8,8 +8,9 @@ use jsonschema::Validator;
 use serde_json::Value;
 
 pub use http::{
-    HttpDescriptor, HttpMethod, HttpOperation, HttpRequest, HttpRequestOptions, HttpSocket,
-    MAX_JSON_DEPTH,
+    DEFAULT_DEADLINE_MS, HttpDescriptor, HttpMethod, HttpOperation, HttpRequest,
+    HttpRequestOptions, HttpSocket, MAX_DEADLINE_MS, MAX_JSON_BYTES, MAX_JSON_DEPTH,
+    MAX_LIST_ENTRIES,
 };
 pub use protocol::ProtocolContracts;
 

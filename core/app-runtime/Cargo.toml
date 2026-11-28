@@ -1,0 +1,36 @@
+[package]
+name = "rentnerproxy-app-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Runtime for RentnerProxy app backends in Rust: bootstrap, platform API client and app socket server"
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/rentnerproxy-app-runtime"
+readme = "README.md"
+keywords = ["rentnerproxy", "app", "runtime", "unix-socket", "sse"]
+categories = ["network-programming", "web-programming::http-server", "asynchronous"]
+include = ["src/**", "README.md", "LICENSE"]
+
+[dependencies]
+rentnerproxy-app-contracts.workspace = true
+serde = "1.0"
+serde_json = "1.0"
+
+# The sockets are Unix domain sockets. The other modules build everywhere, so the workspace
+# keeps building on every development platform.
+[target.'cfg(unix)'.dependencies]
+bytes = "1.12"
+http-body-util = "0.1.5"
+hyper = { version = "1.13", features = ["client", "http1", "server"] }
+hyper-util = { version = "0.1.21", features = ["http1", "server-graceful", "tokio"] }
+subtle = "2.6"
+tokio = { version = "1.54", features = ["macros", "net", "rt", "sync", "time"] }
+uuid = { version = "1.29", features = ["v4"] }
+
+[dev-dependencies]
+serde = { version = "1.0", features = ["derive"] }
+tempfile = "3"
+
+[target.'cfg(unix)'.dev-dependencies]
+tokio = { version = "1.54", features = ["io-util", "macros", "net", "rt", "sync", "test-util", "time"] }

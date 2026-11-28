@@ -12,6 +12,7 @@ export const publishedCrates = [
     { name: 'rentnerproxy-app-contracts', directory: 'core/app-contracts' },
     { name: 'rentnerproxy-app-catalog', directory: 'core/app-catalog' },
     { name: 'rentnerproxy-app-pipeline', directory: 'core/app-pipeline' },
+    { name: 'rentnerproxy-app-runtime', directory: 'core/app-runtime' },
 ] as const
 
 interface CargoManifest {

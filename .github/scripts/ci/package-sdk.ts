@@ -332,6 +332,9 @@ fn main() {
     assert_eq!(rentnerproxy_artifacts::digest(b"").len(), 64);
     assert!(rentnerproxy_app_pipeline::package::execute("unknown", json!({})).is_err());
     assert_eq!(CatalogError::new("failed").to_string(), "failed");
+    assert_eq!(rentnerproxy_app_runtime::CONTRACT_VERSION, CONTRACT_VERSION);
+    let database = "postgresql://role:secret@localhost/role?socket=/run/rentnerproxy/app-db&max=4";
+    assert!(rentnerproxy_app_runtime::AppDatabase::parse(database).is_ok());
 }
 `,
     )

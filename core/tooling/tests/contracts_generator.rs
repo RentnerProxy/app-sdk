@@ -107,13 +107,25 @@ fn crate_assets_copy_the_sources_of_truth_and_reject_drift() {
         .unwrap();
     }
     fs::write(root.join("LICENSE"), "license\r\n").unwrap();
-    for crate_directory in ["artifacts", "app-contracts", "app-catalog", "app-pipeline"] {
+    for crate_directory in [
+        "artifacts",
+        "app-contracts",
+        "app-catalog",
+        "app-pipeline",
+        "app-runtime",
+    ] {
         fs::create_dir_all(root.join("core").join(crate_directory)).unwrap();
     }
     let request = |check| json!({"root": root, "check": check});
     execute("crate-assets", request(false)).unwrap();
     execute("crate-assets", request(true)).unwrap();
-    for crate_directory in ["artifacts", "app-contracts", "app-catalog", "app-pipeline"] {
+    for crate_directory in [
+        "artifacts",
+        "app-contracts",
+        "app-catalog",
+        "app-pipeline",
+        "app-runtime",
+    ] {
         assert_eq!(
             fs::read_to_string(root.join("core").join(crate_directory).join("LICENSE")).unwrap(),
             "license\n"

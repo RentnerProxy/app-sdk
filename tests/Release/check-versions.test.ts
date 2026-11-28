@@ -17,6 +17,7 @@ describe('release versions', () => {
             'rentnerproxy-app-contracts',
             'rentnerproxy-app-catalog',
             'rentnerproxy-app-pipeline',
+            'rentnerproxy-app-runtime',
         ])
         expect(npmName).toBe('@rentnerproxy/app-contracts')
     })

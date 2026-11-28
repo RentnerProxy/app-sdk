@@ -10,6 +10,7 @@ export const CRATES = [
     'rentnerproxy-app-contracts',
     'rentnerproxy-app-catalog',
     'rentnerproxy-app-pipeline',
+    'rentnerproxy-app-runtime',
     'rentnerproxy-artifacts',
 ] as const
 export const START = '<!-- app-sdk:release:start -->'
