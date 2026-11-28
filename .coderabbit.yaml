@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+    profile: chill
+    request_changes_workflow: false
+    path_filters:
+        - '!bun.lock'
+        - '!core/Cargo.lock'
+        - '!contracts/v1/contracts.schema.json'
+        - '!contracts/v1/openapi.json'
+        - '!contracts/v1/http-operations.generated.ts'
+        - '!core/app-contracts/contracts.schema.json'
+        - '!core/app-contracts/upstream-probe-fixtures.json'
+        - '!core/app-contracts/src/http/operations.rs'
+    path_instructions:
+        - path: 'contracts/**'
+          instructions: |
+              The contract is a public, versioned interface. Additive changes keep v1 compatible; a
+              breaking change needs a new major version. Check validation strictness, fixtures that
+              cover the new behavior and that generated files come from `bun run contracts:generate`.
+        - path: 'packages/**'
+          instructions: |
+              Review the published npm package surface: exports, files, dependency ranges and that
+              the manifest keeps the exact repository URL required for trusted publishing.
+        - path: 'core/**'
+          instructions: |
+              Review Rust correctness, resource cleanup, concurrency and input validation. These
+              crates are published to crates.io, so check public API and semantic versioning.
+        - path: 'scripts/**'
+          instructions: |
+              Check that the generator and native tool runner stay deterministic and bounded.
+        - path: '.github/**'
+          instructions: |
+              Check least privilege, pinned actions, untrusted PR boundaries, exact commit identity,
+              release safety (tag, version and main checks, idempotent reruns), secret redaction
+              and disposable fixture cleanup. Never suggest reading real .env files.

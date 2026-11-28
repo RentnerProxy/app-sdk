@@ -1,0 +1,73 @@
+name: Bug report
+description: Report a reproducible problem in the RentnerProxy app SDK.
+labels:
+    - bug
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Search existing issues first.
+              Do not disclose vulnerabilities here. Follow [SECURITY.md](https://github.com/RentnerProxy/app-sdk/blob/main/SECURITY.md).
+              Never attach real environment files, credentials, tokens, or production data.
+    - type: input
+      id: version
+      attributes:
+          label: Package and version
+          description: Name the package (`@rentnerproxy/app-contracts` or a `rentnerproxy-*` crate) and the version or commit you tested.
+      validations:
+          required: true
+    - type: dropdown
+      id: area
+      attributes:
+          label: Affected area
+          options:
+              - Contract schema or validation
+              - TypeScript package
+              - Rust crates
+              - Fixtures
+              - Generator or packaging
+              - CI or release
+              - Other
+      validations:
+          required: true
+    - type: textarea
+      id: reproduction
+      attributes:
+          label: Reproduction steps
+          description: Give the smallest reproducible example, for example a manifest or protocol document that is accepted or rejected unexpectedly.
+      validations:
+          required: true
+    - type: textarea
+      id: expected
+      attributes:
+          label: Expected behavior
+      validations:
+          required: true
+    - type: textarea
+      id: actual
+      attributes:
+          label: Actual behavior
+      validations:
+          required: true
+    - type: textarea
+      id: environment
+      attributes:
+          label: Environment
+          description: Include the operating system, architecture, and Rust, Node or Bun version where relevant.
+      validations:
+          required: true
+    - type: textarea
+      id: logs
+      attributes:
+          label: Sanitized logs or additional context
+          description: Remove secrets, personal information, and production data before posting.
+          render: shell
+    - type: checkboxes
+      id: confirmation
+      attributes:
+          label: Confirmation
+          options:
+              - label: I searched existing issues and removed sensitive information.
+                required: true
+              - label: I am not reporting a security vulnerability publicly.
+                required: true

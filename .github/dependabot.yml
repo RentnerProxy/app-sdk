@@ -1,0 +1,71 @@
+version: 2
+updates:
+    - package-ecosystem: 'bun'
+      directory: '/'
+      schedule:
+          interval: 'cron'
+          cronjob: '0 3 * * *'
+          timezone: 'Europe/Berlin'
+      cooldown:
+          default-days: 1
+      commit-message:
+          prefix: 'chore'
+          include: 'scope'
+      labels: ['dependencies', 'bun']
+      open-pull-requests-limit: 10
+      groups:
+          bun-minor-and-patch:
+              applies-to: 'version-updates'
+              patterns: ['*']
+              update-types: ['minor', 'patch']
+    - package-ecosystem: 'cargo'
+      directory: '/core'
+      schedule:
+          interval: 'cron'
+          cronjob: '0 3 * * *'
+          timezone: 'Europe/Berlin'
+      cooldown:
+          default-days: 1
+      commit-message:
+          prefix: 'chore'
+          include: 'scope'
+      labels: ['dependencies', 'cargo']
+      open-pull-requests-limit: 10
+      groups:
+          cargo-minor-and-patch:
+              applies-to: 'version-updates'
+              patterns: ['*']
+              update-types: ['minor', 'patch']
+    - package-ecosystem: 'rust-toolchain'
+      directory: '/'
+      schedule:
+          interval: 'cron'
+          cronjob: '0 3 * * *'
+          timezone: 'Europe/Berlin'
+      cooldown:
+          default-days: 1
+      commit-message:
+          prefix: 'chore'
+          include: 'scope'
+      labels: ['dependencies', 'rust-toolchain']
+      open-pull-requests-limit: 10
+    - package-ecosystem: 'github-actions'
+      directories:
+          - '/'
+          - '/.github/actions/*'
+      schedule:
+          interval: 'cron'
+          cronjob: '0 3 * * *'
+          timezone: 'Europe/Berlin'
+      cooldown:
+          default-days: 1
+      commit-message:
+          prefix: 'chore'
+          include: 'scope'
+      labels: ['dependencies', 'github-actions']
+      open-pull-requests-limit: 10
+      groups:
+          github-actions-minor-and-patch:
+              applies-to: 'version-updates'
+              patterns: ['*']
+              update-types: ['minor', 'patch']

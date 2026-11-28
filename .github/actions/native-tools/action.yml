@@ -1,0 +1,12 @@
+name: Build native SDK tooling
+description: Build the locked Rust tooling from the verified workflow checkout
+runs:
+    using: composite
+    steps:
+        - shell: bash
+          run: |
+              set -euo pipefail
+              version="$(sed -nE 's/^channel = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' rust-toolchain.toml)"
+              test -n "$version"
+              rustup toolchain install "$version" --profile minimal
+              cargo "+$version" build --manifest-path core/Cargo.toml --locked --release -p app-sdk-tooling
