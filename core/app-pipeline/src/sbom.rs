@@ -175,7 +175,8 @@ fn normalize_file(input: NormalizeFileInput) -> io::Result<Value> {
     let package = package.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&package);
     // Trivy inventories bun.lock and core/Cargo.lock from the same staged inputs.
     let has_deps = has_dependencies(&parse_json(package)?)?
-        || read_cargo_lock(&input.dependencies_directory)?.is_some_and(|lock| lock.has_dependencies);
+        || read_cargo_lock(&input.dependencies_directory)?
+            .is_some_and(|lock| lock.has_dependencies);
     let scanner_output = read_file(&input.path, SIZE_LIMIT)?;
     if scanner_output.is_empty() {
         return Err(invalid("Candidate SBOM violates its size limit"));

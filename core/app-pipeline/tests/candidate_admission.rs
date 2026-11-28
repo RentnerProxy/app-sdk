@@ -255,7 +255,9 @@ fn cargo_lock(packages: &str) -> String {
 
 fn locked_package(name: &str, source: &str, checksum: Option<&str>) -> String {
     let checksum = checksum.map_or_else(String::new, |sum| format!("checksum = \"{sum}\"\n"));
-    format!("\n[[package]]\nname = \"{name}\"\nversion = \"1.0.0\"\nsource = \"{source}\"\n{checksum}")
+    format!(
+        "\n[[package]]\nname = \"{name}\"\nversion = \"1.0.0\"\nsource = \"{source}\"\n{checksum}"
+    )
 }
 
 fn rust_candidate(lock: &str) -> (tempfile::TempDir, Value) {
@@ -363,10 +365,7 @@ fn rejects_unpinned_foreign_and_unchecked_cargo_sources() {
             ),
             foreign,
         ),
-        (
-            locked_package("serde", CRATES_IO, None),
-            "SHA-256 checksum",
-        ),
+        (locked_package("serde", CRATES_IO, None), "SHA-256 checksum"),
         (
             locked_package("serde", CRATES_IO, Some(&checksum.to_uppercase())),
             "SHA-256 checksum",
@@ -396,10 +395,7 @@ fn rejects_unpinned_foreign_and_unchecked_cargo_sources() {
     let package = "[[package]]\nname = \"app\"\nversion = \"0.0.0\"\n";
     for (lock, reason) in [
         ("version = 3\n".to_owned(), "no workspace package"),
-        (
-            format!("version = 2\n\n{package}"),
-            "Cargo.lock version",
-        ),
+        (format!("version = 2\n\n{package}"), "Cargo.lock version"),
         (package.to_owned(), "Invalid candidate Cargo.lock"),
         (
             format!("{}\n[metadata]\n", cargo_lock("")),

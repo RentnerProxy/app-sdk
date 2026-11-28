@@ -1,7 +1,9 @@
 mod cargo;
 mod jsonc;
 
-pub(crate) use cargo::{LOCK_LIMIT as CARGO_LOCK_LIMIT, LOCK_PATH as CARGO_LOCK_PATH, read as read_cargo_lock};
+pub(crate) use cargo::{
+    LOCK_LIMIT as CARGO_LOCK_LIMIT, LOCK_PATH as CARGO_LOCK_PATH, read as read_cargo_lock,
+};
 
 use std::{fs, io, path::PathBuf, sync::LazyLock};
 
