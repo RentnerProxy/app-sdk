@@ -1,9 +1,5 @@
 import { z } from 'zod'
-import {
-    capabilityRequest,
-    maxPermissions,
-    permissionKey,
-} from './manifest.ts'
+import { capabilityRequest, maxPermissions, permissionKey } from './manifest.ts'
 import { appApiPayload } from './platform-api.ts'
 import { positiveInteger, recordId } from './primitives.ts'
 import { problem } from './wire.ts'
