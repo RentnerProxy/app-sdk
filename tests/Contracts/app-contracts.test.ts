@@ -83,7 +83,7 @@ function applyMutation(
 
 describe('stable v1 app contract', () => {
     test('uses the stable contract version', () => {
-        expect(contractVersion).toBe('1.1.0')
+        expect(contractVersion).toBe('1.2.0')
     })
 
     test('exports the Zod schemas behind the validators', () => {

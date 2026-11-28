@@ -553,6 +553,215 @@
             "valid": true
         },
         {
+            "title": "monitoring request for one sample per host of 1,000 hosts",
+            "schema": "ProviderRequest",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "limit": 1000
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "docker-discovery request keeps its limit of 100",
+            "schema": "ProviderRequest",
+            "document": {
+                "profile": "docker-discovery",
+                "payload": {
+                    "connectionId": "local-docker",
+                    "limit": 101
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring result with proxy host, state and latency",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": true,
+                            "proxyHostId": "host-1",
+                            "state": "healthy",
+                            "latencyMs": 42
+                        },
+                        {
+                            "serviceId": "api",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": false,
+                            "proxyHostId": "host-2",
+                            "state": "stale",
+                            "latencyMs": null
+                        },
+                        {
+                            "serviceId": "mail",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": false,
+                            "proxyHostId": "host-3",
+                            "state": "unknown"
+                        }
+                    ]
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "monitoring sample with an undefined state",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": true,
+                            "proxyHostId": "host-1",
+                            "state": "degraded"
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample in the healthy state that is not healthy",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "proxyHostId": "host-1",
+                            "healthy": false,
+                            "state": "healthy"
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample in a stale state that is healthy",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "proxyHostId": "host-1",
+                            "healthy": true,
+                            "state": "stale"
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample without a state that is unhealthy",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "proxyHostId": "host-1",
+                            "healthy": false,
+                            "latencyMs": null
+                        }
+                    ]
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "monitoring sample with a negative latency",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": true,
+                            "proxyHostId": "host-1",
+                            "latencyMs": -1
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample with a fractional latency",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": true,
+                            "proxyHostId": "host-1",
+                            "latencyMs": 1.5
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample with a latency above ten minutes",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": true,
+                            "proxyHostId": "host-1",
+                            "latencyMs": 600001
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "monitoring sample with an invalid proxy host ID",
+            "schema": "ProviderResult",
+            "document": {
+                "profile": "monitoring",
+                "payload": {
+                    "samples": [
+                        {
+                            "serviceId": "edge",
+                            "observedAt": "2026-11-17T10:00:00.000Z",
+                            "healthy": true,
+                            "proxyHostId": "not a record id"
+                        }
+                    ]
+                }
+            },
+            "valid": false
+        },
+        {
             "title": "docker-discovery request",
             "schema": "ProviderRequest",
             "document": {
@@ -711,7 +920,7 @@
             "document": {
                 "profile": "monitoring",
                 "payload": {
-                    "limit": 101
+                    "limit": 1001
                 }
             },
             "valid": false

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const contractVersion = '1.1.0'
+export const contractVersion = '1.2.0'
 export const protocolVersion = z.literal('1.0.0')
 export const runtimeProfile = z
     .literal('rentnerproxy-linux-v1')
