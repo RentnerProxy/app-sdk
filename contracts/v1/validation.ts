@@ -270,6 +270,77 @@ export function checkManifestCompatibility(
     return manifest
 }
 
+/** The protocol versions an app runs with, see {@link negotiateVersions}. */
+export interface NegotiatedVersions {
+    readonly platformApi: string
+    readonly appProtocol: string
+    /** Present exactly when the manifest requires a UI bridge, that is declares a UI. */
+    readonly uiBridge?: string
+}
+
+/** The protocol versions an environment offers, and the ranges a manifest requires. */
+export type ProtocolOffer = Pick<
+    ManifestEnvironment,
+    'platformApi' | 'appProtocol' | 'uiBridge'
+>
+
+function negotiatedVersion(range: string, available: string | undefined) {
+    const lower = range.slice(2, range.indexOf(' <'))
+    const offered = v1ProtocolVersion.safeParse(available)
+    if (
+        !offered.success ||
+        !supportsProtocol(range, lower) ||
+        versionNumber(lower) > versionNumber(offered.data)
+    )
+        return undefined
+    return lower
+}
+
+/**
+ * Negotiate the protocol versions an app runs with. Every platform applies the same rule.
+ *
+ * For `appProtocol`, `platformApi` and, when the manifest requires a UI bridge, `uiBridge`, the
+ * negotiated version is the lower bound of the manifest's `requires` range. It must be at most
+ * the version the environment offers and must satisfy the range; otherwise the app is
+ * incompatible and this throws a `ContractError`. `>=1.0.0 <2.0.0` negotiates 1.0.0 and
+ * `>=1.1.0 <2.0.0` negotiates 1.1.0, so an app built for an older protocol keeps the versions it
+ * was written against. An app should compare the versions it receives from the platform with
+ * these, not with a constant. The target, the runtime profile and the engine capabilities are not
+ * part of the negotiation: compare them with `checkManifestCompatibility`.
+ */
+export function negotiateVersions(
+    requires: Pick<
+        AppManifest['requires'],
+        'platformApi' | 'appProtocol' | 'uiBridge'
+    >,
+    environment: ProtocolOffer,
+): NegotiatedVersions {
+    const platformApi = negotiatedVersion(
+        requires.platformApi,
+        environment.platformApi,
+    )
+    const appProtocol = negotiatedVersion(
+        requires.appProtocol,
+        environment.appProtocol,
+    )
+    const uiBridge =
+        requires.uiBridge === undefined
+            ? undefined
+            : negotiatedVersion(requires.uiBridge, environment.uiBridge)
+    if (
+        platformApi === undefined ||
+        appProtocol === undefined ||
+        (requires.uiBridge !== undefined && uiBridge === undefined)
+    )
+        throw new ContractError(
+            'incompatibleManifest',
+            'The environment does not offer the protocol versions the manifest requires.',
+        )
+    return uiBridge === undefined
+        ? { platformApi, appProtocol }
+        : { platformApi, appProtocol, uiBridge }
+}
+
 export function parseCatalog(input: unknown) {
     const snapshot = parseStructure(catalog, input)
     const identities = new Set<string>()

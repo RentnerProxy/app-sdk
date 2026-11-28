@@ -9,6 +9,7 @@ import {
     contractVersion,
     ContractError,
     currentProtocolVersion,
+    negotiateVersions,
     packageDownloadUrl,
     packageReleaseAssets,
     parseAppManifest,
@@ -106,11 +107,11 @@ function requiring(minimum: string) {
 
 describe('stable v1 app contract', () => {
     test('uses the stable contract version', () => {
-        expect(contractVersion).toBe('1.4.0')
+        expect(contractVersion).toBe('1.4.1')
     })
 
     describe('protocol version negotiation', () => {
-        test('advertises protocol 1.1.0 while the contract is 1.4.0', () => {
+        test('advertises protocol 1.1.0 while the contract is 1.4.1', () => {
             expect(currentProtocolVersion).toBe('1.1.0')
             expect(contractVersion).not.toBe(currentProtocolVersion)
         })
@@ -308,4 +309,34 @@ describe('stable v1 app contract', () => {
             expect(code).toBe(fixture.error)
         })
     }
+})
+
+describe('protocol version negotiation', () => {
+    for (const fixture of fixtures.negotiation) {
+        test(fixture.name, () => {
+            const run = () =>
+                negotiateVersions(fixture.requires, fixture.offered)
+            if (fixture.negotiated === null) expect(run).toThrow(ContractError)
+            else expect(run()).toEqual(fixture.negotiated)
+        })
+    }
+
+    test('negotiates the lower bound of the range and nothing newer', () => {
+        expect(
+            negotiateVersions(
+                requiring('1.0.0').requires,
+                environment('1.1.0'),
+            ),
+        ).toEqual({
+            platformApi: '1.0.0',
+            appProtocol: '1.0.0',
+            uiBridge: '1.0.0',
+        })
+        expect(() =>
+            negotiateVersions(
+                requiring('1.2.0').requires,
+                environment('1.1.0'),
+            ),
+        ).toThrow(ContractError)
+    })
 })

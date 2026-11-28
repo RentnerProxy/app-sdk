@@ -10,6 +10,7 @@ export {
     checkApprovalBinding,
     checkManifestCompatibility,
     checkPublicationBinding,
+    negotiateVersions,
     packageDownloadUrl,
     packageReleaseAssets,
     parseAppManifest,
@@ -19,6 +20,8 @@ export {
     parseProtocolDocument,
     parsePublication,
     type ManifestEnvironment,
+    type NegotiatedVersions,
+    type ProtocolOffer,
 } from './validation.ts'
 export {
     parseHttpEvent,

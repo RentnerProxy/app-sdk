@@ -132,6 +132,24 @@ impl Contracts {
         validation::check_manifest_compatibility(document, environment)
     }
 
+    /// Negotiate the protocol versions an app runs with. Every platform applies the same rule.
+    ///
+    /// For `appProtocol`, `platformApi` and, when the manifest has a UI, `uiBridge`, the negotiated
+    /// version is the lower bound of the manifest's `requires` range. It must be at most the
+    /// version the environment offers and must satisfy the range; otherwise the manifest is
+    /// incompatible. `>=1.0.0 <2.0.0` negotiates 1.0.0 and `>=1.1.0 <2.0.0` negotiates 1.1.0, so
+    /// an app built for an older protocol keeps the versions it was written against. The target,
+    /// the runtime profile and the engine capabilities are not part of the negotiation: compare
+    /// them with [`Contracts::check_manifest_compatibility`].
+    pub fn negotiate_versions(
+        &self,
+        document: &Value,
+        environment: &ManifestEnvironment<'_>,
+    ) -> Result<NegotiatedVersions, ContractError> {
+        self.validate_manifest(document)?;
+        validation::negotiate_versions(document, environment)
+    }
+
     pub fn validate_catalog<'a>(&self, document: &'a Value) -> Result<Catalog<'a>, ContractError> {
         validate_shape(&self.catalog, document)?;
         validate_catalog(document)?;
@@ -201,6 +219,15 @@ fn validate_shape(validator: &Validator, document: &Value) -> Result<(), Contrac
         return Err(ContractError::InvalidShape);
     }
     Ok(())
+}
+
+/// The protocol versions negotiated for one app, see [`Contracts::negotiate_versions`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NegotiatedVersions {
+    pub app_protocol: String,
+    pub platform_api: String,
+    /// Present exactly when the manifest declares a UI.
+    pub ui_bridge: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy)]

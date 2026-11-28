@@ -75,6 +75,137 @@
         "uiBridge": "1.0.0",
         "engineCapabilities": []
     },
+    "negotiation": [
+        {
+            "name": "a 1.0.0 app keeps 1.0.0 on a 1.1.0 platform",
+            "requires": {
+                "platformApi": ">=1.0.0 <2.0.0",
+                "appProtocol": ">=1.0.0 <2.0.0",
+                "uiBridge": ">=1.0.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            },
+            "negotiated": {
+                "platformApi": "1.0.0",
+                "appProtocol": "1.0.0",
+                "uiBridge": "1.0.0"
+            }
+        },
+        {
+            "name": "a 1.1.0 app gets 1.1.0",
+            "requires": {
+                "platformApi": ">=1.1.0 <2.0.0",
+                "appProtocol": ">=1.1.0 <2.0.0",
+                "uiBridge": ">=1.1.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            },
+            "negotiated": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            }
+        },
+        {
+            "name": "a 1.2.0 app is incompatible with a 1.1.0 platform",
+            "requires": {
+                "platformApi": ">=1.2.0 <2.0.0",
+                "appProtocol": ">=1.2.0 <2.0.0",
+                "uiBridge": ">=1.2.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            },
+            "negotiated": null
+        },
+        {
+            "name": "an app without a UI negotiates no UI bridge",
+            "requires": {
+                "platformApi": ">=1.0.0 <2.0.0",
+                "appProtocol": ">=1.1.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            },
+            "negotiated": {
+                "platformApi": "1.0.0",
+                "appProtocol": "1.1.0"
+            }
+        },
+        {
+            "name": "the UI bridge negotiates with its own range",
+            "requires": {
+                "platformApi": ">=1.0.0 <2.0.0",
+                "appProtocol": ">=1.0.0 <2.0.0",
+                "uiBridge": ">=1.1.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            },
+            "negotiated": {
+                "platformApi": "1.0.0",
+                "appProtocol": "1.0.0",
+                "uiBridge": "1.1.0"
+            }
+        },
+        {
+            "name": "a UI bridge below its range is incompatible",
+            "requires": {
+                "platformApi": ">=1.0.0 <2.0.0",
+                "appProtocol": ">=1.0.0 <2.0.0",
+                "uiBridge": ">=1.1.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.0.0"
+            },
+            "negotiated": null
+        },
+        {
+            "name": "an app with a UI needs an offered UI bridge",
+            "requires": {
+                "platformApi": ">=1.0.0 <2.0.0",
+                "appProtocol": ">=1.0.0 <2.0.0",
+                "uiBridge": ">=1.0.0 <2.0.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0"
+            },
+            "negotiated": null
+        },
+        {
+            "name": "a range capped below the platform still negotiates its lower bound",
+            "requires": {
+                "platformApi": ">=1.0.0 <1.1.0",
+                "appProtocol": ">=1.0.0 <1.1.0",
+                "uiBridge": ">=1.0.0 <1.1.0"
+            },
+            "offered": {
+                "platformApi": "1.1.0",
+                "appProtocol": "1.1.0",
+                "uiBridge": "1.1.0"
+            },
+            "negotiated": {
+                "platformApi": "1.0.0",
+                "appProtocol": "1.0.0",
+                "uiBridge": "1.0.0"
+            }
+        }
+    ],
     "profiles": [
         {
             "profile": "monitoring",
