@@ -9,7 +9,11 @@ repository.workspace = true
 documentation = "https://docs.rs/rentnerproxy-app-runtime"
 readme = "README.md"
 keywords = ["rentnerproxy", "app", "runtime", "unix-socket", "sse"]
-categories = ["network-programming", "web-programming::http-server", "asynchronous"]
+categories = [
+    "network-programming",
+    "web-programming::http-server",
+    "asynchronous",
+]
 include = ["src/**", "README.md", "LICENSE"]
 
 [dependencies]
@@ -23,7 +27,11 @@ serde_json = "1.0"
 bytes = "1.12"
 http-body-util = "0.1.5"
 hyper = { version = "1.13", features = ["client", "http1", "server"] }
-hyper-util = { version = "0.1.21", features = ["http1", "server-graceful", "tokio"] }
+hyper-util = { version = "0.1.21", features = [
+    "http1",
+    "server-graceful",
+    "tokio",
+] }
 subtle = "2.6"
 tokio = { version = "1.54", features = ["macros", "net", "rt", "sync", "time"] }
 uuid = { version = "1.29", features = ["v4"] }
@@ -33,4 +41,12 @@ serde = { version = "1.0", features = ["derive"] }
 tempfile = "3"
 
 [target.'cfg(unix)'.dev-dependencies]
-tokio = { version = "1.54", features = ["io-util", "macros", "net", "rt", "sync", "test-util", "time"] }
+tokio = { version = "1.54", features = [
+    "io-util",
+    "macros",
+    "net",
+    "rt",
+    "sync",
+    "test-util",
+    "time",
+] }
