@@ -50,8 +50,16 @@ protocol features that an app may need, and it stays within major 1.
   context. It checks an app's `requires.platformApi`, `requires.appProtocol` and `requires.uiBridge` ranges against that
   version, so an app that needs a newer feature declares `>=1.1.0 <2.0.0` and a platform below 1.1.0 refuses to install
   it. An app that declares `>=1.0.0 <2.0.0` runs on every platform of major 1 and must not use newer features.
+- The version an app runs with is negotiated per app from its manifest, not taken from the platform. For
+  `appProtocol`, `platformApi` and `uiBridge` (only when the app declares a UI), the negotiated version is the lower
+  bound of the `requires` range. It must be at most the version the platform implements and must satisfy the range;
+  otherwise the app is incompatible. `>=1.0.0 <2.0.0` negotiates 1.0.0 and `>=1.1.0 <2.0.0` negotiates 1.1.0, so an
+  app built for 1.0.0 keeps being bootstrapped with 1.0.0 on a 1.1.0 platform. `Contracts::negotiate_versions` in the
+  Rust crate and `negotiateVersions(requires, environment)` in the package implement the rule; platforms and the
+  candidate smoke use them, and an app should compare the versions it receives with its own negotiated ones instead of
+  a hard-coded constant.
 - An app reports in `GET /app/v1/ready` the protocol version it speaks. That is the version of the bootstrap
-  descriptor, capped at the version the app was built for, so it never exceeds what the platform advertised. The
+  descriptor, which is the negotiated version, capped at the version the app was built for. The
   platform accepts any version of major 1 that its own version and the app's `requires.appProtocol` admit; it must not
   compare it for equality with its own version. `rentnerproxy-app-runtime` reports exactly that.
 - Provider registrations keep the provider API version `1.0.0`, and UI bridge messages keep `bridgeVersion` `1.0.0`:

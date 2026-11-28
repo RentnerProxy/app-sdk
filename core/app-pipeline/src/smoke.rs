@@ -1,5 +1,5 @@
 #[cfg(feature = "pipeline")]
-use rentnerproxy_app_contracts::{Contracts, ProtocolContracts};
+use rentnerproxy_app_contracts::{Contracts, ManifestEnvironment, ProtocolContracts};
 #[cfg(feature = "pipeline")]
 use rentnerproxy_artifacts::invalid;
 use serde_json::Value;
@@ -7,30 +7,44 @@ use serde_json::Value;
 use serde_json::json;
 use std::io;
 
+/// Build the bootstrap descriptor of a candidate smoke run.
+///
+/// The candidate runs with the versions negotiated from its manifest, see
+/// [`Contracts::negotiate_versions`], so an app built for protocol 1.0.0 is bootstrapped with
+/// 1.0.0 even though this SDK implements a newer one. `input["version"]` was the protocol
+/// version the caller expected. It is deprecated and ignored: callers of 1.4.0 and earlier that
+/// still send it keep working, and callers that omit it need not know the protocol version.
 #[cfg(feature = "pipeline")]
 pub fn bootstrap(input: &Value) -> io::Result<Value> {
     let manifest = &input["manifest"];
     let target = manifest["target"]
         .as_str()
         .ok_or_else(|| invalid("Invalid app target"))?;
-    let version = input["version"]
-        .as_str()
-        .ok_or_else(|| invalid("Invalid app contract version"))?;
     let runtime = crate::candidate_runtime(target);
-    if version != runtime.app_protocol {
-        return Err(invalid("Candidate is incompatible with its smoke runtime"));
-    }
-    Contracts::new()
-        .and_then(|contracts| contracts.check_manifest_compatibility(manifest, &runtime))
-        .map_err(|_| invalid("Candidate is incompatible with its smoke runtime"))?;
+    let incompatible = |_| invalid("Candidate is incompatible with its smoke runtime");
+    let contracts = Contracts::new().map_err(incompatible)?;
+    let negotiated = contracts
+        .negotiate_versions(manifest, &runtime)
+        .map_err(incompatible)?;
+    contracts
+        .check_manifest_compatibility(
+            manifest,
+            &ManifestEnvironment {
+                app_protocol: &negotiated.app_protocol,
+                platform_api: &negotiated.platform_api,
+                ui_bridge: negotiated.ui_bridge.as_deref(),
+                ..runtime
+            },
+        )
+        .map_err(incompatible)?;
     let credential = || -> io::Result<String> {
         let mut secret = [0; 32];
         getrandom::fill(&mut secret).map_err(|_| invalid("Could not create smoke credential"))?;
         Ok(hex::encode(secret))
     };
     let mut versions =
-        json!({"appProtocol": runtime.app_protocol, "platformApi": runtime.platform_api});
-    if let Some(version) = runtime.ui_bridge.filter(|_| !manifest["ui"].is_null()) {
+        json!({"appProtocol": negotiated.app_protocol, "platformApi": negotiated.platform_api});
+    if let Some(version) = negotiated.ui_bridge {
         versions["uiBridge"] = json!(version);
     }
     let descriptor = json!({

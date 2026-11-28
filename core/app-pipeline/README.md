@@ -5,7 +5,7 @@ Library operations behind RentnerProxy app releases:
 - `package::execute` validates, ABI-checks, compresses and promotes an app package (`validate-package`,
   `verify-package-abi`, `compress-package`, `promote-package` and related operations),
 - `source`, `dependency`, `sbom`, `evidence`, `sandbox` and `publication` build and check the review evidence,
-- `smoke` bootstraps and runs the runtime smoke probe. Disable the default `pipeline` feature to build only this
+- `smoke` bootstraps each candidate with the protocol versions negotiated from its manifest (the `version` input is deprecated and ignored) and runs the runtime smoke probe. Disable the default `pipeline` feature to build only this
   small module, for example for a static probe binary.
 
 The operations take and return JSON documents, so a host can expose them through a thin command-line wrapper. The

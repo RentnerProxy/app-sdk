@@ -309,3 +309,51 @@ fn a_platform_advertising_the_exposed_protocol_version_runs_older_apps() {
         Err(ContractError::IncompatibleManifest)
     );
 }
+
+/// The negotiation rule is shared with the TypeScript package through the fixtures: the lower
+/// bound of each required range, which the environment must offer.
+#[test]
+fn negotiation_follows_the_shared_fixtures() {
+    for case in FIXTURES["negotiation"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let mut manifest = FIXTURES["manifest"].clone();
+        for member in ["platformApi", "appProtocol", "uiBridge"] {
+            match case["requires"].get(member) {
+                Some(range) => manifest["requires"][member] = range.clone(),
+                None => {
+                    manifest["requires"].as_object_mut().unwrap().remove(member);
+                }
+            }
+        }
+        if case["requires"].get("uiBridge").is_none() {
+            manifest.as_object_mut().unwrap().remove("ui");
+        }
+        let offered = &case["offered"];
+        let environment = ManifestEnvironment {
+            target: "linux-amd64",
+            runtime_profile: "rentnerproxy-linux-v1",
+            platform_api: offered["platformApi"].as_str().unwrap(),
+            app_protocol: offered["appProtocol"].as_str().unwrap(),
+            ui_bridge: offered["uiBridge"].as_str(),
+            engine_capabilities: &[],
+        };
+        let negotiated = CONTRACTS.negotiate_versions(&manifest, &environment);
+        match case["negotiated"].as_object() {
+            None => assert_eq!(
+                negotiated,
+                Err(ContractError::IncompatibleManifest),
+                "{name}"
+            ),
+            Some(expected) => {
+                let negotiated = negotiated.expect(name);
+                assert_eq!(negotiated.platform_api, expected["platformApi"], "{name}");
+                assert_eq!(negotiated.app_protocol, expected["appProtocol"], "{name}");
+                assert_eq!(
+                    negotiated.ui_bridge.as_deref(),
+                    expected.get("uiBridge").and_then(Value::as_str),
+                    "{name}"
+                );
+            }
+        }
+    }
+}

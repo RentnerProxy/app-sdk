@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use serde_json::Value;
 
-use crate::{ContractError, ManifestEnvironment};
+use crate::{ContractError, ManifestEnvironment, NegotiatedVersions};
 
 // Internal accessors run only after the bundled schema has accepted the value.
 pub(super) fn string(value: &Value) -> &str {
@@ -37,24 +37,63 @@ fn ordered_range(range: &Value) -> bool {
     minimum < maximum
 }
 
-fn supports_protocol(range: &Value, available: &str) -> bool {
+/// The numeric order of a protocol version of major 1 such as `1.1.0`, or `None` for anything else.
+fn protocol_order(available: &str) -> Option<u64> {
     fn valid_component(part: &str) -> bool {
         !part.is_empty()
             && part.len() <= 6
             && (part == "0" || !part.starts_with('0'))
             && part.bytes().all(|byte| byte.is_ascii_digit())
     }
-    let Some((minor, patch)) = available
+    let (minor, patch) = available
         .strip_prefix("1.")
-        .and_then(|version| version.split_once('.'))
-    else {
+        .and_then(|version| version.split_once('.'))?;
+    (valid_component(minor) && valid_component(patch)).then(|| version_number(available))
+}
+
+fn supports_protocol(range: &Value, available: &str) -> bool {
+    let Some(version) = protocol_order(available) else {
         return false;
     };
-    if !valid_component(minor) || !valid_component(patch) {
-        return false;
-    }
     let (minimum, maximum) = range_bounds(range);
-    (minimum..maximum).contains(&version_number(available))
+    (minimum..maximum).contains(&version)
+}
+
+/// The lower bound of a validated `>=a.b.c <d.e.f` range, if the environment offers it.
+fn negotiated_version(range: &Value, available: &str) -> Option<String> {
+    let lower = string(range)[2..]
+        .split_once(" <")
+        .expect("validated range")
+        .0;
+    let offered = protocol_order(available)?;
+    (supports_protocol(range, lower) && protocol_order(lower)? <= offered).then(|| lower.to_owned())
+}
+
+pub(super) fn negotiate_versions(
+    manifest: &Value,
+    environment: &ManifestEnvironment<'_>,
+) -> Result<NegotiatedVersions, ContractError> {
+    let requires = &manifest["requires"];
+    let app_protocol = negotiated_version(&requires["appProtocol"], environment.app_protocol);
+    let platform_api = negotiated_version(&requires["platformApi"], environment.platform_api);
+    let ui_bridge = requires.get("uiBridge").map(|range| {
+        environment
+            .ui_bridge
+            .and_then(|available| negotiated_version(range, available))
+    });
+    match (app_protocol, platform_api, ui_bridge) {
+        (Some(app_protocol), Some(platform_api), None) => Ok(NegotiatedVersions {
+            app_protocol,
+            platform_api,
+            ui_bridge: None,
+        }),
+        (Some(app_protocol), Some(platform_api), Some(Some(ui_bridge))) => Ok(NegotiatedVersions {
+            app_protocol,
+            platform_api,
+            ui_bridge: Some(ui_bridge),
+        }),
+        _ => Err(ContractError::IncompatibleManifest),
+    }
 }
 
 pub(super) fn unique_strings<'a>(mut values: impl Iterator<Item = &'a str>) -> bool {
