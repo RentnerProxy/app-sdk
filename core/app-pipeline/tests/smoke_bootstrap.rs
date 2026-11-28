@@ -19,12 +19,13 @@ fn input(range: &str, ui: bool) -> Value {
 }
 
 /// The smoke bootstraps an app with the versions its manifest negotiates, so an app built for 1.0.0
-/// keeps getting 1.0.0 although the SDK implements 1.1.0.
+/// or 1.1.0 keeps getting that version although the SDK implements 1.2.0.
 #[test]
 fn a_candidate_is_bootstrapped_with_its_negotiated_versions() {
     for (range, expected) in [
         (">=1.0.0 <2.0.0", "1.0.0"),
         (">=1.1.0 <2.0.0", "1.1.0"),
+        (">=1.2.0 <2.0.0", "1.2.0"),
         (">=1.0.0 <1.1.0", "1.0.0"),
     ] {
         let descriptor = bootstrap(&input(range, true)).unwrap();
@@ -34,6 +35,19 @@ fn a_candidate_is_bootstrapped_with_its_negotiated_versions() {
             "{range}"
         );
     }
+}
+
+/// An app that reads the user's permission keys from the UI context requires UI bridge 1.2.0 and
+/// keeps the lower bounds of its other ranges.
+#[test]
+fn a_candidate_that_requires_ui_bridge_1_2_0_gets_it() {
+    let mut input = input(">=1.0.0 <2.0.0", true);
+    input["manifest"]["requires"]["uiBridge"] = json!(">=1.2.0 <2.0.0");
+    let descriptor = bootstrap(&input).unwrap();
+    assert_eq!(
+        descriptor["versions"],
+        json!({ "appProtocol": "1.0.0", "platformApi": "1.0.0", "uiBridge": "1.2.0" })
+    );
 }
 
 #[test]
@@ -47,7 +61,7 @@ fn an_app_without_a_ui_gets_no_ui_bridge_version() {
 
 #[test]
 fn a_candidate_that_needs_a_newer_protocol_is_incompatible() {
-    assert!(bootstrap(&input(">=1.2.0 <2.0.0", true)).is_err());
+    assert!(bootstrap(&input(">=1.3.0 <2.0.0", true)).is_err());
 }
 
 /// The caller of 1.4.0 passed the protocol version it expected. It is ignored, whatever it says.

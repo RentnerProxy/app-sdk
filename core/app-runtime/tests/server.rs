@@ -302,14 +302,16 @@ async fn a_repeated_scope_header_is_rejected() {
 }
 
 /// The app reports the protocol version the platform negotiated, capped at the one this runtime
-/// implements: a 1.0.0 platform that compares it with what it advertised and a 1.1.0 platform
+/// implements: a 1.0.0 platform that compares it with what it advertised and a 1.2.0 platform
 /// both accept it.
 #[tokio::test]
 async fn readiness_reports_the_negotiated_protocol_version() {
+    assert_eq!(PROTOCOL_VERSION, "1.2.0");
     for (negotiated, reported) in [
         ("1.0.0", "1.0.0"),
         ("1.1.0", "1.1.0"),
-        ("1.2.0", PROTOCOL_VERSION),
+        ("1.2.0", "1.2.0"),
+        ("1.3.0", PROTOCOL_VERSION),
         ("1.10.0", PROTOCOL_VERSION),
     ] {
         let server = start_negotiating(Fixture::default(), providers(), negotiated);

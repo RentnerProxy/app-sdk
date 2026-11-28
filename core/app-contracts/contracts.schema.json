@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:rentnerproxy:app-contracts:1.4.1",
+    "$id": "urn:rentnerproxy:app-contracts:1.5.0",
     "title": "RentnerProxy App Contracts",
     "description": "Enable JSON Schema format assertions when validating these documents. The SDK validates formats including IP addresses and timestamps.",
     "$ref": "#/$defs/Catalog",
@@ -4569,6 +4569,15 @@
                         },
                         "ready": {
                             "type": "boolean"
+                        },
+                        "permissionKeys": {
+                            "description": "UI bridge 1.2.0 and newer: the keys from the manifest permissions that the current user holds, as the manifest declares them without the app ID qualifier. The entries are unique and in ascending ASCII order, which the SDK checks. A host sends the member only to an app whose negotiated uiBridge version is 1.2.0 or newer, and always includes it for such an app: an empty array means that the user holds none of the keys. A host never sends it to an app on an older bridge version, because the strict validators of those apps reject unknown members. The keys only help the UI choose what to show: the platform still enforces x-rentnerproxy-access on every call. bridgeVersion in runtime:bootstrap stays 1.0.0.",
+                            "maxItems": 64,
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                            }
                         }
                     },
                     "required": [

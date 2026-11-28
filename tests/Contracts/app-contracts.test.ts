@@ -107,12 +107,12 @@ function requiring(minimum: string) {
 
 describe('stable v1 app contract', () => {
     test('uses the stable contract version', () => {
-        expect(contractVersion).toBe('1.4.1')
+        expect(contractVersion).toBe('1.5.0')
     })
 
     describe('protocol version negotiation', () => {
-        test('advertises protocol 1.1.0 while the contract is 1.4.1', () => {
-            expect(currentProtocolVersion).toBe('1.1.0')
+        test('advertises protocol 1.2.0 while the contract is 1.5.0', () => {
+            expect(currentProtocolVersion).toBe('1.2.0')
             expect(contractVersion).not.toBe(currentProtocolVersion)
         })
 
@@ -338,5 +338,19 @@ describe('protocol version negotiation', () => {
                 environment('1.1.0'),
             ),
         ).toThrow(ContractError)
+    })
+
+    test('gives an app the protocol 1.2.0 only when it requires it', () => {
+        const offer = environment(currentProtocolVersion)
+        expect(negotiateVersions(requiring('1.1.0').requires, offer)).toEqual({
+            platformApi: '1.1.0',
+            appProtocol: '1.1.0',
+            uiBridge: '1.1.0',
+        })
+        expect(negotiateVersions(requiring('1.2.0').requires, offer)).toEqual({
+            platformApi: '1.2.0',
+            appProtocol: '1.2.0',
+            uiBridge: '1.2.0',
+        })
     })
 })

@@ -51,6 +51,11 @@ export const providerProfile = z.enum([
     'crowdsec',
 ])
 
+/** An app-owned permission key as the manifest declares it, without the app ID qualifier. */
+export const permissionKey = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/)
+/** The most permission keys a manifest declares. */
+export const maxPermissions = 64
+
 const requirements = z.strictObject({
     runtimeProfile,
     platformApi: protocolRange,
@@ -109,8 +114,8 @@ export const appManifest = z
         providers: z.array(providerProfile).max(6),
         capabilities: z.array(capabilityRequest).max(capabilities.length),
         permissions: z
-            .array(z.string().regex(/^[a-z][a-z0-9-]{0,31}$/))
-            .max(64)
+            .array(permissionKey)
+            .max(maxPermissions)
             .describe(
                 'App-owned permission keys. The platform qualifies keys with the app ID.',
             ),
