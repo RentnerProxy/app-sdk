@@ -487,30 +487,49 @@ export function checkUiExtensions(
         extensionError('Invalid x-rentnerproxy-extensions document.')
     const document = z.parse(uiExtensions, declared)
     if (!manifest.ui) extensionError('Extensions require a manifest ui.')
-    const declaredRoutes = objectMember(objectMember(apiInput, 'x-rentnerproxy-ui'), 'routes')
+    const declaredRoutes = objectMember(
+        objectMember(apiInput, 'x-rentnerproxy-ui'),
+        'routes',
+    )
     const routes = new Set([
         'overview',
         ...(Array.isArray(declaredRoutes)
-            ? declaredRoutes.filter((route): route is string => typeof route === 'string')
+            ? declaredRoutes.filter(
+                  (route): route is string => typeof route === 'string',
+              )
             : []),
     ])
     const permissions = new Set(manifest.permissions)
     const readsHosts = manifest.capabilities.some(
-        ({ id, scope }) => id === 'proxy.hosts.read.v1' && scope === 'proxyHosts',
+        ({ id, scope }) =>
+            id === 'proxy.hosts.read.v1' && scope === 'proxyHosts',
     )
     for (const extension of document.extensions) {
-        if (extension.permission !== undefined && !permissions.has(extension.permission))
-            extensionError('An extension names an undeclared permission: ' + extension.id)
+        if (
+            extension.permission !== undefined &&
+            !permissions.has(extension.permission)
+        )
+            extensionError(
+                'An extension names an undeclared permission: ' + extension.id,
+            )
         if (extension.target !== 'proxyHosts.table.column') {
             if (!routes.has(extension.entry))
-                extensionError('An extension opens an undeclared route: ' + extension.id)
+                extensionError(
+                    'An extension opens an undeclared route: ' + extension.id,
+                )
             continue
         }
         const post = objectMember(
-            objectMember(objectMember(apiInput, 'paths'), '/app/v1/api/' + extension.entry),
+            objectMember(
+                objectMember(apiInput, 'paths'),
+                '/app/v1/api/' + extension.entry,
+            ),
             'post',
         )
-        const access = z.safeParse(operationAccess, objectMember(post, 'x-rentnerproxy-access'))
+        const access = z.safeParse(
+            operationAccess,
+            objectMember(post, 'x-rentnerproxy-access'),
+        )
         const results = access.success ? access.data.results : undefined
         if (
             objectMember(post, 'operationId') !== extension.entry ||
@@ -523,7 +542,10 @@ export function checkUiExtensions(
             results.listField !== 'cells' ||
             results.resourceIdField !== 'proxyHostId'
         )
-            extensionError('A column needs a host-filtered cells operation: ' + extension.id)
+            extensionError(
+                'A column needs a host-filtered cells operation: ' +
+                    extension.id,
+            )
     }
     return document
 }

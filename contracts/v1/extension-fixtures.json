@@ -7,10 +7,7 @@
             "version": "1.0.0"
         },
         "x-rentnerproxy-ui": {
-            "routes": [
-                "overview",
-                "host"
-            ]
+            "routes": ["overview", "host"]
         },
         "paths": {
             "/app/v1/api/get-host-cells": {
@@ -277,9 +274,7 @@
                     }
                 ]
             },
-            "permissions": [
-                "manage"
-            ],
+            "permissions": ["manage"],
             "valid": false
         },
         {

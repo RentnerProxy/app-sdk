@@ -3283,9 +3283,7 @@
             "title": "a host table request rejects uppercase host IDs",
             "schema": "HostTableCellsRequest",
             "document": {
-                "proxyHostIds": [
-                    "0198D98A-0000-7000-8000-000000000001"
-                ]
+                "proxyHostIds": ["0198D98A-0000-7000-8000-000000000001"]
             },
             "valid": false
         },

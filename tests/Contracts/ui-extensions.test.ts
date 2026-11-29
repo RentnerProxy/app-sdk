@@ -11,8 +11,9 @@ type ExtensionCase = (typeof extensionFixtures.cases)[number] & {
 
 /** The manifest and OpenAPI document of one shared case, as the Rust tests build them too. */
 function inputs(fixture: ExtensionCase) {
-    const manifest: Record<string, unknown> & { requires: Record<string, unknown> } =
-        structuredClone(fixtures.manifest)
+    const manifest: Record<string, unknown> & {
+        requires: Record<string, unknown>
+    } = structuredClone(fixtures.manifest)
     if (fixture.permissions) manifest.permissions = fixture.permissions
     if (fixture.capabilities) manifest.capabilities = fixture.capabilities
     if (fixture.withoutUi) {
@@ -20,7 +21,8 @@ function inputs(fixture: ExtensionCase) {
         delete manifest.requires.uiBridge
     }
     const api: Record<string, unknown> = structuredClone(extensionFixtures.api)
-    if (fixture.extensions !== null) api['x-rentnerproxy-extensions'] = fixture.extensions
+    if (fixture.extensions !== null)
+        api['x-rentnerproxy-extensions'] = fixture.extensions
     return { manifest, api }
 }
 
@@ -30,7 +32,9 @@ describe('checkUiExtensions', () => {
             const { manifest, api } = inputs(fixture)
             if (fixture.valid) {
                 expect(checkUiExtensions(manifest, api)).toEqual(
-                    fixture.extensions === null ? undefined : (fixture.extensions as never),
+                    fixture.extensions === null
+                        ? undefined
+                        : (fixture.extensions as never),
                 )
                 return
             }

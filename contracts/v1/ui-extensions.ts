@@ -140,7 +140,11 @@ const hostRowAction = z
         'An entry in the row menu of the proxy host table, offered for the hosts the grants of the app cover. It opens the route for the host in a platform dialog.',
     )
 
-const extensionEntry = z.discriminatedUnion('target', [appPage, hostColumn, hostRowAction])
+const extensionEntry = z.discriminatedUnion('target', [
+    appPage,
+    hostColumn,
+    hostRowAction,
+])
 type ExtensionEntry = z.infer<typeof extensionEntry>
 
 /** Unique IDs, the limit of each target, and cell actions that name a declared row action. */
@@ -149,7 +153,9 @@ function consistentEntries(entries: readonly ExtensionEntry[]) {
         entries.filter((candidate) => candidate.target === target).length
     const actions = new Set(
         entries.flatMap((candidate) =>
-            candidate.target === 'proxyHosts.table.rowAction' ? [candidate.id] : [],
+            candidate.target === 'proxyHosts.table.rowAction'
+                ? [candidate.id]
+                : [],
         ),
     )
     return (
@@ -180,14 +186,19 @@ export const uiExtensions = z
 
 const proxyHostId = z
     .string()
-    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    .regex(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    )
     .describe('A platform proxy host ID: a lowercase UUID.')
 
 export const hostTableCellsRequest = z
     .strictObject({
         proxyHostIds: z.array(proxyHostId).min(1).max(100),
     })
-    .refine(({ proxyHostIds }) => new Set(proxyHostIds).size === proxyHostIds.length)
+    .refine(
+        ({ proxyHostIds }) =>
+            new Set(proxyHostIds).size === proxyHostIds.length,
+    )
     .describe(
         'Request body of a proxyHosts.table.column operation: the unique hosts of one table page that the grants of the app cover for the user.',
     )
@@ -197,20 +208,34 @@ const hostCell = z
         proxyHostId,
         status: z
             .strictObject({
-                tone: z.enum(['positive', 'negative', 'warning', 'neutral', 'paused', 'stale']),
+                tone: z.enum([
+                    'positive',
+                    'negative',
+                    'warning',
+                    'neutral',
+                    'paused',
+                    'stale',
+                ]),
                 label: translatedLabel,
             })
             .optional()
-            .describe('A badge; each tone has a fixed platform icon and color.'),
+            .describe(
+                'A badge; each tone has a fixed platform icon and color.',
+            ),
         text: text(120).optional(),
         time: timestamp.optional().describe('Shown in the locale of the user.'),
         measure: z
             .strictObject({
-                value: z.number().min(-1_000_000_000_000).max(1_000_000_000_000),
+                value: z
+                    .number()
+                    .min(-1_000_000_000_000)
+                    .max(1_000_000_000_000),
                 unit: z.enum(['ms', 's', 'percent', 'count']),
             })
             .optional()
-            .describe('A number the platform formats for the locale of the user.'),
+            .describe(
+                'A number the platform formats for the locale of the user.',
+            ),
     })
     .refine(
         (cell) =>
@@ -219,13 +244,19 @@ const hostCell = z
             cell.time !== undefined ||
             cell.measure !== undefined,
     )
-    .describe('One cell; it shows at least one of status, text, time and measure.')
+    .describe(
+        'One cell; it shows at least one of status, text, time and measure.',
+    )
 
 export const hostTableCellsResult = z
     .strictObject({
         cells: z.array(hostCell).max(100),
     })
-    .refine(({ cells }) => new Set(cells.map(({ proxyHostId: id }) => id)).size === cells.length)
+    .refine(
+        ({ cells }) =>
+            new Set(cells.map(({ proxyHostId: id }) => id)).size ===
+            cells.length,
+    )
     .describe(
         'Response of a proxyHosts.table.column operation: at most one cell per requested host. A host without a cell shows no data.',
     )

@@ -366,9 +366,10 @@ fn negotiation_follows_the_shared_fixtures() {
 
 #[test]
 fn shared_extension_fixtures_agree_with_the_typescript_checker() {
-    let fixtures: Value =
-        serde_json::from_str(include_str!("../../../contracts/v1/extension-fixtures.json"))
-            .unwrap();
+    let fixtures: Value = serde_json::from_str(include_str!(
+        "../../../contracts/v1/extension-fixtures.json"
+    ))
+    .unwrap();
     let protocol = ProtocolContracts::new().unwrap();
     let cases = fixtures["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
@@ -381,7 +382,10 @@ fn shared_extension_fixtures_agree_with_the_typescript_checker() {
         }
         if case["withoutUi"] == true {
             manifest.as_object_mut().unwrap().remove("ui");
-            manifest["requires"].as_object_mut().unwrap().remove("uiBridge");
+            manifest["requires"]
+                .as_object_mut()
+                .unwrap()
+                .remove("uiBridge");
         }
         CONTRACTS.validate_manifest(&manifest).unwrap();
         let mut api = fixtures["api"].clone();
