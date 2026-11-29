@@ -85,7 +85,7 @@ All packages are published only through trusted publishing; no registry tokens a
 
 - npm: on `@rentnerproxy/app-contracts` and `@rentnerproxy/app-ui`, Settings, Trusted Publisher, GitHub Actions. The repository URL in both `package.json` files must stay exactly `git+https://github.com/RentnerProxy/app-sdk.git`.
 - A new npm package: npm, too, offers trusted publishing only for a package that exists. The release that first contains it stops at "Publish npm package" after the packages that already have a trusted publisher. The maintainer then:
-    1. publishes that version once by hand from the release's verified tarball (the `sdk-release` artifact, or `bun run package:build` on a clean checkout of the tag) with `npm publish <tarball> --access public`, signed in with their own account;
+    1. publishes that version once by hand from the release's verified tarball (the `sdk-release` artifact, or `bun run package:build` on a clean checkout of the tag) with `npm publish <tarball> --access public`, adding `--tag next` for a prerelease such as `1.8.0-rc.1` as the workflow does, signed in with their own account;
     2. adds the trusted publisher to the new package. Rerunning the failed jobs then completes the release, because the publishing step skips versions that exist.
 
 The workflow grants `id-token: write` only to the two publishing jobs. npm trusted publishing needs npm 11.5.1 or later and Node 22.14 or later; the workflow uses Node 24.

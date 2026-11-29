@@ -39,8 +39,10 @@ mountAppUi(<Status />)
   platform, rejecting with an `AppUiProblem`), `useNavigate`, `useConfirm` and `useToast`.
 - **The platform holds the UI state:** tab selection, table sorting and filters and form drafts stay in the platform,
   and events tell the app what happened. Text is plain, so localize it with the context's `locale`.
-- **Checked before it leaves the frame:** every record is checked against the contract, so an unknown element or a
-  property the platform would reject throws an `AppUiRenderError` naming the element and property.
+- **Checked before it leaves the frame:** every record passes the contract and the rules the platform applies to its
+  tree: allowed children and slots, each element's properties after every update, its events, the depth and the node
+  count. A change the platform would reject, such as an unknown tone on a badge, throws an `AppUiRenderError` that names
+  the element and property instead of retiring the frame.
 
 Without React, `connectAppUi({ root })` from the main entry connects the bridge and renders the UI kit elements below
 `root`; `defineUiKitElements()` defines the custom elements.

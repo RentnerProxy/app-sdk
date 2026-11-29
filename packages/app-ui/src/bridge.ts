@@ -199,6 +199,11 @@ export function connectAppUi(options: AppUiClientOptions = {}): AppUiClient {
             return
         }
         end()
+        // A subscriber may close the client while end() reports that the context is gone.
+        if (closed) {
+            port.close()
+            return
+        }
         const { installId, installationGeneration, generation } = message
         const binding = { installId, installationGeneration, generation }
         port.addEventListener('message', (event: MessageEvent<unknown>) =>
@@ -290,8 +295,9 @@ export function connectAppUi(options: AppUiClientOptions = {}): AppUiClient {
         },
         close() {
             if (closed) return
-            end()
+            // Set first, so a subscriber that closes again while end() runs returns at once.
             closed = true
+            end()
             control.port1.close()
         },
     }

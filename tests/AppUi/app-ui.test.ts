@@ -208,6 +208,45 @@ describe('remote rendering through the UI bridge', () => {
         expect(updates.some((record) => record[4] === 3)).toBe(false)
     })
 
+    test('stays closed when a subscriber closes it during teardown', async () => {
+        const platform = fakeHost()
+        const mounted = await act(async () =>
+            mountAppUi(createElement(Counter), {
+                host: platform.host,
+                nonce: 'frame-nonce',
+            }),
+        )
+        cleanup = () => {
+            mounted.unmount()
+            platform.close()
+        }
+        await settle()
+        platform.bootstrap()
+        await settle()
+        const { client } = mounted
+        client.subscribe(() => {
+            if (!client.context()) client.close()
+        })
+        const next = new MessageChannel()
+        const answers: unknown[] = []
+        next.port1.addEventListener('message', ({ data }) => answers.push(data))
+        next.port1.start()
+        // A newer session ends the old one; the subscriber closes the client, so none starts.
+        platform.ready.port?.postMessage(
+            {
+                type: 'runtime:bootstrap',
+                bridgeVersion: '1.0.0',
+                ...binding,
+                generation: 2,
+            },
+            [next.port2],
+        )
+        await settle()
+        expect(answers).toEqual([])
+        expect(() => client.close()).not.toThrow()
+        next.port1.close()
+    })
+
     test('answers operations and dialogs through the platform', async () => {
         const platform = fakeHost()
         const mounted = await act(async () =>
@@ -373,6 +412,14 @@ describe('remote UI connection', () => {
         remote.dispatch('10', 'press', {})
         expect(pressed).toHaveLength(1)
 
+        remote.connection.mutate([
+            [
+                0,
+                '~',
+                { id: '99', type: 1, element: 'ui-stack', children: [] },
+                0,
+            ],
+        ])
         remote.flush()
         sent.length = 0
         remote.connection.mutate(
@@ -381,7 +428,7 @@ describe('remote UI connection', () => {
                 (_, index) =>
                     [
                         0,
-                        '~',
+                        '99',
                         { id: String(100 + index), type: 3, data: 'x' },
                         index,
                     ] as const,
@@ -389,6 +436,67 @@ describe('remote UI connection', () => {
         )
         remote.flush()
         expect(sent.map((batch) => batch.length)).toEqual([1000, 1])
+    })
+
+    test('applies the platform tree rules and still sends what came before a rejection', async () => {
+        const sent: unknown[][] = []
+        const remote = createRemoteUiConnection((batch) =>
+            sent.push([...batch]),
+        )
+        const badge = {
+            id: '1',
+            type: 1 as const,
+            element: 'ui-badge',
+            properties: { tone: 'positive', label: 'Up' },
+            children: [],
+        }
+        expect(() =>
+            remote.connection.mutate([
+                [0, '~', badge, 0],
+                [3, '1', 'tone', 'green', 1],
+            ]),
+        ).toThrow(/<ui-badge> does not accept this tone/)
+        await Promise.resolve()
+        // The badge was accepted before the update failed, so the platform still hears of it.
+        expect(sent).toEqual([[[0, '~', badge, 0]]])
+
+        expect(() =>
+            remote.connection.mutate([[3, '1', 'label', null, 1]]),
+        ).toThrow(/does not accept this label/)
+        remote.connection.mutate([[3, '1', 'icon', 'activity', 1]])
+        remote.connection.mutate([[3, '1', 'icon', null, 1]])
+        expect(() =>
+            remote.connection.mutate([
+                [
+                    0,
+                    '~',
+                    {
+                        id: '2',
+                        type: 1,
+                        element: 'ui-text',
+                        children: [{ ...badge, id: '3' }],
+                    },
+                    1,
+                ],
+            ]),
+        ).toThrow(/<ui-text> does not hold <ui-badge>/)
+        expect(() =>
+            remote.connection.mutate([
+                [
+                    0,
+                    '~',
+                    {
+                        ...badge,
+                        id: '4',
+                        eventListeners: { press: () => {} },
+                    },
+                    1,
+                ],
+            ]),
+        ).toThrow(/<ui-badge> sends no press event/)
+        expect(() =>
+            remote.connection.mutate([[3, '1', 'slot', 'footer', 2]]),
+        ).toThrow(/the root does not hold <ui-badge> there/)
     })
 
     test('defines every UI kit element once, without event callbacks for properties like open', () => {
