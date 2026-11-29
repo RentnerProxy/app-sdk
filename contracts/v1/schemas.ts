@@ -14,6 +14,7 @@ import { providerSchemas } from './provider-api.ts'
 import { approval, candidate, publication } from './publication.ts'
 import { runtimeSchemas } from './runtime.ts'
 import { uiBridgeSchemas } from './ui-bridge.ts'
+import { uiExtensionSchemas } from './ui-extensions.ts'
 import { operation, problem } from './wire.ts'
 
 export const protocolSchemas = {
@@ -21,6 +22,7 @@ export const protocolSchemas = {
     ...providerSchemas,
     ...platformApiSchemas,
     ...uiBridgeSchemas,
+    ...uiExtensionSchemas,
     Problem: problem,
     Operation: operation,
 }

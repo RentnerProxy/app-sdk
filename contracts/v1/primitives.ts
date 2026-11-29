@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const contractVersion = '1.5.0'
+export const contractVersion = '1.6.0'
 /**
  * The platform API, app protocol and UI bridge version that this contract release implements.
  * It rises with additive protocol features and stays within major 1. Protocol 1.1.0 added the

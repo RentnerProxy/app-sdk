@@ -1,0 +1,336 @@
+{
+    "description": "Shared cases for checkUiExtensions and check_ui_extensions. Each case applies its extensions document (null: no member), and optionally permissions, capabilities or withoutUi, to the manifest of fixtures.json and the api document below.",
+    "api": {
+        "openapi": "3.1.0",
+        "info": {
+            "title": "Monitoring",
+            "version": "1.0.0"
+        },
+        "x-rentnerproxy-ui": {
+            "routes": [
+                "overview",
+                "host"
+            ]
+        },
+        "paths": {
+            "/app/v1/api/get-host-cells": {
+                "post": {
+                    "operationId": "get-host-cells",
+                    "x-rentnerproxy-access": {
+                        "permissionKey": "view",
+                        "results": {
+                            "capability": {
+                                "id": "proxy.hosts.read.v1",
+                                "scope": "proxyHosts"
+                            },
+                            "listField": "cells",
+                            "resourceIdField": "proxyHostId"
+                        }
+                    }
+                }
+            },
+            "/app/v1/api/save-policy": {
+                "post": {
+                    "operationId": "save-policy",
+                    "x-rentnerproxy-access": {
+                        "permissionKey": "manage"
+                    }
+                }
+            },
+            "/app/v1/api/get-host": {
+                "post": {
+                    "operationId": "get-host",
+                    "x-rentnerproxy-access": {
+                        "permissionKey": "view",
+                        "resource": {
+                            "capability": {
+                                "id": "proxy.hosts.read.v1",
+                                "scope": "proxyHosts"
+                            },
+                            "resourceIdField": "proxyHostId"
+                        },
+                        "results": {
+                            "capability": {
+                                "id": "proxy.hosts.read.v1",
+                                "scope": "proxyHosts"
+                            },
+                            "listField": "cells",
+                            "resourceIdField": "proxyHostId"
+                        }
+                    }
+                }
+            },
+            "/app/v1/api/list-hosts": {
+                "post": {
+                    "operationId": "list-hosts",
+                    "x-rentnerproxy-access": {
+                        "permissionKey": "view",
+                        "results": {
+                            "capability": {
+                                "id": "proxy.hosts.read.v1",
+                                "scope": "proxyHosts"
+                            },
+                            "listField": "hosts",
+                            "resourceIdField": "proxyHostId"
+                        }
+                    }
+                }
+            },
+            "/app/v1/api/renamed": {
+                "post": {
+                    "operationId": "other-name",
+                    "x-rentnerproxy-access": {
+                        "permissionKey": "view",
+                        "results": {
+                            "capability": {
+                                "id": "proxy.hosts.read.v1",
+                                "scope": "proxyHosts"
+                            },
+                            "listField": "cells",
+                            "resourceIdField": "proxyHostId"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "cases": [
+        {
+            "name": "pages, host columns and row actions that match the app",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": "Health checks",
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    },
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "permission": "view",
+                        "entry": "get-host-cells",
+                        "action": "monitoring"
+                    },
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "monitoring",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    }
+                ]
+            },
+            "valid": true
+        },
+        {
+            "name": "an app without extensions",
+            "extensions": null,
+            "valid": true
+        },
+        {
+            "name": "a page opens a declared route",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": "Health checks",
+                        "permission": "view",
+                        "entry": "settings",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "a row action opens a declared route",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "monitoring",
+                        "title": "Monitoring",
+                        "entry": "settings"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "an extension names a manifest permission",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": "Health checks",
+                        "permission": "admin",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "a column names an existing operation",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "missing"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "a column operation keeps its operationId",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "renamed"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "a column operation filters its results",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "save-policy"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "a column operation guards no single resource",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "get-host"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "a column operation answers cells per proxyHostId",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "list-hosts"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "name": "a column operation needs a manifest permission",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "get-host-cells"
+                    }
+                ]
+            },
+            "permissions": [
+                "manage"
+            ],
+            "valid": false
+        },
+        {
+            "name": "a column needs the proxy host read capability",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "get-host-cells"
+                    }
+                ]
+            },
+            "capabilities": [
+                {
+                    "id": "diagnostics.upstream.probe.v1",
+                    "scope": "proxyHosts"
+                }
+            ],
+            "valid": false
+        },
+        {
+            "name": "extensions need a manifest ui",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": "Health checks",
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    }
+                ]
+            },
+            "withoutUi": true,
+            "valid": false
+        },
+        {
+            "name": "an invalid extension document",
+            "extensions": {
+                "version": "2.0.0",
+                "extensions": []
+            },
+            "valid": false
+        }
+    ]
+}

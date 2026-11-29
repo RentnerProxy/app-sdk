@@ -3,6 +3,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use rentnerproxy_app_contracts::{ProtocolContracts, check_ui_extensions};
 use serde_json::Value;
 
 use super::invalid;
@@ -98,6 +99,15 @@ fn open_api_document(value: &Value) -> io::Result<()> {
     Ok(())
 }
 
+/// Platforms read `x-rentnerproxy-extensions` leniently and skip invalid entries, and older ones
+/// ignore it, so admission is where a broken declaration fails.
+fn ui_extensions(manifest: &Value, api: &Value) -> io::Result<()> {
+    ProtocolContracts::new()
+        .and_then(|protocol| check_ui_extensions(&protocol, manifest, api))
+        .map(|_| ())
+        .map_err(|_| invalid("Candidate x-rentnerproxy-extensions violates the app contract"))
+}
+
 pub(super) fn validate(files: &Files<'_>, manifest: &Value) -> io::Result<()> {
     let license = files.text("LICENSE")?;
     let missing_license = |name: &str| {
@@ -120,6 +130,7 @@ pub(super) fn validate(files: &Files<'_>, manifest: &Value) -> io::Result<()> {
     let api_path = field(manifest, "api");
     let api = files.json(api_path)?;
     open_api_document(&api)?;
+    ui_extensions(manifest, &api)?;
     let mut documents = vec![(api_path, api, references::Node::Api)];
     if let Some(schema_path) = manifest["configSchema"].as_str() {
         let schema = files.json(schema_path)?;
@@ -149,7 +160,29 @@ fn field<'a>(record: &'a Value, key: &str) -> &'a str {
 
 #[cfg(test)]
 mod tests {
-    use super::decode_json;
+    use serde_json::json;
+
+    use super::{decode_json, ui_extensions};
+
+    #[test]
+    fn admission_checks_declared_extensions_against_the_app() {
+        let manifest = json!({
+            "ui": {"entrypoint": "ui/index.html", "slots": []},
+            "permissions": ["view"],
+            "capabilities": [{"id": "proxy.hosts.read.v1", "scope": "proxyHosts"}],
+        });
+        let page = |entry: &str| {
+            json!({"x-rentnerproxy-extensions": {"version": "1.0.0", "extensions": [{
+                "target": "app.page", "id": "checks", "title": "Checks", "entry": entry,
+                "navigation": {"group": "operations", "icon": "activity"},
+            }]}})
+        };
+        assert!(ui_extensions(&manifest, &json!({"paths": {}})).is_ok());
+        assert!(ui_extensions(&manifest, &page("overview")).is_ok());
+        assert!(ui_extensions(&manifest, &page("settings")).is_err());
+        let broken = json!({"x-rentnerproxy-extensions": {"version": "2.0.0", "extensions": []}});
+        assert!(ui_extensions(&manifest, &broken).is_err());
+    }
 
     #[test]
     fn package_json_rejects_duplicate_names_and_malformed_utf8() {

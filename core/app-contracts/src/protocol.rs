@@ -29,6 +29,32 @@ fn link_like(text: &str) -> bool {
     })
 }
 
+/// Unique entry IDs, the limit of each extension target, and cell actions that name a declared
+/// row action. The JSON Schema bounds the document itself.
+fn consistent_extensions(entries: &[Value]) -> bool {
+    let count = |target: &str| {
+        entries
+            .iter()
+            .filter(|entry| entry["target"] == target)
+            .count()
+    };
+    let actions: Vec<&str> = entries
+        .iter()
+        .filter(|entry| entry["target"] == "proxyHosts.table.rowAction")
+        .map(|entry| string(&entry["id"]))
+        .collect();
+    unique_strings(entries.iter().map(|entry| string(&entry["id"])))
+        && count("app.page") <= 8
+        && count("proxyHosts.table.column") <= 2
+        && count("proxyHosts.table.rowAction") <= 4
+        && entries.iter().all(|entry| {
+            entry["target"] != "proxyHosts.table.column"
+                || entry
+                    .get("action")
+                    .is_none_or(|action| actions.contains(&string(action)))
+        })
+}
+
 /// UTF-8 length of the ECMAScript `JSON.stringify` form of decoded wire JSON.
 fn json_text_len(value: &Value) -> usize {
     match value {
@@ -172,6 +198,27 @@ impl ProtocolContracts {
                     .iter()
                     .map(|probe| string(&probe["hostId"])),
             )
+        {
+            return Err(ContractError::InvalidShape);
+        }
+        if name == "UiExtensions" && !consistent_extensions(array(&document["extensions"])) {
+            return Err(ContractError::InvalidShape);
+        }
+        if name == "HostTableCellsRequest"
+            && !unique_strings(array(&document["proxyHostIds"]).iter().map(string))
+        {
+            return Err(ContractError::InvalidShape);
+        }
+        if name == "HostTableCellsResult"
+            && (!unique_strings(
+                array(&document["cells"])
+                    .iter()
+                    .map(|cell| string(&cell["proxyHostId"])),
+            ) || array(&document["cells"]).iter().any(|cell| {
+                ["status", "text", "time", "measure"]
+                    .iter()
+                    .all(|member| cell.get(*member).is_none())
+            }))
         {
             return Err(ContractError::InvalidShape);
         }

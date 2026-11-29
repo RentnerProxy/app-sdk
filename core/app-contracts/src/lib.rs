@@ -1,3 +1,4 @@
+mod extensions;
 mod http;
 mod protocol;
 mod validation;
@@ -12,6 +13,7 @@ pub use http::{
     HttpRequestOptions, HttpSocket, MAX_DEADLINE_MS, MAX_JSON_BYTES, MAX_JSON_DEPTH,
     MAX_LIST_ENTRIES,
 };
+pub use extensions::check_ui_extensions;
 pub use protocol::ProtocolContracts;
 
 use validation::{
@@ -47,6 +49,7 @@ pub enum ContractError {
     InvalidCatalog,
     ApprovalMismatch,
     PublicationMismatch,
+    InvalidExtensions,
 }
 
 impl ContractError {
@@ -61,6 +64,7 @@ impl ContractError {
             Self::InvalidCatalog => "invalidCatalog",
             Self::ApprovalMismatch => "approvalMismatch",
             Self::PublicationMismatch => "publicationMismatch",
+            Self::InvalidExtensions => "invalidExtensions",
         }
     }
 }

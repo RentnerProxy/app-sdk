@@ -16,7 +16,10 @@ import type {
     ContractErrorCode,
     ProtocolDocument,
     ProtocolDocumentName,
+    UiExtensions,
 } from './Types/contract.types.ts'
+import { operationAccess } from './ui-bridge.ts'
+import { uiExtensions } from './ui-extensions.ts'
 import { isWireJson } from './wire.ts'
 
 export class ContractError extends Error {
@@ -451,4 +454,76 @@ export function catalogIconTarget(input: unknown) {
 
 export function catalogIconPath(input: unknown) {
     return catalogIconTarget(input).path
+}
+
+function extensionError(message: string): never {
+    throw new ContractError('invalidExtensions', message)
+}
+
+function objectMember(value: unknown, key: string): unknown {
+    return value !== null &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        Object.hasOwn(value, key)
+        ? (Reflect.get(value, key) as unknown)
+        : undefined
+}
+
+/**
+ * Check the `x-rentnerproxy-extensions` member of an app's OpenAPI document against its manifest
+ * and the document itself. Returns the extensions, or undefined when the app declares none.
+ * Pages and row actions open declared routes, permissions come from the manifest, and every
+ * column operation filters its cells per proxy host, so the platform can drop the cells a user
+ * may not see.
+ */
+export function checkUiExtensions(
+    manifestInput: unknown,
+    apiInput: unknown,
+): UiExtensions | undefined {
+    const manifest = parseAppManifest(manifestInput)
+    const declared = objectMember(apiInput, 'x-rentnerproxy-extensions')
+    if (declared === undefined) return undefined
+    if (!isWireJson(declared) || !z.safeParse(uiExtensions, declared).success)
+        extensionError('Invalid x-rentnerproxy-extensions document.')
+    const document = z.parse(uiExtensions, declared)
+    if (!manifest.ui) extensionError('Extensions require a manifest ui.')
+    const declaredRoutes = objectMember(objectMember(apiInput, 'x-rentnerproxy-ui'), 'routes')
+    const routes = new Set([
+        'overview',
+        ...(Array.isArray(declaredRoutes)
+            ? declaredRoutes.filter((route): route is string => typeof route === 'string')
+            : []),
+    ])
+    const permissions = new Set(manifest.permissions)
+    const readsHosts = manifest.capabilities.some(
+        ({ id, scope }) => id === 'proxy.hosts.read.v1' && scope === 'proxyHosts',
+    )
+    for (const extension of document.extensions) {
+        if (extension.permission !== undefined && !permissions.has(extension.permission))
+            extensionError('An extension names an undeclared permission: ' + extension.id)
+        if (extension.target !== 'proxyHosts.table.column') {
+            if (!routes.has(extension.entry))
+                extensionError('An extension opens an undeclared route: ' + extension.id)
+            continue
+        }
+        const post = objectMember(
+            objectMember(objectMember(apiInput, 'paths'), '/app/v1/api/' + extension.entry),
+            'post',
+        )
+        const access = z.safeParse(operationAccess, objectMember(post, 'x-rentnerproxy-access'))
+        const results = access.success ? access.data.results : undefined
+        if (
+            objectMember(post, 'operationId') !== extension.entry ||
+            !access.success ||
+            !permissions.has(access.data.permissionKey) ||
+            access.data.resource !== undefined ||
+            !readsHosts ||
+            results?.capability.id !== 'proxy.hosts.read.v1' ||
+            results.capability.scope !== 'proxyHosts' ||
+            results.listField !== 'cells' ||
+            results.resourceIdField !== 'proxyHostId'
+        )
+            extensionError('A column needs a host-filtered cells operation: ' + extension.id)
+    }
+    return document
 }
