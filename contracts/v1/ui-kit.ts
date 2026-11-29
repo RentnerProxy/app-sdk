@@ -268,9 +268,10 @@ const properties = {
         columns: z
             .array(
                 z.strictObject({
-                    id: recordId.refine(
-                        (id) => id !== 'selection' && id !== 'actions',
-                    ),
+                    id: z
+                        .string()
+                        .regex(/^(?!(?:actions|selection)$)[a-z0-9][a-z0-9_-]{0,63}$/)
+                        .describe('A record ID other than the reserved actions and selection.'),
                     header: label,
                     kind: z.enum([
                         'text',
@@ -592,10 +593,15 @@ export function uiKitAccepts(
 ): boolean {
     if (parent === null) return child !== 'text' && slot === undefined
     const entry = uiKitCatalog[parent]
-    if (slot !== undefined)
+    if (slot !== undefined) {
+        const slots = entry.slots
         return (
-            child !== 'text' && (entry.slots?.[slot]?.includes(child) ?? false)
+            child !== 'text' &&
+            slots !== undefined &&
+            Object.hasOwn(slots, slot) &&
+            (slots[slot]?.includes(child) ?? false)
         )
+    }
     if (child === 'text')
         return (
             entry.children === 'any' ||
@@ -635,7 +641,10 @@ function remoteElement<Element extends UiKitElement>(element: Element) {
         id: remoteNodeId,
         type: z.literal(1),
         element: z.literal(element),
-        properties: uiKitCatalog[element].properties.optional(),
+        // Omitting properties only works for an element whose properties are all optional.
+        properties: z.safeParse(uiKitCatalog[element].properties, {}).success
+            ? uiKitCatalog[element].properties.optional()
+            : uiKitCatalog[element].properties,
         attributes: z
             .strictObject({ slot: slotName.optional() })
             .optional()

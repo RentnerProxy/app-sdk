@@ -202,13 +202,15 @@ const remoteEvent = z
         ...binding,
         node: remoteNodeId,
         event: z.enum(uiKitEvents),
+        // Measure the input as sent: the record parser drops members such as __proto__.
         detail: z
-            .record(z.string(), jsonValue)
+            .unknown()
             .refine(
                 (detail) =>
-                    utf8.encode(JSON.stringify(detail)).byteLength <=
+                    utf8.encode(JSON.stringify(detail) ?? '').byteLength <=
                     uiKitLimits.listenerDetailBytes,
-            ),
+            )
+            .pipe(z.record(z.string(), jsonValue)),
     })
     .describe(
         'UI bridge 1.3.0 and newer: the host reports an event of a remote element whose listener the app declared. The SDK runtime calls the listener the app registered; detail is plain JSON of at most 64 KiB.',

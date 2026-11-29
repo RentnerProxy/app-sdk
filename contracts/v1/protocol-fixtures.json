@@ -3772,6 +3772,91 @@
                 "text": "Line one\nLine two"
             },
             "valid": false
+        },
+        {
+            "title": "a remote element cannot omit required properties",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "2",
+                "type": 1,
+                "element": "ui-badge",
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote element without required properties may omit them",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "1",
+                "type": 1,
+                "element": "ui-stack",
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "a table column may use an ordinary ID",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "columns": [
+                        {
+                            "id": "host",
+                            "header": "Host",
+                            "kind": "text"
+                        }
+                    ],
+                    "rows": []
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "a table column cannot use the reserved actions ID",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "columns": [
+                        {
+                            "id": "actions",
+                            "header": "Host",
+                            "kind": "text"
+                        }
+                    ],
+                    "rows": []
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a table column cannot use the reserved selection ID",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "columns": [
+                        {
+                            "id": "selection",
+                            "header": "Host",
+                            "kind": "text"
+                        }
+                    ],
+                    "rows": []
+                },
+                "children": []
+            },
+            "valid": false
         }
     ]
 }

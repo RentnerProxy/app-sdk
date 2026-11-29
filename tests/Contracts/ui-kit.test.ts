@@ -6,6 +6,7 @@ import {
     uiKitElements,
     uiKitEvents,
 } from '../../contracts/v1/index.ts'
+import { parseProtocolDocument } from '../../contracts/v1/validation.ts'
 import { buildContractDocuments } from '../../contracts/v1/schemas.ts'
 import { uiKitPropertiesName } from '../../contracts/v1/ui-kit.ts'
 
@@ -103,5 +104,30 @@ describe('uiKitAccepts', () => {
             uiKitAccepts('ui-page-header', 'ui-action-menu', 'actions'),
         ).toBeTrue()
         expect(uiKitAccepts('ui-data-table', 'ui-select', 'toolbar')).toBeTrue()
+    })
+})
+
+describe('UI kit strictness', () => {
+    test('rejects inherited slot names instead of throwing', () => {
+        for (const slot of ['constructor', 'toString', '__proto__'])
+            expect(uiKitAccepts('ui-dialog', 'ui-button', slot)).toBeFalse()
+    })
+
+    test('measures an event detail as sent, including members the parser drops', () => {
+        const binding = {
+            installId: 'reference-install',
+            installationGeneration: 7,
+            generation: 2,
+        }
+        const event = (detail: string) =>
+            JSON.parse(
+                JSON.stringify({ type: 'remote:event', ...binding, node: '3', event: 'press' })
+                    .slice(0, -1) + ',"detail":' + detail + '}',
+            ) as unknown
+        const oversized = '{"__proto__":"' + 'x'.repeat(65_536) + '"}'
+        expect(() => parseProtocolDocument('UiBridgeMessage', event(oversized))).toThrow()
+        expect(() =>
+            parseProtocolDocument('UiBridgeMessage', event('{"value":"' + 'x'.repeat(100) + '"}')),
+        ).not.toThrow()
     })
 })
