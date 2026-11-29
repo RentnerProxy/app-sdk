@@ -21,15 +21,21 @@ export const uiKitLimits = {
 const label = z
     .string()
     .regex(/^[^\p{Cc}\p{Cs}]{1,200}$/u)
-    .describe('One line of plain text: 1 to 200 characters without control characters.')
+    .describe(
+        'One line of plain text: 1 to 200 characters without control characters.',
+    )
 const prose = z
     .string()
     .regex(/^[^\p{Cc}\p{Cs}]{1,2000}$/u)
-    .describe('Plain text without control characters, at most 2,000 characters.')
+    .describe(
+        'Plain text without control characters, at most 2,000 characters.',
+    )
 const name = z
     .string()
     .regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/)
-    .describe('A field name: an ASCII letter followed by up to 63 letters, digits and underscores.')
+    .describe(
+        'A field name: an ASCII letter followed by up to 63 letters, digits and underscores.',
+    )
 
 export const uiTones = [
     'positive',
@@ -96,7 +102,10 @@ const properties = {
     'ui-nav': z.strictObject({
         label,
         value: recordId,
-        items: z.array(z.strictObject({ route: recordId, label })).min(1).max(12),
+        items: z
+            .array(z.strictObject({ route: recordId, label }))
+            .min(1)
+            .max(12),
     }),
     'ui-text': z.strictObject({
         tone: z.enum(['default', 'muted', 'positive', 'negative']).optional(),
@@ -112,7 +121,10 @@ const properties = {
     'ui-description-list': z.strictObject({
         columns: z.union([z.literal(1), z.literal(2)]).optional(),
     }),
-    'ui-description-item': z.strictObject({ label, mono: z.boolean().optional() }),
+    'ui-description-item': z.strictObject({
+        label,
+        mono: z.boolean().optional(),
+    }),
     'ui-badge': z.strictObject({
         tone,
         label,
@@ -136,7 +148,9 @@ const properties = {
         pending: z.boolean().optional(),
         pendingLabel: label.optional(),
         type: z.enum(['button', 'submit']).optional(),
-        form: recordId.optional().describe('The id of the ui-form a submit button submits.'),
+        form: recordId
+            .optional()
+            .describe('The id of the ui-form a submit button submits.'),
         confirm: z
             .strictObject({
                 heading: label,
@@ -145,7 +159,9 @@ const properties = {
                 destructive: z.boolean().optional(),
             })
             .optional()
-            .describe('The platform asks for confirmation before it sends press.'),
+            .describe(
+                'The platform asks for confirmation before it sends press.',
+            ),
     }),
     'ui-action-menu': z.strictObject({
         label,
@@ -179,8 +195,18 @@ const properties = {
     'ui-form': z.strictObject({
         id: recordId,
         values: z
-            .record(name, z.union([z.string().max(10_000), finite, z.boolean(), z.null()]))
-            .describe('The saved values; a new version resets the draft the platform holds.'),
+            .record(
+                name,
+                z.union([
+                    z.string().max(10_000),
+                    finite,
+                    z.boolean(),
+                    z.null(),
+                ]),
+            )
+            .describe(
+                'The saved values; a new version resets the draft the platform holds.',
+            ),
         version: z.string().min(1).max(128),
         readonly: z.boolean().optional(),
         pending: z.boolean().optional(),
@@ -226,7 +252,9 @@ const properties = {
                     label,
                     description: prose.optional(),
                     disabled: z.boolean().optional(),
-                    badge: z.strictObject({ tone, icon: icon.optional() }).optional(),
+                    badge: z
+                        .strictObject({ tone, icon: icon.optional() })
+                        .optional(),
                 }),
             )
             .max(250),
@@ -240,16 +268,31 @@ const properties = {
         columns: z
             .array(
                 z.strictObject({
-                    id: recordId.refine((id) => id !== 'selection' && id !== 'actions'),
+                    id: recordId.refine(
+                        (id) => id !== 'selection' && id !== 'actions',
+                    ),
                     header: label,
-                    kind: z.enum(['text', 'mono', 'number', 'time', 'measure', 'badge', 'http-status']),
+                    kind: z.enum([
+                        'text',
+                        'mono',
+                        'number',
+                        'time',
+                        'measure',
+                        'badge',
+                        'http-status',
+                    ]),
                     sortable: z.boolean().optional(),
                     filter: z
                         .strictObject({
                             type: z.enum(['text', 'select', 'date-range']),
                             placeholder: label.optional(),
                             options: z
-                                .array(z.strictObject({ value: z.string().min(1).max(200), label }))
+                                .array(
+                                    z.strictObject({
+                                        value: z.string().min(1).max(200),
+                                        label,
+                                    }),
+                                )
                                 .max(100)
                                 .optional(),
                         })
@@ -268,10 +311,23 @@ const properties = {
                             z.string().max(2_000),
                             finite,
                             z.null(),
-                            z.strictObject({ badge: z.strictObject({ tone, label, icon: icon.optional() }) }),
+                            z.strictObject({
+                                badge: z.strictObject({
+                                    tone,
+                                    label,
+                                    icon: icon.optional(),
+                                }),
+                            }),
                             z.strictObject({ time: timestamp }),
-                            z.strictObject({ measure: z.strictObject({ value: finite, unit }) }),
-                            z.strictObject({ httpStatus: z.number().int().min(100).max(599) }),
+                            z.strictObject({
+                                measure: z.strictObject({
+                                    value: finite,
+                                    unit,
+                                }),
+                            }),
+                            z.strictObject({
+                                httpStatus: z.number().int().min(100).max(599),
+                            }),
                         ]),
                     ),
                 }),
@@ -279,8 +335,12 @@ const properties = {
             .max(1_000),
         mode: z.enum(['client', 'remote']).optional(),
         rowCount: z.number().int().min(0).max(1_000_000_000).optional(),
-        initialSort: z.strictObject({ column: recordId, desc: z.boolean() }).optional(),
-        pageSize: z.union([z.literal(5), z.literal(10), z.literal(20), z.literal(50)]).optional(),
+        initialSort: z
+            .strictObject({ column: recordId, desc: z.boolean() })
+            .optional(),
+        pageSize: z
+            .union([z.literal(5), z.literal(10), z.literal(20), z.literal(50)])
+            .optional(),
         searchable: z.boolean().optional(),
         searchLabel: label.optional(),
         searchPlaceholder: label.optional(),
@@ -331,7 +391,9 @@ const properties = {
                 }),
             )
             .max(100)
-            .describe('Ordered from oldest to newest; the platform pads the strip with empty slots.'),
+            .describe(
+                'Ordered from oldest to newest; the platform pads the strip with empty slots.',
+            ),
     }),
 }
 
@@ -353,7 +415,12 @@ export const uiKitEvents = [
 ] as const
 
 const inline = ['ui-text', 'ui-time', 'ui-measure', 'ui-badge'] as const
-const fields = ['ui-text-field', 'ui-number-field', 'ui-toggle', 'ui-select'] as const
+const fields = [
+    'ui-text-field',
+    'ui-number-field',
+    'ui-toggle',
+    'ui-select',
+] as const
 
 /**
  * How each element nests: the child elements it accepts (`any`, `none`, a list, or `text` for text
@@ -369,19 +436,47 @@ export const uiKitCatalog: {
         slots?: Readonly<Record<string, readonly UiKitElement[]>>
     }
 } = {
-    'ui-stack': { properties: properties['ui-stack'], events: [], children: 'any' },
-    'ui-grid': { properties: properties['ui-grid'], events: [], children: 'any' },
-    'ui-card': { properties: properties['ui-card'], events: [], children: 'any' },
+    'ui-stack': {
+        properties: properties['ui-stack'],
+        events: [],
+        children: 'any',
+    },
+    'ui-grid': {
+        properties: properties['ui-grid'],
+        events: [],
+        children: 'any',
+    },
+    'ui-card': {
+        properties: properties['ui-card'],
+        events: [],
+        children: 'any',
+    },
     'ui-page-header': {
         properties: properties['ui-page-header'],
         events: [],
         children: 'none',
         slots: { actions: ['ui-button', 'ui-action-menu'] },
     },
-    'ui-nav': { properties: properties['ui-nav'], events: ['navigate'], children: 'none' },
-    'ui-text': { properties: properties['ui-text'], events: [], children: 'text' },
-    'ui-time': { properties: properties['ui-time'], events: [], children: 'none' },
-    'ui-measure': { properties: properties['ui-measure'], events: [], children: 'none' },
+    'ui-nav': {
+        properties: properties['ui-nav'],
+        events: ['navigate'],
+        children: 'none',
+    },
+    'ui-text': {
+        properties: properties['ui-text'],
+        events: [],
+        children: 'text',
+    },
+    'ui-time': {
+        properties: properties['ui-time'],
+        events: [],
+        children: 'none',
+    },
+    'ui-measure': {
+        properties: properties['ui-measure'],
+        events: [],
+        children: 'none',
+    },
     'ui-description-list': {
         properties: properties['ui-description-list'],
         events: [],
@@ -393,15 +488,27 @@ export const uiKitCatalog: {
         children: inline,
         text: true,
     },
-    'ui-badge': { properties: properties['ui-badge'], events: [], children: 'none' },
+    'ui-badge': {
+        properties: properties['ui-badge'],
+        events: [],
+        children: 'none',
+    },
     'ui-alert': {
         properties: properties['ui-alert'],
         events: [],
         children: [...inline, 'ui-button'],
         text: true,
     },
-    'ui-state': { properties: properties['ui-state'], events: [], children: ['ui-button'] },
-    'ui-button': { properties: properties['ui-button'], events: ['press'], children: 'none' },
+    'ui-state': {
+        properties: properties['ui-state'],
+        events: [],
+        children: ['ui-button'],
+    },
+    'ui-button': {
+        properties: properties['ui-button'],
+        events: ['press'],
+        children: 'none',
+    },
     'ui-action-menu': {
         properties: properties['ui-action-menu'],
         events: ['select'],
@@ -416,22 +523,46 @@ export const uiKitCatalog: {
             footer: ['ui-button', 'ui-form-actions', 'ui-text'],
         },
     },
-    'ui-tabs': { properties: properties['ui-tabs'], events: ['change'], children: ['ui-tab-panel'] },
-    'ui-tab-panel': { properties: properties['ui-tab-panel'], events: [], children: 'any' },
-    'ui-form': { properties: properties['ui-form'], events: ['submit', 'change'], children: 'any' },
+    'ui-tabs': {
+        properties: properties['ui-tabs'],
+        events: ['change'],
+        children: ['ui-tab-panel'],
+    },
+    'ui-tab-panel': {
+        properties: properties['ui-tab-panel'],
+        events: [],
+        children: 'any',
+    },
+    'ui-form': {
+        properties: properties['ui-form'],
+        events: ['submit', 'change'],
+        children: 'any',
+    },
     'ui-form-actions': {
         properties: properties['ui-form-actions'],
         events: ['close'],
         children: 'none',
     },
-    'ui-text-field': { properties: properties['ui-text-field'], events: ['change', 'blur'], children: 'none' },
+    'ui-text-field': {
+        properties: properties['ui-text-field'],
+        events: ['change', 'blur'],
+        children: 'none',
+    },
     'ui-number-field': {
         properties: properties['ui-number-field'],
         events: ['change', 'blur'],
         children: 'none',
     },
-    'ui-toggle': { properties: properties['ui-toggle'], events: ['change'], children: 'none' },
-    'ui-select': { properties: properties['ui-select'], events: ['change'], children: 'none' },
+    'ui-toggle': {
+        properties: properties['ui-toggle'],
+        events: ['change'],
+        children: 'none',
+    },
+    'ui-select': {
+        properties: properties['ui-select'],
+        events: ['change'],
+        children: 'none',
+    },
     'ui-data-table': {
         properties: properties['ui-data-table'],
         events: ['query', 'action'],
@@ -443,7 +574,11 @@ export const uiKitCatalog: {
         events: [],
         children: 'none',
     },
-    'ui-status-strip': { properties: properties['ui-status-strip'], events: [], children: 'none' },
+    'ui-status-strip': {
+        properties: properties['ui-status-strip'],
+        events: [],
+        children: 'none',
+    },
 }
 
 /**
@@ -458,9 +593,15 @@ export function uiKitAccepts(
     if (parent === null) return child !== 'text' && slot === undefined
     const entry = uiKitCatalog[parent]
     if (slot !== undefined)
-        return child !== 'text' && (entry.slots?.[slot]?.includes(child) ?? false)
+        return (
+            child !== 'text' && (entry.slots?.[slot]?.includes(child) ?? false)
+        )
     if (child === 'text')
-        return entry.children === 'any' || entry.children === 'text' || entry.text === true
+        return (
+            entry.children === 'any' ||
+            entry.children === 'text' ||
+            entry.text === true
+        )
     if (entry.children === 'any') return true
     if (entry.children === 'text' || entry.children === 'none') return false
     return entry.children.includes(child)
@@ -477,8 +618,16 @@ export const remoteNodeId = z
     .describe('A Remote DOM node ID; ~ is the root.')
 const textData = z.string().max(uiKitLimits.textLength)
 
-const remoteText = z.strictObject({ id: remoteNodeId, type: z.literal(3), data: textData })
-const remoteComment = z.strictObject({ id: remoteNodeId, type: z.literal(8), data: textData })
+const remoteText = z.strictObject({
+    id: remoteNodeId,
+    type: z.literal(3),
+    data: textData,
+})
+const remoteComment = z.strictObject({
+    id: remoteNodeId,
+    type: z.literal(8),
+    data: textData,
+})
 const slotName = z.string().regex(/^[a-z][a-z-]{0,31}$/)
 
 function remoteElement<Element extends UiKitElement>(element: Element) {
@@ -490,11 +639,15 @@ function remoteElement<Element extends UiKitElement>(element: Element) {
         attributes: z
             .strictObject({ slot: slotName.optional() })
             .optional()
-            .describe('Only the slot attribute, which places a child in a named slot of its parent.'),
+            .describe(
+                'Only the slot attribute, which places a child in a named slot of its parent.',
+            ),
         eventListeners: z
             .partialRecord(z.enum(uiKitEvents), z.literal(true))
             .optional()
-            .describe('The events the app listens to; the SDK runtime keeps the functions.'),
+            .describe(
+                'The events the app listens to; the SDK runtime keeps the functions.',
+            ),
         get children() {
             return z.array(remoteNode).max(uiKitLimits.nodes)
         },
@@ -508,7 +661,10 @@ if (!firstElementNode) throw new Error('The UI kit declares no elements.')
 
 export const remoteNode: z.ZodType = z.lazy(() =>
     z.union([
-        z.discriminatedUnion('element', [firstElementNode, ...otherElementNodes]),
+        z.discriminatedUnion('element', [
+            firstElementNode,
+            ...otherElementNodes,
+        ]),
         remoteText,
         remoteComment,
     ]),
@@ -516,8 +672,17 @@ export const remoteNode: z.ZodType = z.lazy(() =>
 
 export const remoteMutationRecord = z
     .union([
-        z.tuple([z.literal(0), remoteNodeId, remoteNode, z.number().int().min(0).max(uiKitLimits.nodes)]),
-        z.tuple([z.literal(1), remoteNodeId, z.number().int().min(0).max(uiKitLimits.nodes)]),
+        z.tuple([
+            z.literal(0),
+            remoteNodeId,
+            remoteNode,
+            z.number().int().min(0).max(uiKitLimits.nodes),
+        ]),
+        z.tuple([
+            z.literal(1),
+            remoteNodeId,
+            z.number().int().min(0).max(uiKitLimits.nodes),
+        ]),
         z.tuple([z.literal(2), remoteNodeId, textData]),
         z.tuple([
             z.literal(3),
@@ -550,6 +715,10 @@ export const uiKitSchemas = {
 }
 
 /** The properties of each element as named JSON Schema definitions, outside the protocol registry. */
-export const uiKitPropertySchemas: Record<string, z.ZodType> = Object.fromEntries(
-    uiKitElements.map((element) => [uiKitPropertiesName(element), properties[element]]),
-)
+export const uiKitPropertySchemas: Record<string, z.ZodType> =
+    Object.fromEntries(
+        uiKitElements.map((element) => [
+            uiKitPropertiesName(element),
+            properties[element],
+        ]),
+    )

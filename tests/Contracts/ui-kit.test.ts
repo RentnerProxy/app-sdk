@@ -13,12 +13,16 @@ describe('UI kit catalog', () => {
     test('names only known events, elements and slots', () => {
         for (const element of uiKitElements) {
             const entry = uiKitCatalog[element]
-            expect(entry.events.every((event) => uiKitEvents.includes(event))).toBeTrue()
+            expect(
+                entry.events.every((event) => uiKitEvents.includes(event)),
+            ).toBeTrue()
             const listed = [
                 ...(Array.isArray(entry.children) ? entry.children : []),
                 ...Object.values(entry.slots ?? {}).flat(),
             ]
-            expect(listed.every((child) => uiKitElements.includes(child))).toBeTrue()
+            expect(
+                listed.every((child) => uiKitElements.includes(child)),
+            ).toBeTrue()
         }
     })
 
@@ -27,16 +31,29 @@ describe('UI kit catalog', () => {
         for (const element of uiKitElements) {
             const name = uiKitPropertiesName(element)
             expect(schema.$defs).toHaveProperty(name)
-            expect(schema['x-rentnerproxy-protocol-documents']).not.toContain(name)
+            expect(schema['x-rentnerproxy-protocol-documents']).not.toContain(
+                name,
+            )
         }
-        expect(uiKitPropertiesName('ui-time-series-chart')).toBe('UiKitTimeSeriesChartProperties')
+        expect(uiKitPropertiesName('ui-time-series-chart')).toBe(
+            'UiKitTimeSeriesChartProperties',
+        )
     })
 
     test('checks properties per element', () => {
-        expect(parseUiKitProperties('ui-badge', { tone: 'positive', label: 'Up' }).success).toBeTrue()
-        expect(parseUiKitProperties('ui-badge', { tone: 'positive' }).success).toBeFalse()
         expect(
-            parseUiKitProperties('ui-badge', { tone: 'positive', label: 'Up', style: 'x' }).success,
+            parseUiKitProperties('ui-badge', { tone: 'positive', label: 'Up' })
+                .success,
+        ).toBeTrue()
+        expect(
+            parseUiKitProperties('ui-badge', { tone: 'positive' }).success,
+        ).toBeFalse()
+        expect(
+            parseUiKitProperties('ui-badge', {
+                tone: 'positive',
+                label: 'Up',
+                style: 'x',
+            }).success,
         ).toBeFalse()
         expect(
             parseUiKitProperties('ui-data-table', {
@@ -76,11 +93,15 @@ describe('uiKitAccepts', () => {
 
     test('places children in declared slots only', () => {
         expect(uiKitAccepts('ui-dialog', 'ui-tabs', 'navigation')).toBeTrue()
-        expect(uiKitAccepts('ui-dialog', 'ui-form-actions', 'footer')).toBeTrue()
+        expect(
+            uiKitAccepts('ui-dialog', 'ui-form-actions', 'footer'),
+        ).toBeTrue()
         expect(uiKitAccepts('ui-dialog', 'ui-data-table', 'footer')).toBeFalse()
         expect(uiKitAccepts('ui-dialog', 'text', 'footer')).toBeFalse()
         expect(uiKitAccepts('ui-stack', 'ui-button', 'footer')).toBeFalse()
-        expect(uiKitAccepts('ui-page-header', 'ui-action-menu', 'actions')).toBeTrue()
+        expect(
+            uiKitAccepts('ui-page-header', 'ui-action-menu', 'actions'),
+        ).toBeTrue()
         expect(uiKitAccepts('ui-data-table', 'ui-select', 'toolbar')).toBeTrue()
     })
 })

@@ -3582,67 +3582,37 @@
         {
             "title": "a mutation removes the child at an index",
             "schema": "RemoteMutationRecord",
-            "document": [
-                1,
-                "1",
-                2
-            ],
+            "document": [1, "1", 2],
             "valid": true
         },
         {
             "title": "a mutation updates text",
             "schema": "RemoteMutationRecord",
-            "document": [
-                2,
-                "5",
-                "Last check 18 ms"
-            ],
+            "document": [2, "5", "Last check 18 ms"],
             "valid": true
         },
         {
             "title": "a mutation updates a property",
             "schema": "RemoteMutationRecord",
-            "document": [
-                3,
-                "3",
-                "label",
-                "Save",
-                1
-            ],
+            "document": [3, "3", "label", "Save", 1],
             "valid": true
         },
         {
             "title": "a mutation sets a listener flag",
             "schema": "RemoteMutationRecord",
-            "document": [
-                3,
-                "3",
-                "press",
-                true,
-                3
-            ],
+            "document": [3, "3", "press", true, 3],
             "valid": true
         },
         {
             "title": "a mutation has a known type",
             "schema": "RemoteMutationRecord",
-            "document": [
-                4,
-                "3",
-                "label"
-            ],
+            "document": [4, "3", "label"],
             "valid": false
         },
         {
             "title": "a property name starts with a lowercase letter",
             "schema": "RemoteMutationRecord",
-            "document": [
-                3,
-                "3",
-                "Label",
-                "Save",
-                1
-            ],
+            "document": [3, "3", "Label", "Save", 1],
             "valid": false
         },
         {
