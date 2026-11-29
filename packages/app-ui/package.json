@@ -1,0 +1,63 @@
+{
+    "name": "@rentnerproxy/app-ui",
+    "version": "1.8.0",
+    "description": "Draw RentnerProxy app UIs with the platform's own components through the UI kit",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/RentnerProxy/app-sdk.git",
+        "directory": "packages/app-ui"
+    },
+    "homepage": "https://github.com/RentnerProxy/app-sdk#readme",
+    "bugs": {
+        "url": "https://github.com/RentnerProxy/app-sdk/issues"
+    },
+    "keywords": [
+        "rentnerproxy",
+        "app",
+        "ui",
+        "remote-dom",
+        "react"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./react": {
+            "types": "./dist/react.d.ts",
+            "import": "./dist/react.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "LICENSE",
+        "README.md"
+    ],
+    "engines": {
+        "node": ">=20"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "dependencies": {
+        "@remote-dom/core": "1.12.1",
+        "@rentnerproxy/app-contracts": "1.8.0"
+    },
+    "peerDependencies": {
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0"
+    },
+    "peerDependenciesMeta": {
+        "react": {
+            "optional": true
+        },
+        "react-dom": {
+            "optional": true
+        }
+    }
+}

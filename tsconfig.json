@@ -1,6 +1,13 @@
 {
     "include": ["**/*.ts"],
-    "exclude": ["node_modules", "core/target", ".tools", "packages/*/dist"],
+    "exclude": [
+        "node_modules",
+        "core/target",
+        ".tools",
+        "packages/*/dist",
+        "packages/app-ui",
+        "tests/AppUi"
+    ],
 
     "compilerOptions": {
         "target": "ES2024",
@@ -19,6 +26,14 @@
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noFallthroughCasesInSwitch": true,
-        "noUncheckedSideEffectImports": true
+        "noUncheckedSideEffectImports": true,
+
+        // The app UI package imports the contract by its npm name; in the repository that is the source.
+        "paths": {
+            "@rentnerproxy/app-contracts": ["./contracts/v1/index.ts"],
+            "@rentnerproxy/app-contracts/schemas": [
+                "./contracts/v1/public-schemas.ts"
+            ]
+        }
     }
 }

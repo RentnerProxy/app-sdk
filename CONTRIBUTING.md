@@ -56,10 +56,10 @@ Complete the pull request template. Describe the problem, resulting behavior, ve
 
 ## Releasing
 
-A release publishes the five Rust crates to crates.io (`rentnerproxy-artifacts`, `rentnerproxy-app-contracts`, `rentnerproxy-app-catalog`, `rentnerproxy-app-pipeline`, `rentnerproxy-app-runtime`), the npm package `@rentnerproxy/app-contracts`, and a GitHub release with the packaged artifacts. Only the maintainer releases. A contribution or a successful CI run does not authorize publishing, creating credentials, or changing repository settings.
+A release publishes the five Rust crates to crates.io (`rentnerproxy-artifacts`, `rentnerproxy-app-contracts`, `rentnerproxy-app-catalog`, `rentnerproxy-app-pipeline`, `rentnerproxy-app-runtime`), the npm packages `@rentnerproxy/app-contracts` and `@rentnerproxy/app-ui`, and a GitHub release with the packaged artifacts. Only the maintainer releases. A contribution or a successful CI run does not authorize publishing, creating credentials, or changing repository settings.
 
 1. Choose the next version. It is the contract version: patch for fixes, minor for additive changes, major for breaking changes.
-2. In one pull request, set the version in `core/Cargo.toml` (`[workspace.package]` and both `[workspace.dependencies]` entries), `packages/app-contracts/package.json` and `contractVersion` in `contracts/v1/primitives.ts`, run `bun run contracts:generate` and update `core/Cargo.lock`. `bun run release:check` verifies that everything matches.
+2. In one pull request, set the version in `core/Cargo.toml` (`[workspace.package]` and both `[workspace.dependencies]` entries), `packages/app-contracts/package.json`, `packages/app-ui/package.json` (its version and its `@rentnerproxy/app-contracts` dependency) and `contractVersion` in `contracts/v1/primitives.ts`, run `bun run contracts:generate` and update `core/Cargo.lock`. `bun run release:check` verifies that everything matches.
 3. After the pull request is merged, tag the merge commit on `main` and push the tag:
 
     ```bash
@@ -67,7 +67,7 @@ A release publishes the five Rust crates to crates.io (`rentnerproxy-artifacts`,
     git push origin v1.1.0
     ```
 
-4. [release.yml](.github/workflows/release.yml) runs without a manual step. It verifies that the tag equals the versions and that its commit is on `main`, and creates the GitHub release with a building banner. Then it runs the full checks, builds and smoke-tests the packages, and publishes the crates in dependency order and the npm package. Finally it attaches the packages and replaces the banner with the release notes: the packages, the merged pull requests by category, the contributors and the comparison with the previous release.
+4. [release.yml](.github/workflows/release.yml) runs without a manual step. It verifies that the tag equals the versions and that its commit is on `main`, and creates the GitHub release with a building banner. Then it runs the full checks, builds and smoke-tests the packages, and publishes the crates in dependency order and the npm packages, the contract before the UI package. Finally it attaches the packages and replaces the banner with the release notes: the packages, the merged pull requests by category, the contributors and the comparison with the previous release.
 5. If a step fails, the release shows a failure banner. Every publishing step skips a version that already exists, so rerunning the failed jobs completes the release. A crate version is skipped only when crates.io records the tagged commit as its source and its files equal the package of that commit; otherwise the release fails, because a published version cannot be replaced.
 
 The repository rulesets let only the maintainer create or change release tags. The publishing jobs run in the GitHub environment `release`, which only allows tags matching `v*.*.*`. The status banners live in [.github/assets/release-banners](.github/assets/release-banners).
@@ -83,6 +83,9 @@ All packages are published only through trusted publishing; no registry tokens a
 
     The next release publishes the crate's next version through trusted publishing like the others. A release that reaches a crate without a trusted publisher stops at "Publish crates"; publishing that version by hand from a clean checkout of the tag and rerunning the failed jobs completes it.
 
-- npm: on `@rentnerproxy/app-contracts`, Settings, Trusted Publisher, GitHub Actions. The repository URL in `packages/app-contracts/package.json` must stay exactly `git+https://github.com/RentnerProxy/app-sdk.git`.
+- npm: on `@rentnerproxy/app-contracts` and `@rentnerproxy/app-ui`, Settings, Trusted Publisher, GitHub Actions. The repository URL in both `package.json` files must stay exactly `git+https://github.com/RentnerProxy/app-sdk.git`.
+- A new npm package: npm, too, offers trusted publishing only for a package that exists. The release that first contains it stops at "Publish npm package" after the packages that already have a trusted publisher. The maintainer then:
+    1. publishes that version once by hand from the release's verified tarball (the `sdk-release` artifact, or `bun run package:build` on a clean checkout of the tag) with `npm publish <tarball> --access public`, adding `--tag next` for a prerelease such as `1.8.0-rc.1` as the workflow does, signed in with their own account;
+    2. adds the trusted publisher to the new package. Rerunning the failed jobs then completes the release, because the publishing step skips versions that exist.
 
 The workflow grants `id-token: write` only to the two publishing jobs. npm trusted publishing needs npm 11.5.1 or later and Node 22.14 or later; the workflow uses Node 24.

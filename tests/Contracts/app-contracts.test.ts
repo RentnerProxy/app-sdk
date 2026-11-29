@@ -107,7 +107,7 @@ function requiring(minimum: string) {
 
 describe('stable v1 app contract', () => {
     test('uses the stable contract version', () => {
-        expect(contractVersion).toBe('1.7.0')
+        expect(contractVersion).toBe('1.8.0')
     })
 
     describe('protocol version negotiation', () => {
