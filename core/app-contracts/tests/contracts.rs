@@ -363,3 +363,45 @@ fn negotiation_follows_the_shared_fixtures() {
         }
     }
 }
+
+#[test]
+fn shared_extension_fixtures_agree_with_the_typescript_checker() {
+    let fixtures: Value = serde_json::from_str(include_str!(
+        "../../../contracts/v1/extension-fixtures.json"
+    ))
+    .unwrap();
+    let protocol = ProtocolContracts::new().unwrap();
+    let cases = fixtures["cases"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for case in cases {
+        let mut manifest = FIXTURES["manifest"].clone();
+        for member in ["permissions", "capabilities"] {
+            if let Some(value) = case.get(member) {
+                manifest[member] = value.clone();
+            }
+        }
+        if case["withoutUi"] == true {
+            manifest.as_object_mut().unwrap().remove("ui");
+            manifest["requires"]
+                .as_object_mut()
+                .unwrap()
+                .remove("uiBridge");
+        }
+        CONTRACTS.validate_manifest(&manifest).unwrap();
+        let mut api = fixtures["api"].clone();
+        if !case["extensions"].is_null() {
+            api["x-rentnerproxy-extensions"] = case["extensions"].clone();
+        }
+        let expected = if case["valid"] == true {
+            Ok(!case["extensions"].is_null())
+        } else {
+            Err(ContractError::InvalidExtensions)
+        };
+        assert_eq!(
+            rentnerproxy_app_contracts::check_ui_extensions(&protocol, &manifest, &api),
+            expected,
+            "{}",
+            case["name"].as_str().unwrap()
+        );
+    }
+}

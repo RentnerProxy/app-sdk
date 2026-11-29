@@ -84,6 +84,39 @@ order, at most 64. The UI can then show a read-only view instead of a form whose
 - `bridgeVersion` in `runtime:bootstrap` stays the literal `1.0.0`. The negotiated `uiBridge` version, not
   `bridgeVersion`, decides whether the context carries the keys.
 
+## UI extensions
+
+An app places its UI in the platform with the `x-rentnerproxy-extensions` member of its OpenAPI document. The
+platform draws every extension with its own components; an app gets a navigation entry only through `app.page`.
+
+```json
+"x-rentnerproxy-extensions": {
+    "version": "1.0.0",
+    "extensions": [
+        { "target": "app.page", "id": "checks", "title": { "en": "Health checks", "de": "Prüfungen" },
+          "permission": "view", "entry": "overview", "navigation": { "group": "operations", "icon": "activity" } },
+        { "target": "proxyHosts.table.column", "id": "availability", "title": "Upstream availability",
+          "permission": "view", "entry": "get-host-cells", "action": "monitoring" },
+        { "target": "proxyHosts.table.rowAction", "id": "monitoring", "title": "Monitoring", "entry": "host" }
+    ]
+}
+```
+
+| Target                       | `entry`                     | The platform                                                                     |
+| ---------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| `app.page`                   | A route from `x-rentnerproxy-ui` | Adds the page to the navigation group with an icon from `uiExtensionIcons`. |
+| `proxyHosts.table.column`    | A UI operation              | Sends a `HostTableCellsRequest` per table page and draws the `HostTableCellsResult` cells. |
+| `proxyHosts.table.rowAction` | A route                     | Adds a row menu entry that opens the route for the host in a dialog.            |
+
+- A column operation declares `results` in `x-rentnerproxy-access` on `proxy.hosts.read.v1` with `listField` `cells`
+  and `resourceIdField` `proxyHostId`, and the manifest requests that capability. The platform asks only about the
+  hosts the grants cover for the user and drops every other cell.
+- `permission` hides an entry from users without that key. Operations still enforce their own access.
+- Limits: 32 entries, 8 pages, 2 columns and 4 row actions; IDs are unique and a column `action` names a declared
+  row action.
+- Platforms read the document leniently and skip invalid entries, and platforms before the catalog ignore it. Check it
+  with `checkUiExtensions(manifest, api)` or `check_ui_extensions`; candidate admission runs the same check.
+
 ## Legacy handoff
 
 An official app takes over a built-in feature domain, such as `monitoring`, with the handoff operations. The domain

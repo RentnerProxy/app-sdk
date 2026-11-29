@@ -1,3 +1,4 @@
+mod extensions;
 mod http;
 mod protocol;
 mod validation;
@@ -7,6 +8,7 @@ use std::{error::Error, fmt};
 use jsonschema::Validator;
 use serde_json::Value;
 
+pub use extensions::check_ui_extensions;
 pub use http::{
     DEFAULT_DEADLINE_MS, HttpDescriptor, HttpMethod, HttpOperation, HttpRequest,
     HttpRequestOptions, HttpSocket, MAX_DEADLINE_MS, MAX_JSON_BYTES, MAX_JSON_DEPTH,
@@ -47,6 +49,7 @@ pub enum ContractError {
     InvalidCatalog,
     ApprovalMismatch,
     PublicationMismatch,
+    InvalidExtensions,
 }
 
 impl ContractError {
@@ -61,6 +64,7 @@ impl ContractError {
             Self::InvalidCatalog => "invalidCatalog",
             Self::ApprovalMismatch => "approvalMismatch",
             Self::PublicationMismatch => "publicationMismatch",
+            Self::InvalidExtensions => "invalidExtensions",
         }
     }
 }

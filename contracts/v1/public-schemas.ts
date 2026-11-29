@@ -23,3 +23,8 @@ export {
 } from './catalog.ts'
 export { approval, candidate, publication } from './publication.ts'
 export { operationAccess } from './ui-bridge.ts'
+export {
+    hostTableCellsRequest,
+    hostTableCellsResult,
+    uiExtensions,
+} from './ui-extensions.ts'

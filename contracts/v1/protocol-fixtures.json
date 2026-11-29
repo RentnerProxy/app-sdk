@@ -2972,6 +2972,415 @@
                 "permissionKey": "Monitoring-Read"
             },
             "valid": false
+        },
+        {
+            "title": "an extension document declares pages, host columns and row actions",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": {
+                            "en": "Health checks",
+                            "de": "Prüfungen"
+                        },
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    },
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "permission": "view",
+                        "entry": "get-host-cells",
+                        "action": "monitoring"
+                    },
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "monitoring",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    }
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "an extension document may declare no extensions",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": []
+            },
+            "valid": true
+        },
+        {
+            "title": "an extension document targets catalog 1.0.0",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.1.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": {
+                            "en": "Health checks",
+                            "de": "Prüfungen"
+                        },
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "extension IDs are unique across targets",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": {
+                            "en": "Health checks",
+                            "de": "Prüfungen"
+                        },
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    },
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "checks",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "an extension document declares at most two host columns",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "c0",
+                        "title": "Upstream availability",
+                        "permission": "view",
+                        "entry": "get-host-cells"
+                    },
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "c1",
+                        "title": "Upstream availability",
+                        "permission": "view",
+                        "entry": "get-host-cells"
+                    },
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "c2",
+                        "title": "Upstream availability",
+                        "permission": "view",
+                        "entry": "get-host-cells"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "an extension document declares at most four row actions",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "a0",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    },
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "a1",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    },
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "a2",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    },
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "a3",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    },
+                    {
+                        "target": "proxyHosts.table.rowAction",
+                        "id": "a4",
+                        "title": "Monitoring",
+                        "entry": "host"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "a column action names a declared row action",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "permission": "view",
+                        "entry": "get-host-cells",
+                        "action": "monitoring"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "an extension names a known target",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "dashboard.widget",
+                        "id": "checks",
+                        "title": {
+                            "en": "Health checks",
+                            "de": "Prüfungen"
+                        },
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "an extension entry rejects unknown members",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": {
+                            "en": "Health checks",
+                            "de": "Prüfungen"
+                        },
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        },
+                        "badge": "new"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "an extension title has no leading white space",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": " Checks",
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "an app page uses an icon from the platform set",
+            "schema": "UiExtensions",
+            "document": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": {
+                            "en": "Health checks",
+                            "de": "Prüfungen"
+                        },
+                        "permission": "view",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "smile"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "a host table request names unique lowercase hosts",
+            "schema": "HostTableCellsRequest",
+            "document": {
+                "proxyHostIds": [
+                    "0198d98a-0000-7000-8000-000000000001",
+                    "0198d98a-0000-7000-8000-000000000002"
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "a host table request rejects repeated hosts",
+            "schema": "HostTableCellsRequest",
+            "document": {
+                "proxyHostIds": [
+                    "0198d98a-0000-7000-8000-000000000001",
+                    "0198d98a-0000-7000-8000-000000000001"
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "a host table request rejects uppercase host IDs",
+            "schema": "HostTableCellsRequest",
+            "document": {
+                "proxyHostIds": ["0198D98A-0000-7000-8000-000000000001"]
+            },
+            "valid": false
+        },
+        {
+            "title": "a host table request names at least one host",
+            "schema": "HostTableCellsRequest",
+            "document": {
+                "proxyHostIds": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a host cell shows a status, text, time and measure",
+            "schema": "HostTableCellsResult",
+            "document": {
+                "cells": [
+                    {
+                        "proxyHostId": "0198d98a-0000-7000-8000-000000000001",
+                        "status": {
+                            "tone": "positive",
+                            "label": {
+                                "en": "Healthy",
+                                "de": "Gesund"
+                            }
+                        },
+                        "text": "200 OK",
+                        "time": "2026-11-29T16:53:31.825Z",
+                        "measure": {
+                            "value": 16,
+                            "unit": "ms"
+                        }
+                    },
+                    {
+                        "proxyHostId": "0198d98a-0000-7000-8000-000000000002",
+                        "text": "Paused"
+                    }
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "a host cell shows at least one value",
+            "schema": "HostTableCellsResult",
+            "document": {
+                "cells": [
+                    {
+                        "proxyHostId": "0198d98a-0000-7000-8000-000000000001"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "a host table result has one cell per host",
+            "schema": "HostTableCellsResult",
+            "document": {
+                "cells": [
+                    {
+                        "proxyHostId": "0198d98a-0000-7000-8000-000000000001",
+                        "text": "A"
+                    },
+                    {
+                        "proxyHostId": "0198d98a-0000-7000-8000-000000000001",
+                        "text": "B"
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "a host cell tone comes from the platform set",
+            "schema": "HostTableCellsResult",
+            "document": {
+                "cells": [
+                    {
+                        "proxyHostId": "0198d98a-0000-7000-8000-000000000001",
+                        "status": {
+                            "tone": "rainbow",
+                            "label": "Odd"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "a host cell time has millisecond precision",
+            "schema": "HostTableCellsResult",
+            "document": {
+                "cells": [
+                    {
+                        "proxyHostId": "0198d98a-0000-7000-8000-000000000001",
+                        "time": "2026-11-29T16:53:31Z"
+                    }
+                ]
+            },
+            "valid": false
         }
     ]
 }

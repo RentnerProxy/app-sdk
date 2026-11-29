@@ -10,6 +10,7 @@ export {
     checkApprovalBinding,
     checkManifestCompatibility,
     checkPublicationBinding,
+    checkUiExtensions,
     negotiateVersions,
     packageDownloadUrl,
     packageReleaseAssets,
@@ -32,6 +33,12 @@ export {
     type HttpResponse,
 } from './client.ts'
 export {
+    uiExtensionCatalogVersion,
+    uiExtensionIcons,
+    uiExtensionLimits,
+    uiNavigationGroups,
+} from './ui-extensions.ts'
+export {
     httpOperations,
     rpcLimits,
     type HttpMethod,
@@ -49,4 +56,5 @@ export type {
     ProtocolDocument,
     ProtocolDocumentName,
     Publication,
+    UiExtensions,
 } from './Types/contract.types.ts'

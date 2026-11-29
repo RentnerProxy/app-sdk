@@ -32,6 +32,7 @@ const crateFiles = publishedCrates.map(
 const documents = ['contracts.schema.json', 'openapi.json']
 const fixtures = [
     'fixtures.json',
+    'extension-fixtures.json',
     'http-fixtures.json',
     'protocol-fixtures.json',
     'upstream-probe-fixtures.json',
