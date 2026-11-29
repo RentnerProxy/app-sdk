@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:rentnerproxy:app-contracts:1.6.0",
+    "$id": "urn:rentnerproxy:app-contracts:1.7.0",
     "title": "RentnerProxy App Contracts",
     "description": "Enable JSON Schema format assertions when validating these documents. The SDK validates formats including IP addresses and timestamps.",
     "$ref": "#/$defs/Catalog",
@@ -1043,6 +1043,1746 @@
             ],
             "additionalProperties": false,
             "description": "Private publication receipt. Reconcile by immutable approval revision and exact release contents. Record publication only after the unchanged package bytes and matching signed catalog are available."
+        },
+        "UiKitStackProperties": {
+            "type": "object",
+            "properties": {
+                "gap": {
+                    "type": "string",
+                    "enum": [
+                        "sm",
+                        "md",
+                        "lg"
+                    ]
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "vertical",
+                        "horizontal"
+                    ]
+                },
+                "align": {
+                    "type": "string",
+                    "enum": [
+                        "start",
+                        "center",
+                        "end",
+                        "stretch"
+                    ]
+                },
+                "wrap": {
+                    "type": "boolean"
+                }
+            },
+            "additionalProperties": false
+        },
+        "UiKitGridProperties": {
+            "type": "object",
+            "properties": {
+                "columns": {
+                    "anyOf": [
+                        {
+                            "type": "number",
+                            "const": 1
+                        },
+                        {
+                            "type": "number",
+                            "const": 2
+                        },
+                        {
+                            "type": "number",
+                            "const": 3
+                        }
+                    ]
+                },
+                "gap": {
+                    "type": "string",
+                    "enum": [
+                        "sm",
+                        "md",
+                        "lg"
+                    ]
+                }
+            },
+            "required": [
+                "columns"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitCardProperties": {
+            "type": "object",
+            "properties": {
+                "heading": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "icon": {
+                    "type": "string",
+                    "enum": [
+                        "activity",
+                        "archive",
+                        "bell",
+                        "boxes",
+                        "calendar",
+                        "chart-column",
+                        "chart-line",
+                        "cloud",
+                        "container",
+                        "cpu",
+                        "database",
+                        "file-text",
+                        "gauge",
+                        "globe",
+                        "hard-drive",
+                        "heart-pulse",
+                        "key-round",
+                        "layers",
+                        "list-checks",
+                        "lock",
+                        "mail",
+                        "map",
+                        "network",
+                        "puzzle",
+                        "radar",
+                        "route",
+                        "scale",
+                        "server",
+                        "settings",
+                        "shield",
+                        "shield-check",
+                        "terminal",
+                        "users-round",
+                        "workflow",
+                        "wrench",
+                        "zap",
+                        "status-positive",
+                        "status-negative",
+                        "status-warning",
+                        "status-info",
+                        "status-unknown",
+                        "status-paused",
+                        "status-stale"
+                    ]
+                }
+            },
+            "additionalProperties": false
+        },
+        "UiKitPageHeaderProperties": {
+            "type": "object",
+            "properties": {
+                "eyebrow": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "heading": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                }
+            },
+            "required": [
+                "heading"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitNavProperties": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "value": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "items": {
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "route": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "label": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                "description": "One line of plain text: 1 to 200 characters without control characters."
+                            }
+                        },
+                        "required": [
+                            "route",
+                            "label"
+                        ],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "required": [
+                "label",
+                "value",
+                "items"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitTextProperties": {
+            "type": "object",
+            "properties": {
+                "tone": {
+                    "type": "string",
+                    "enum": [
+                        "default",
+                        "muted",
+                        "positive",
+                        "negative"
+                    ]
+                },
+                "size": {
+                    "type": "string",
+                    "enum": [
+                        "sm",
+                        "md"
+                    ]
+                },
+                "weight": {
+                    "type": "string",
+                    "enum": [
+                        "regular",
+                        "bold"
+                    ]
+                },
+                "mono": {
+                    "type": "boolean"
+                }
+            },
+            "additionalProperties": false
+        },
+        "UiKitTimeProperties": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                    "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                },
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "datetime",
+                        "date",
+                        "time"
+                    ]
+                }
+            },
+            "required": [
+                "value"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitMeasureProperties": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "number",
+                    "minimum": -1000000000000,
+                    "maximum": 1000000000000
+                },
+                "unit": {
+                    "type": "string",
+                    "enum": [
+                        "ms",
+                        "s",
+                        "percent",
+                        "count"
+                    ]
+                }
+            },
+            "required": [
+                "value",
+                "unit"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitDescriptionListProperties": {
+            "type": "object",
+            "properties": {
+                "columns": {
+                    "anyOf": [
+                        {
+                            "type": "number",
+                            "const": 1
+                        },
+                        {
+                            "type": "number",
+                            "const": 2
+                        }
+                    ]
+                }
+            },
+            "additionalProperties": false
+        },
+        "UiKitDescriptionItemProperties": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "mono": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitBadgeProperties": {
+            "type": "object",
+            "properties": {
+                "tone": {
+                    "type": "string",
+                    "enum": [
+                        "positive",
+                        "negative",
+                        "warning",
+                        "info",
+                        "neutral",
+                        "paused",
+                        "stale"
+                    ]
+                },
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "icon": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "activity",
+                                "archive",
+                                "bell",
+                                "boxes",
+                                "calendar",
+                                "chart-column",
+                                "chart-line",
+                                "cloud",
+                                "container",
+                                "cpu",
+                                "database",
+                                "file-text",
+                                "gauge",
+                                "globe",
+                                "hard-drive",
+                                "heart-pulse",
+                                "key-round",
+                                "layers",
+                                "list-checks",
+                                "lock",
+                                "mail",
+                                "map",
+                                "network",
+                                "puzzle",
+                                "radar",
+                                "route",
+                                "scale",
+                                "server",
+                                "settings",
+                                "shield",
+                                "shield-check",
+                                "terminal",
+                                "users-round",
+                                "workflow",
+                                "wrench",
+                                "zap",
+                                "status-positive",
+                                "status-negative",
+                                "status-warning",
+                                "status-info",
+                                "status-unknown",
+                                "status-paused",
+                                "status-stale"
+                            ]
+                        },
+                        {
+                            "type": "string",
+                            "const": "auto"
+                        }
+                    ]
+                },
+                "httpStatus": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 599
+                }
+            },
+            "required": [
+                "tone",
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitAlertProperties": {
+            "type": "object",
+            "properties": {
+                "tone": {
+                    "type": "string",
+                    "enum": [
+                        "info",
+                        "positive",
+                        "warning",
+                        "negative"
+                    ]
+                },
+                "heading": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                }
+            },
+            "required": [
+                "tone"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitStateProperties": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "loading",
+                        "empty",
+                        "error"
+                    ]
+                },
+                "heading": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                }
+            },
+            "required": [
+                "kind"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitButtonProperties": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "variant": {
+                    "type": "string",
+                    "enum": [
+                        "primary",
+                        "secondary",
+                        "ghost",
+                        "danger"
+                    ]
+                },
+                "icon": {
+                    "type": "string",
+                    "enum": [
+                        "activity",
+                        "archive",
+                        "bell",
+                        "boxes",
+                        "calendar",
+                        "chart-column",
+                        "chart-line",
+                        "cloud",
+                        "container",
+                        "cpu",
+                        "database",
+                        "file-text",
+                        "gauge",
+                        "globe",
+                        "hard-drive",
+                        "heart-pulse",
+                        "key-round",
+                        "layers",
+                        "list-checks",
+                        "lock",
+                        "mail",
+                        "map",
+                        "network",
+                        "puzzle",
+                        "radar",
+                        "route",
+                        "scale",
+                        "server",
+                        "settings",
+                        "shield",
+                        "shield-check",
+                        "terminal",
+                        "users-round",
+                        "workflow",
+                        "wrench",
+                        "zap",
+                        "status-positive",
+                        "status-negative",
+                        "status-warning",
+                        "status-info",
+                        "status-unknown",
+                        "status-paused",
+                        "status-stale"
+                    ]
+                },
+                "disabled": {
+                    "type": "boolean"
+                },
+                "pending": {
+                    "type": "boolean"
+                },
+                "pendingLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "button",
+                        "submit"
+                    ]
+                },
+                "form": {
+                    "description": "The id of the ui-form a submit button submits.",
+                    "$ref": "#/$defs/RecordId"
+                },
+                "confirm": {
+                    "description": "The platform asks for confirmation before it sends press.",
+                    "type": "object",
+                    "properties": {
+                        "heading": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                            "description": "One line of plain text: 1 to 200 characters without control characters."
+                        },
+                        "description": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                            "description": "Plain text without control characters, at most 2,000 characters."
+                        },
+                        "confirmLabel": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                            "description": "One line of plain text: 1 to 200 characters without control characters."
+                        },
+                        "destructive": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "heading",
+                        "description"
+                    ],
+                    "additionalProperties": false
+                }
+            },
+            "required": [
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitActionMenuProperties": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "items": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "label": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                "description": "One line of plain text: 1 to 200 characters without control characters."
+                            },
+                            "description": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                                "description": "Plain text without control characters, at most 2,000 characters."
+                            },
+                            "destructive": {
+                                "type": "boolean"
+                            },
+                            "disabled": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "label"
+                        ],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "required": [
+                "label",
+                "items"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitDialogProperties": {
+            "type": "object",
+            "properties": {
+                "heading": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "size": {
+                    "type": "string",
+                    "enum": [
+                        "sm",
+                        "md",
+                        "lg",
+                        "xl"
+                    ]
+                },
+                "height": {
+                    "type": "string",
+                    "enum": [
+                        "default",
+                        "tall"
+                    ]
+                },
+                "open": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "heading"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitTabsProperties": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "value": {
+                    "$ref": "#/$defs/RecordId"
+                }
+            },
+            "required": [
+                "label",
+                "value"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitTabPanelProperties": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "invalid": {
+                    "type": "boolean"
+                },
+                "disabled": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "value",
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitFormProperties": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "values": {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                        "description": "A field name: an ASCII letter followed by up to 63 letters, digits and underscores."
+                    },
+                    "additionalProperties": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 10000
+                            },
+                            {
+                                "type": "number",
+                                "minimum": -1000000000000,
+                                "maximum": 1000000000000
+                            },
+                            {
+                                "type": "boolean"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "description": "The saved values; a new version resets the draft the platform holds."
+                },
+                "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                },
+                "readonly": {
+                    "type": "boolean"
+                },
+                "pending": {
+                    "type": "boolean"
+                },
+                "conflict": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "id",
+                "values",
+                "version"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitFormActionsProperties": {
+            "type": "object",
+            "properties": {
+                "form": {
+                    "$ref": "#/$defs/RecordId"
+                },
+                "saveLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "discardLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "dirtyLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "closeLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                }
+            },
+            "required": [
+                "form",
+                "saveLabel",
+                "discardLabel",
+                "dirtyLabel"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitTextFieldProperties": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                    "description": "A field name: an ASCII letter followed by up to 63 letters, digits and underscores."
+                },
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "help": {
+                    "description": "Shown in a tooltip next to the label.",
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "readonly": {
+                    "type": "boolean"
+                },
+                "disabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "value": {
+                    "type": "string",
+                    "maxLength": 10000
+                },
+                "placeholder": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "text",
+                        "email",
+                        "url",
+                        "multiline"
+                    ]
+                },
+                "minLength": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                },
+                "maxLength": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                }
+            },
+            "required": [
+                "name",
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitNumberFieldProperties": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                    "description": "A field name: an ASCII letter followed by up to 63 letters, digits and underscores."
+                },
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "help": {
+                    "description": "Shown in a tooltip next to the label.",
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "readonly": {
+                    "type": "boolean"
+                },
+                "disabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "value": {
+                    "anyOf": [
+                        {
+                            "type": "number",
+                            "minimum": -1000000000000,
+                            "maximum": 1000000000000
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "min": {
+                    "type": "number",
+                    "minimum": -1000000000000,
+                    "maximum": 1000000000000
+                },
+                "max": {
+                    "type": "number",
+                    "minimum": -1000000000000,
+                    "maximum": 1000000000000
+                },
+                "step": {
+                    "type": "number",
+                    "minimum": 0.000001,
+                    "maximum": 1000000
+                },
+                "unit": {
+                    "type": "string",
+                    "enum": [
+                        "ms",
+                        "s",
+                        "percent",
+                        "count"
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitToggleProperties": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                    "description": "A field name: an ASCII letter followed by up to 63 letters, digits and underscores."
+                },
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "checked": {
+                    "type": "boolean"
+                },
+                "disabled": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "name",
+                "label"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitSelectProperties": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$",
+                    "description": "A field name: an ASCII letter followed by up to 63 letters, digits and underscores."
+                },
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "help": {
+                    "description": "Shown in a tooltip next to the label.",
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "readonly": {
+                    "type": "boolean"
+                },
+                "disabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "value": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "maxLength": 200
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "options": {
+                    "maxItems": 250,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "value": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                            },
+                            "label": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                "description": "One line of plain text: 1 to 200 characters without control characters."
+                            },
+                            "description": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                                "description": "Plain text without control characters, at most 2,000 characters."
+                            },
+                            "disabled": {
+                                "type": "boolean"
+                            },
+                            "badge": {
+                                "type": "object",
+                                "properties": {
+                                    "tone": {
+                                        "type": "string",
+                                        "enum": [
+                                            "positive",
+                                            "negative",
+                                            "warning",
+                                            "info",
+                                            "neutral",
+                                            "paused",
+                                            "stale"
+                                        ]
+                                    },
+                                    "icon": {
+                                        "type": "string",
+                                        "enum": [
+                                            "activity",
+                                            "archive",
+                                            "bell",
+                                            "boxes",
+                                            "calendar",
+                                            "chart-column",
+                                            "chart-line",
+                                            "cloud",
+                                            "container",
+                                            "cpu",
+                                            "database",
+                                            "file-text",
+                                            "gauge",
+                                            "globe",
+                                            "hard-drive",
+                                            "heart-pulse",
+                                            "key-round",
+                                            "layers",
+                                            "list-checks",
+                                            "lock",
+                                            "mail",
+                                            "map",
+                                            "network",
+                                            "puzzle",
+                                            "radar",
+                                            "route",
+                                            "scale",
+                                            "server",
+                                            "settings",
+                                            "shield",
+                                            "shield-check",
+                                            "terminal",
+                                            "users-round",
+                                            "workflow",
+                                            "wrench",
+                                            "zap",
+                                            "status-positive",
+                                            "status-negative",
+                                            "status-warning",
+                                            "status-info",
+                                            "status-unknown",
+                                            "status-paused",
+                                            "status-stale"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "tone"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "required": [
+                            "value",
+                            "label"
+                        ],
+                        "additionalProperties": false
+                    }
+                },
+                "placeholder": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "searchable": {
+                    "type": "boolean"
+                },
+                "clearable": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "name",
+                "label",
+                "options"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitDataTableProperties": {
+            "type": "object",
+            "properties": {
+                "heading": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "columns": {
+                    "minItems": 1,
+                    "maxItems": 16,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "header": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                "description": "One line of plain text: 1 to 200 characters without control characters."
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": [
+                                    "text",
+                                    "mono",
+                                    "number",
+                                    "time",
+                                    "measure",
+                                    "badge",
+                                    "http-status"
+                                ]
+                            },
+                            "sortable": {
+                                "type": "boolean"
+                            },
+                            "filter": {
+                                "type": "object",
+                                "properties": {
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "text",
+                                            "select",
+                                            "date-range"
+                                        ]
+                                    },
+                                    "placeholder": {
+                                        "type": "string",
+                                        "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                        "description": "One line of plain text: 1 to 200 characters without control characters."
+                                    },
+                                    "options": {
+                                        "maxItems": 100,
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "value": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "maxLength": 200
+                                                },
+                                                "label": {
+                                                    "type": "string",
+                                                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                                                }
+                                            },
+                                            "required": [
+                                                "value",
+                                                "label"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "type"
+                                ],
+                                "additionalProperties": false
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "header",
+                            "kind"
+                        ],
+                        "additionalProperties": false
+                    }
+                },
+                "rows": {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "cells": {
+                                "type": "object",
+                                "propertyNames": {
+                                    "$ref": "#/$defs/RecordId"
+                                },
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "maxLength": 2000
+                                        },
+                                        {
+                                            "type": "number",
+                                            "minimum": -1000000000000,
+                                            "maximum": 1000000000000
+                                        },
+                                        {
+                                            "type": "null"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "badge": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "tone": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "positive",
+                                                                "negative",
+                                                                "warning",
+                                                                "info",
+                                                                "neutral",
+                                                                "paused",
+                                                                "stale"
+                                                            ]
+                                                        },
+                                                        "label": {
+                                                            "type": "string",
+                                                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                                            "description": "One line of plain text: 1 to 200 characters without control characters."
+                                                        },
+                                                        "icon": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "activity",
+                                                                "archive",
+                                                                "bell",
+                                                                "boxes",
+                                                                "calendar",
+                                                                "chart-column",
+                                                                "chart-line",
+                                                                "cloud",
+                                                                "container",
+                                                                "cpu",
+                                                                "database",
+                                                                "file-text",
+                                                                "gauge",
+                                                                "globe",
+                                                                "hard-drive",
+                                                                "heart-pulse",
+                                                                "key-round",
+                                                                "layers",
+                                                                "list-checks",
+                                                                "lock",
+                                                                "mail",
+                                                                "map",
+                                                                "network",
+                                                                "puzzle",
+                                                                "radar",
+                                                                "route",
+                                                                "scale",
+                                                                "server",
+                                                                "settings",
+                                                                "shield",
+                                                                "shield-check",
+                                                                "terminal",
+                                                                "users-round",
+                                                                "workflow",
+                                                                "wrench",
+                                                                "zap",
+                                                                "status-positive",
+                                                                "status-negative",
+                                                                "status-warning",
+                                                                "status-info",
+                                                                "status-unknown",
+                                                                "status-paused",
+                                                                "status-stale"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tone",
+                                                        "label"
+                                                    ],
+                                                    "additionalProperties": false
+                                                }
+                                            },
+                                            "required": [
+                                                "badge"
+                                            ],
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "time": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                                    "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                                                }
+                                            },
+                                            "required": [
+                                                "time"
+                                            ],
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "measure": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "value": {
+                                                            "type": "number",
+                                                            "minimum": -1000000000000,
+                                                            "maximum": 1000000000000
+                                                        },
+                                                        "unit": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "ms",
+                                                                "s",
+                                                                "percent",
+                                                                "count"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "value",
+                                                        "unit"
+                                                    ],
+                                                    "additionalProperties": false
+                                                }
+                                            },
+                                            "required": [
+                                                "measure"
+                                            ],
+                                            "additionalProperties": false
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "httpStatus": {
+                                                    "type": "integer",
+                                                    "minimum": 100,
+                                                    "maximum": 599
+                                                }
+                                            },
+                                            "required": [
+                                                "httpStatus"
+                                            ],
+                                            "additionalProperties": false
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "cells"
+                        ],
+                        "additionalProperties": false
+                    }
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "client",
+                        "remote"
+                    ]
+                },
+                "rowCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000
+                },
+                "initialSort": {
+                    "type": "object",
+                    "properties": {
+                        "column": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "desc": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "column",
+                        "desc"
+                    ],
+                    "additionalProperties": false
+                },
+                "pageSize": {
+                    "anyOf": [
+                        {
+                            "type": "number",
+                            "const": 5
+                        },
+                        {
+                            "type": "number",
+                            "const": 10
+                        },
+                        {
+                            "type": "number",
+                            "const": 20
+                        },
+                        {
+                            "type": "number",
+                            "const": 50
+                        }
+                    ]
+                },
+                "searchable": {
+                    "type": "boolean"
+                },
+                "searchLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "searchPlaceholder": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "emptyHeading": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "emptyDescription": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "itemLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "loading": {
+                    "type": "boolean"
+                },
+                "rowActions": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "label": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                "description": "One line of plain text: 1 to 200 characters without control characters."
+                            },
+                            "destructive": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "label"
+                        ],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "required": [
+                "columns",
+                "rows"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitTimeSeriesChartProperties": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "description": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,2000}$",
+                    "description": "Plain text without control characters, at most 2,000 characters."
+                },
+                "height": {
+                    "type": "string",
+                    "enum": [
+                        "sm",
+                        "md",
+                        "lg"
+                    ]
+                },
+                "unit": {
+                    "type": "string",
+                    "enum": [
+                        "ms",
+                        "s",
+                        "percent",
+                        "count"
+                    ]
+                },
+                "points": {
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "time": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                            },
+                            "value": {
+                                "anyOf": [
+                                    {
+                                        "type": "number",
+                                        "minimum": -1000000000000,
+                                        "maximum": 1000000000000
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "tone": {
+                                "type": "string",
+                                "enum": [
+                                    "positive",
+                                    "negative",
+                                    "warning",
+                                    "info",
+                                    "neutral",
+                                    "paused",
+                                    "stale"
+                                ]
+                            },
+                            "details": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "label": {
+                                            "type": "string",
+                                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                            "description": "One line of plain text: 1 to 200 characters without control characters."
+                                        },
+                                        "value": {
+                                            "type": "string",
+                                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                            "description": "One line of plain text: 1 to 200 characters without control characters."
+                                        }
+                                    },
+                                    "required": [
+                                        "label",
+                                        "value"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                "description": "Label and value pairs the platform shows in a tooltip."
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "time",
+                            "value"
+                        ],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "required": [
+                "label",
+                "unit",
+                "points"
+            ],
+            "additionalProperties": false
+        },
+        "UiKitStatusStripProperties": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "slots": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                },
+                "emptyLabel": {
+                    "type": "string",
+                    "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                    "description": "One line of plain text: 1 to 200 characters without control characters."
+                },
+                "items": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/RecordId"
+                            },
+                            "tone": {
+                                "type": "string",
+                                "enum": [
+                                    "positive",
+                                    "negative",
+                                    "warning",
+                                    "info",
+                                    "neutral",
+                                    "paused",
+                                    "stale"
+                                ]
+                            },
+                            "time": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$",
+                                "description": "UTC timestamp with exactly three fractional digits. Time and actor authority are verified by the caller."
+                            },
+                            "label": {
+                                "type": "string",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                "description": "One line of plain text: 1 to 200 characters without control characters."
+                            },
+                            "details": {
+                                "maxItems": 8,
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "label": {
+                                            "type": "string",
+                                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                            "description": "One line of plain text: 1 to 200 characters without control characters."
+                                        },
+                                        "value": {
+                                            "type": "string",
+                                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
+                                            "description": "One line of plain text: 1 to 200 characters without control characters."
+                                        }
+                                    },
+                                    "required": [
+                                        "label",
+                                        "value"
+                                    ],
+                                    "additionalProperties": false
+                                },
+                                "description": "Label and value pairs the platform shows in a tooltip."
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "tone",
+                            "time",
+                            "label"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "Ordered from oldest to newest; the platform pads the strip with empty slots."
+                }
+            },
+            "required": [
+                "label",
+                "emptyLabel",
+                "items"
+            ],
+            "additionalProperties": false
         },
         "RecordId": {
             "type": "string",
@@ -4522,6 +6262,14 @@
                         "generation": {
                             "description": "Session channel generation. Each bootstrap increases it within the frame.",
                             "$ref": "#/$defs/Generation"
+                        },
+                        "rendering": {
+                            "description": "UI bridge 1.3.0 and newer: frame shows the iframe itself; remote keeps it hidden and has the host draw the UI kit tree the app sends with remote:mutate. Absent means frame. A host ignores the member for an app on an older bridge version.",
+                            "type": "string",
+                            "enum": [
+                                "frame",
+                                "remote"
+                            ]
                         }
                     },
                     "required": [
@@ -4814,6 +6562,149 @@
                         "result"
                     ],
                     "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "remote:mutate"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "records": {
+                            "minItems": 1,
+                            "maxItems": 1000,
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/RemoteMutationRecord"
+                            }
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "records"
+                    ],
+                    "additionalProperties": false,
+                    "description": "UI bridge 1.3.0 and newer, rendering remote: one ordered batch of Remote DOM mutations. The host applies a batch only as a whole, after it checked every element, property, slot and child against the UI kit catalog and the tree limits; a batch that fails retires the frame."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "remote:event"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "node": {
+                            "type": "string",
+                            "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                            "description": "A Remote DOM node ID; ~ is the root."
+                        },
+                        "event": {
+                            "type": "string",
+                            "enum": [
+                                "press",
+                                "select",
+                                "navigate",
+                                "close",
+                                "change",
+                                "blur",
+                                "submit",
+                                "query",
+                                "action"
+                            ]
+                        },
+                        "detail": {
+                            "type": "object",
+                            "propertyNames": {
+                                "type": "string"
+                            },
+                            "additionalProperties": {
+                                "$ref": "#/$defs/JsonValue"
+                            }
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "node",
+                        "event",
+                        "detail"
+                    ],
+                    "additionalProperties": false,
+                    "description": "UI bridge 1.3.0 and newer: the host reports an event of a remote element whose listener the app declared. The SDK runtime calls the listener the app registered; detail is plain JSON of at most 64 KiB."
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "const": "toast"
+                        },
+                        "installId": {
+                            "$ref": "#/$defs/RecordId"
+                        },
+                        "installationGeneration": {
+                            "description": "Installation generation assigned by the native manager.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "generation": {
+                            "description": "Session channel generation. Each bootstrap increases it within the frame.",
+                            "$ref": "#/$defs/Generation"
+                        },
+                        "tone": {
+                            "type": "string",
+                            "enum": [
+                                "success",
+                                "error",
+                                "info",
+                                "warning"
+                            ]
+                        },
+                        "heading": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,120}$"
+                        },
+                        "text": {
+                            "type": "string",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]{1,500}$"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "installId",
+                        "installationGeneration",
+                        "generation",
+                        "tone",
+                        "text"
+                    ],
+                    "additionalProperties": false,
+                    "description": "UI bridge 1.3.0 and newer: the app asks the host for a toast. The host names the app in it and limits how many it shows."
                 }
             ],
             "description": "Check the transfer count and ports outside payload validation. Require the active session port and matching install ID, installation generation, and channel generation for session messages. Close replaced session ports and revoke both ports when the document or installation binding expires. Protected resource actions require the current installation generation and authorization through the authenticated gateway."
@@ -5220,6 +7111,2011 @@
             "additionalProperties": false,
             "description": "Response of a proxyHosts.table.column operation: at most one cell per requested host. A host without a cell shows no data."
         },
+        "RemoteNode": {
+            "anyOf": [
+                {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-stack"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitStackProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-grid"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitGridProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-card"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitCardProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-page-header"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitPageHeaderProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-nav"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitNavProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-text"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitTextProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-time"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitTimeProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-measure"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitMeasureProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-description-list"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitDescriptionListProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-description-item"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitDescriptionItemProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-badge"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitBadgeProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-alert"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitAlertProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-state"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitStateProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-button"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitButtonProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-action-menu"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitActionMenuProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-dialog"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitDialogProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-tabs"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitTabsProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-tab-panel"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitTabPanelProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-form"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitFormProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-form-actions"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitFormActionsProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-text-field"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitTextFieldProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-number-field"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitNumberFieldProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-toggle"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitToggleProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-select"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitSelectProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-data-table"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitDataTableProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-time-series-chart"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitTimeSeriesChartProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                                    "description": "A Remote DOM node ID; ~ is the root."
+                                },
+                                "type": {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                "element": {
+                                    "type": "string",
+                                    "const": "ui-status-strip"
+                                },
+                                "properties": {
+                                    "$ref": "#/$defs/UiKitStatusStripProperties"
+                                },
+                                "attributes": {
+                                    "description": "Only the slot attribute, which places a child in a named slot of its parent.",
+                                    "type": "object",
+                                    "properties": {
+                                        "slot": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z-]{0,31}$"
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "eventListeners": {
+                                    "description": "The events the app listens to; the SDK runtime keeps the functions.",
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "enum": [
+                                            "press",
+                                            "select",
+                                            "navigate",
+                                            "close",
+                                            "change",
+                                            "blur",
+                                            "submit",
+                                            "query",
+                                            "action"
+                                        ]
+                                    },
+                                    "additionalProperties": {
+                                        "type": "boolean",
+                                        "const": true
+                                    }
+                                },
+                                "children": {
+                                    "maxItems": 5000,
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/$defs/RemoteNode"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "element",
+                                "children"
+                            ],
+                            "additionalProperties": false
+                        }
+                    ]
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                            "description": "A Remote DOM node ID; ~ is the root."
+                        },
+                        "type": {
+                            "type": "number",
+                            "const": 3
+                        },
+                        "data": {
+                            "type": "string",
+                            "maxLength": 10000
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "type",
+                        "data"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                            "description": "A Remote DOM node ID; ~ is the root."
+                        },
+                        "type": {
+                            "type": "number",
+                            "const": 8
+                        },
+                        "data": {
+                            "type": "string",
+                            "maxLength": 10000
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "type",
+                        "data"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "RemoteMutationRecord": {
+            "anyOf": [
+                {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "type": "number",
+                            "const": 0
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                            "description": "A Remote DOM node ID; ~ is the root."
+                        },
+                        {
+                            "$ref": "#/$defs/RemoteNode"
+                        },
+                        {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 5000
+                        }
+                    ],
+                    "items": false,
+                    "minItems": 4,
+                    "maxItems": 4
+                },
+                {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "type": "number",
+                            "const": 1
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                            "description": "A Remote DOM node ID; ~ is the root."
+                        },
+                        {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 5000
+                        }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                },
+                {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "type": "number",
+                            "const": 2
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                            "description": "A Remote DOM node ID; ~ is the root."
+                        },
+                        {
+                            "type": "string",
+                            "maxLength": 10000
+                        }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                },
+                {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "type": "number",
+                            "const": 3
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^(?:~|0|[1-9][0-9]{0,11})$",
+                            "description": "A Remote DOM node ID; ~ is the root."
+                        },
+                        {
+                            "type": "string",
+                            "pattern": "^[a-z][A-Za-z0-9-]{0,63}$"
+                        },
+                        {
+                            "$ref": "#/$defs/JsonValue"
+                        },
+                        {
+                            "anyOf": [
+                                {
+                                    "type": "number",
+                                    "const": 1
+                                },
+                                {
+                                    "type": "number",
+                                    "const": 2
+                                },
+                                {
+                                    "type": "number",
+                                    "const": 3
+                                }
+                            ]
+                        }
+                    ],
+                    "items": false,
+                    "minItems": 4,
+                    "maxItems": 5
+                }
+            ],
+            "description": "A Remote DOM 1.12 mutation record: insert a child at an index, remove the child at an index, update text, or update a property (1), the slot attribute (2) or an event listener flag (3, true or null). The platform checks each element and property against the UI kit catalog and the tree limits before it applies the batch."
+        },
         "Problem": {
             "type": "object",
             "properties": {
@@ -5349,6 +9245,8 @@
         "UiExtensions",
         "HostTableCellsRequest",
         "HostTableCellsResult",
+        "RemoteNode",
+        "RemoteMutationRecord",
         "Problem",
         "Operation"
     ],

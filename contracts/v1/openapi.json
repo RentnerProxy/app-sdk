@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "RentnerProxy App Protocol",
-        "version": "1.6.0",
+        "version": "1.7.0",
         "description": "Stable version 1 contract for native apps. HTTP uses the declared private Unix socket for each operation. The matching SDK verifies cross-record invariants. Platform authorization is required at the runtime boundary."
     },
     "paths": {
@@ -2556,6 +2556,87 @@
             "Publication": {
                 "$ref": "./contracts.schema.json#/$defs/Publication"
             },
+            "UiKitStackProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitStackProperties"
+            },
+            "UiKitGridProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitGridProperties"
+            },
+            "UiKitCardProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitCardProperties"
+            },
+            "UiKitPageHeaderProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitPageHeaderProperties"
+            },
+            "UiKitNavProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitNavProperties"
+            },
+            "UiKitTextProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitTextProperties"
+            },
+            "UiKitTimeProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitTimeProperties"
+            },
+            "UiKitMeasureProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitMeasureProperties"
+            },
+            "UiKitDescriptionListProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitDescriptionListProperties"
+            },
+            "UiKitDescriptionItemProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitDescriptionItemProperties"
+            },
+            "UiKitBadgeProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitBadgeProperties"
+            },
+            "UiKitAlertProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitAlertProperties"
+            },
+            "UiKitStateProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitStateProperties"
+            },
+            "UiKitButtonProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitButtonProperties"
+            },
+            "UiKitActionMenuProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitActionMenuProperties"
+            },
+            "UiKitDialogProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitDialogProperties"
+            },
+            "UiKitTabsProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitTabsProperties"
+            },
+            "UiKitTabPanelProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitTabPanelProperties"
+            },
+            "UiKitFormProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitFormProperties"
+            },
+            "UiKitFormActionsProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitFormActionsProperties"
+            },
+            "UiKitTextFieldProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitTextFieldProperties"
+            },
+            "UiKitNumberFieldProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitNumberFieldProperties"
+            },
+            "UiKitToggleProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitToggleProperties"
+            },
+            "UiKitSelectProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitSelectProperties"
+            },
+            "UiKitDataTableProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitDataTableProperties"
+            },
+            "UiKitTimeSeriesChartProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitTimeSeriesChartProperties"
+            },
+            "UiKitStatusStripProperties": {
+                "$ref": "./contracts.schema.json#/$defs/UiKitStatusStripProperties"
+            },
             "RecordId": {
                 "$ref": "./contracts.schema.json#/$defs/RecordId"
             },
@@ -2675,6 +2756,12 @@
             },
             "HostTableCellsResult": {
                 "$ref": "./contracts.schema.json#/$defs/HostTableCellsResult"
+            },
+            "RemoteNode": {
+                "$ref": "./contracts.schema.json#/$defs/RemoteNode"
+            },
+            "RemoteMutationRecord": {
+                "$ref": "./contracts.schema.json#/$defs/RemoteMutationRecord"
             },
             "Problem": {
                 "$ref": "./contracts.schema.json#/$defs/Problem"

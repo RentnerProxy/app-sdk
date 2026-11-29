@@ -33,6 +33,18 @@ export {
     type HttpResponse,
 } from './client.ts'
 export {
+    parseUiKitProperties,
+    uiKitAccepts,
+    uiKitCatalog,
+    uiKitElements,
+    uiKitEvents,
+    uiKitIcons,
+    uiKitLimits,
+    uiMeasureUnits,
+    uiTones,
+    type UiKitElement,
+} from './ui-kit.ts'
+export {
     uiExtensionCatalogVersion,
     uiExtensionIcons,
     uiExtensionLimits,

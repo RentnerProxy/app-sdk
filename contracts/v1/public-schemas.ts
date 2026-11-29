@@ -28,3 +28,4 @@ export {
     hostTableCellsResult,
     uiExtensions,
 } from './ui-extensions.ts'
+export { remoteMutationRecord, remoteNode } from './ui-kit.ts'

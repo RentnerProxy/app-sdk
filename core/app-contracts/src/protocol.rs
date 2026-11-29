@@ -10,6 +10,8 @@ const DOCUMENTS: &str = "x-rentnerproxy-protocol-documents";
 const MAX_JSON_NUMBER: f64 = 9_007_199_254_740_991.0;
 /// Serialized size limit of a legacy handoff part.
 const MAX_PART_BYTES: usize = 262_144;
+/// Serialized size limit of the detail of a remote UI event.
+const MAX_EVENT_DETAIL_BYTES: usize = 65_536;
 
 /// Whether incident text holds a run a mail client could turn into a link: a URL scheme
 /// (`letter [letters, digits, + . -]* ://`), `www.` or `mailto:`, ignoring case.
@@ -223,6 +225,12 @@ impl ProtocolContracts {
             return Err(ContractError::InvalidShape);
         }
         if name == "LegacyHandoffPart" && json_text_len(&document["part"]) > MAX_PART_BYTES {
+            return Err(ContractError::InvalidShape);
+        }
+        if name == "UiBridgeMessage"
+            && document["type"] == "remote:event"
+            && json_text_len(&document["detail"]) > MAX_EVENT_DETAIL_BYTES
+        {
             return Err(ContractError::InvalidShape);
         }
         // Strictly ascending permission keys are unique and sorted.

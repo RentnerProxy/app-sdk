@@ -42,7 +42,7 @@ mod tests {
     #[test]
     fn the_candidate_runtime_offers_the_exposed_protocol_version() {
         let runtime = candidate_runtime("linux-amd64");
-        assert_eq!(PROTOCOL_VERSION, "1.2.0");
+        assert_eq!(PROTOCOL_VERSION, "1.3.0");
         assert_eq!(runtime.platform_api, PROTOCOL_VERSION);
         assert_eq!(runtime.app_protocol, PROTOCOL_VERSION);
         assert_eq!(runtime.ui_bridge, Some(PROTOCOL_VERSION));

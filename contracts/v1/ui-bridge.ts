@@ -1,7 +1,13 @@
 import { z } from 'zod'
 import { capabilityRequest, maxPermissions, permissionKey } from './manifest.ts'
-import { appApiPayload } from './platform-api.ts'
+import { appApiPayload, jsonValue } from './platform-api.ts'
 import { positiveInteger, recordId } from './primitives.ts'
+import {
+    remoteMutationRecord,
+    remoteNodeId,
+    uiKitEvents,
+    uiKitLimits,
+} from './ui-kit.ts'
 import { problem } from './wire.ts'
 
 const binding = {
@@ -40,7 +46,16 @@ const bootstrap = z
     )
 
 const connected = z
-    .strictObject({ type: z.literal('connected'), ...binding })
+    .strictObject({
+        type: z.literal('connected'),
+        ...binding,
+        rendering: z
+            .enum(['frame', 'remote'])
+            .optional()
+            .describe(
+                'UI bridge 1.3.0 and newer: frame shows the iframe itself; remote keeps it hidden and has the host draw the UI kit tree the app sends with remote:mutate. Absent means frame. A host ignores the member for an app on an older bridge version.',
+            ),
+    })
     .describe(
         'The iframe acknowledges the bootstrap on the active session port.',
     )
@@ -166,6 +181,54 @@ export const operationAccess = z
         'Access rules of one UI operation of the app. permissionKey is required. resource and results are optional and independent. The platform enforces them on every call, whatever the UI sends.',
     )
 
+const utf8 = new TextEncoder()
+
+const remoteMutate = z
+    .strictObject({
+        type: z.literal('remote:mutate'),
+        ...binding,
+        records: z
+            .array(remoteMutationRecord)
+            .min(1)
+            .max(uiKitLimits.recordsPerMessage),
+    })
+    .describe(
+        'UI bridge 1.3.0 and newer, rendering remote: one ordered batch of Remote DOM mutations. The host applies a batch only as a whole, after it checked every element, property, slot and child against the UI kit catalog and the tree limits; a batch that fails retires the frame.',
+    )
+
+const remoteEvent = z
+    .strictObject({
+        type: z.literal('remote:event'),
+        ...binding,
+        node: remoteNodeId,
+        event: z.enum(uiKitEvents),
+        detail: z
+            .record(z.string(), jsonValue)
+            .refine(
+                (detail) =>
+                    utf8.encode(JSON.stringify(detail)).byteLength <=
+                    uiKitLimits.listenerDetailBytes,
+            ),
+    })
+    .describe(
+        'UI bridge 1.3.0 and newer: the host reports an event of a remote element whose listener the app declared. The SDK runtime calls the listener the app registered; detail is plain JSON of at most 64 KiB.',
+    )
+
+const toast = z
+    .strictObject({
+        type: z.literal('toast'),
+        ...binding,
+        tone: z.enum(['success', 'error', 'info', 'warning']),
+        heading: z
+            .string()
+            .regex(/^[^\p{Cc}\p{Cs}]{1,120}$/u)
+            .optional(),
+        text: z.string().regex(/^[^\p{Cc}\p{Cs}]{1,500}$/u),
+    })
+    .describe(
+        'UI bridge 1.3.0 and newer: the app asks the host for a toast. The host names the app in it and limits how many it shows.',
+    )
+
 export const uiBridgeSchemas = {
     OperationAccess: operationAccess,
     UiBridgeMessage: z
@@ -179,6 +242,9 @@ export const uiBridgeSchemas = {
             dialogResult,
             apiRequest,
             apiResult,
+            remoteMutate,
+            remoteEvent,
+            toast,
         ])
         .describe(
             'Check the transfer count and ports outside payload validation. Require the active session port and matching install ID, installation generation, and channel generation for session messages. Close replaced session ports and revoke both ports when the document or installation binding expires. Protected resource actions require the current installation generation and authorization through the authenticated gateway.',
