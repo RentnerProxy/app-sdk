@@ -15,6 +15,7 @@ import { approval, candidate, publication } from './publication.ts'
 import { runtimeSchemas } from './runtime.ts'
 import { uiBridgeSchemas } from './ui-bridge.ts'
 import { uiExtensionSchemas } from './ui-extensions.ts'
+import { uiKitPropertySchemas, uiKitSchemas } from './ui-kit.ts'
 import { operation, problem } from './wire.ts'
 
 export const protocolSchemas = {
@@ -23,6 +24,7 @@ export const protocolSchemas = {
     ...platformApiSchemas,
     ...uiBridgeSchemas,
     ...uiExtensionSchemas,
+    ...uiKitSchemas,
     Problem: problem,
     Operation: operation,
 }
@@ -38,6 +40,7 @@ const schemas = {
     Candidate: candidate,
     Approval: approval,
     Publication: publication,
+    ...uiKitPropertySchemas,
     ...protocolSchemas,
 }
 

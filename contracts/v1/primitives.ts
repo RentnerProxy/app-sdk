@@ -1,14 +1,15 @@
 import { z } from 'zod'
 
-export const contractVersion = '1.6.0'
+export const contractVersion = '1.7.0'
 /**
  * The platform API, app protocol and UI bridge version that this contract release implements.
  * It rises with additive protocol features and stays within major 1. Protocol 1.1.0 added the
  * abort of a legacy handoff, the availability fields of its status and the filtered list results
  * of `x-rentnerproxy-access`. Protocol 1.2.0 added the permission keys of the current user to the
- * UI bridge `context` message.
+ * UI bridge `context` message. Protocol 1.3.0 added remote rendering with the UI kit: the
+ * `rendering` member of `connected` and the `remote:mutate`, `remote:event` and `toast` messages.
  */
-export const currentProtocolVersion = '1.2.0'
+export const currentProtocolVersion = '1.3.0'
 export const runtimeProfile = z
     .literal('rentnerproxy-linux-v1')
     .describe(

@@ -3381,6 +3381,482 @@
                 ]
             },
             "valid": false
+        },
+        {
+            "title": "a remote tree uses UI kit elements, properties and listener flags",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "1",
+                "type": 1,
+                "element": "ui-stack",
+                "properties": {
+                    "gap": "md"
+                },
+                "children": [
+                    {
+                        "id": "2",
+                        "type": 1,
+                        "element": "ui-badge",
+                        "properties": {
+                            "tone": "positive",
+                            "label": "Healthy",
+                            "icon": "auto"
+                        },
+                        "children": []
+                    },
+                    {
+                        "id": "3",
+                        "type": 1,
+                        "element": "ui-button",
+                        "properties": {
+                            "label": "Refresh",
+                            "variant": "secondary"
+                        },
+                        "eventListeners": {
+                            "press": true
+                        },
+                        "children": []
+                    },
+                    {
+                        "id": "4",
+                        "type": 1,
+                        "element": "ui-text",
+                        "properties": {
+                            "tone": "muted"
+                        },
+                        "children": [
+                            {
+                                "id": "5",
+                                "type": 3,
+                                "data": "Last check 16 ms"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "a remote tree only uses UI kit elements",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "2",
+                "type": 1,
+                "element": "ui-iframe",
+                "properties": {
+                    "tone": "positive",
+                    "label": "Healthy",
+                    "icon": "auto"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote element rejects unknown properties",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "2",
+                "type": 1,
+                "element": "ui-badge",
+                "properties": {
+                    "tone": "positive",
+                    "label": "Healthy",
+                    "className": "x"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote element needs its required properties",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "2",
+                "type": 1,
+                "element": "ui-badge",
+                "properties": {
+                    "tone": "positive"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote listener is a flag, never a value",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "3",
+                "type": 1,
+                "element": "ui-button",
+                "properties": {
+                    "label": "Refresh",
+                    "variant": "secondary"
+                },
+                "eventListeners": {
+                    "press": "handler"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote element carries only the slot attribute",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "3",
+                "type": 1,
+                "element": "ui-button",
+                "properties": {
+                    "label": "Refresh",
+                    "variant": "secondary"
+                },
+                "eventListeners": {
+                    "press": true
+                },
+                "children": [],
+                "attributes": {
+                    "onclick": "alert(1)"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote element may name a slot",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "3",
+                "type": 1,
+                "element": "ui-button",
+                "properties": {
+                    "label": "Refresh",
+                    "variant": "secondary"
+                },
+                "eventListeners": {
+                    "press": true
+                },
+                "children": [],
+                "attributes": {
+                    "slot": "footer"
+                }
+            },
+            "valid": true
+        },
+        {
+            "title": "a remote node ID is the root or a decimal number",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "abc",
+                "type": 1,
+                "element": "ui-badge",
+                "properties": {
+                    "tone": "positive",
+                    "label": "Healthy",
+                    "icon": "auto"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a mutation inserts a child at an index",
+            "schema": "RemoteMutationRecord",
+            "document": [
+                0,
+                "~",
+                {
+                    "id": "2",
+                    "type": 1,
+                    "element": "ui-badge",
+                    "properties": {
+                        "tone": "positive",
+                        "label": "Healthy",
+                        "icon": "auto"
+                    },
+                    "children": []
+                },
+                0
+            ],
+            "valid": true
+        },
+        {
+            "title": "a mutation removes the child at an index",
+            "schema": "RemoteMutationRecord",
+            "document": [1, "1", 2],
+            "valid": true
+        },
+        {
+            "title": "a mutation updates text",
+            "schema": "RemoteMutationRecord",
+            "document": [2, "5", "Last check 18 ms"],
+            "valid": true
+        },
+        {
+            "title": "a mutation updates a property",
+            "schema": "RemoteMutationRecord",
+            "document": [3, "3", "label", "Save", 1],
+            "valid": true
+        },
+        {
+            "title": "a mutation sets a listener flag",
+            "schema": "RemoteMutationRecord",
+            "document": [3, "3", "press", true, 3],
+            "valid": true
+        },
+        {
+            "title": "a mutation has a known type",
+            "schema": "RemoteMutationRecord",
+            "document": [4, "3", "label"],
+            "valid": false
+        },
+        {
+            "title": "a property name starts with a lowercase letter",
+            "schema": "RemoteMutationRecord",
+            "document": [3, "3", "Label", "Save", 1],
+            "valid": false
+        },
+        {
+            "title": "an app may choose remote rendering when it connects",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "connected",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "rendering": "remote"
+            },
+            "valid": true
+        },
+        {
+            "title": "rendering is frame or remote",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "connected",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "rendering": "canvas"
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote batch carries mutation records",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "remote:mutate",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "records": [
+                    [
+                        0,
+                        "~",
+                        {
+                            "id": "1",
+                            "type": 1,
+                            "element": "ui-stack",
+                            "properties": {
+                                "gap": "md"
+                            },
+                            "children": [
+                                {
+                                    "id": "2",
+                                    "type": 1,
+                                    "element": "ui-badge",
+                                    "properties": {
+                                        "tone": "positive",
+                                        "label": "Healthy",
+                                        "icon": "auto"
+                                    },
+                                    "children": []
+                                },
+                                {
+                                    "id": "3",
+                                    "type": 1,
+                                    "element": "ui-button",
+                                    "properties": {
+                                        "label": "Refresh",
+                                        "variant": "secondary"
+                                    },
+                                    "eventListeners": {
+                                        "press": true
+                                    },
+                                    "children": []
+                                },
+                                {
+                                    "id": "4",
+                                    "type": 1,
+                                    "element": "ui-text",
+                                    "properties": {
+                                        "tone": "muted"
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "5",
+                                            "type": 3,
+                                            "data": "Last check 16 ms"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        0
+                    ]
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "a remote batch is never empty",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "remote:mutate",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "records": []
+            },
+            "valid": false
+        },
+        {
+            "title": "the host reports a declared event with plain detail",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "remote:event",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "node": "3",
+                "event": "press",
+                "detail": {}
+            },
+            "valid": true
+        },
+        {
+            "title": "the host reports only UI kit events",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "remote:event",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "node": "3",
+                "event": "hover",
+                "detail": {}
+            },
+            "valid": false
+        },
+        {
+            "title": "an app may ask for a toast",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "toast",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "tone": "success",
+                "heading": "Saved",
+                "text": "The policy was saved."
+            },
+            "valid": true
+        },
+        {
+            "title": "toast text is one line of plain text",
+            "schema": "UiBridgeMessage",
+            "document": {
+                "type": "toast",
+                "installId": "reference-install",
+                "installationGeneration": 7,
+                "generation": 2,
+                "tone": "info",
+                "text": "Line one\nLine two"
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote element cannot omit required properties",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "2",
+                "type": 1,
+                "element": "ui-badge",
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a remote element without required properties may omit them",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "1",
+                "type": 1,
+                "element": "ui-stack",
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "a table column may use an ordinary ID",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "columns": [
+                        {
+                            "id": "host",
+                            "header": "Host",
+                            "kind": "text"
+                        }
+                    ],
+                    "rows": []
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "a table column cannot use the reserved actions ID",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "columns": [
+                        {
+                            "id": "actions",
+                            "header": "Host",
+                            "kind": "text"
+                        }
+                    ],
+                    "rows": []
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "a table column cannot use the reserved selection ID",
+            "schema": "RemoteNode",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "columns": [
+                        {
+                            "id": "selection",
+                            "header": "Host",
+                            "kind": "text"
+                        }
+                    ],
+                    "rows": []
+                },
+                "children": []
+            },
+            "valid": false
         }
     ]
 }

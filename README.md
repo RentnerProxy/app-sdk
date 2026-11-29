@@ -46,6 +46,7 @@ protocol features that an app may need, and it stays within major 1.
 | 1.0.0    | 1.0.0    | The first stable protocol.                                                                                                       |
 | 1.1.0    | 1.4.0    | `abortLegacyHandoff`, `offered` and `refused` in `LegacyHandoffStatus`, and `results` in `x-rentnerproxy-access` (list filters). |
 | 1.2.0    | 1.5.0    | `permissionKeys` in the UI bridge `context` message: the app's permission keys that the current user holds.                      |
+| 1.3.0    | 1.7.0    | Remote rendering with the UI kit: `rendering` in `connected`, and the `remote:mutate`, `remote:event` and `toast` messages.       |
 
 - A platform advertises the version it implements at installation, in the bootstrap descriptor and in the platform
   context. It checks an app's `requires.platformApi`, `requires.appProtocol` and `requires.uiBridge` ranges against that
@@ -83,6 +84,22 @@ order, at most 64. The UI can then show a read-only view instead of a form whose
 - The keys only help the UI choose what to show. The platform still enforces `x-rentnerproxy-access` on every call.
 - `bridgeVersion` in `runtime:bootstrap` stays the literal `1.0.0`. The negotiated `uiBridge` version, not
   `bridgeVersion`, decides whether the context carries the keys.
+
+## Remote rendering
+
+From UI bridge 1.3.0 an app can have the platform draw its UI. The app still runs in its sandboxed iframe, renders
+UI kit elements such as `ui-badge` or `ui-data-table` with Remote DOM, and answers `connected` with
+`rendering: "remote"`. The platform keeps the iframe hidden and draws its own components.
+
+- `remote:mutate` carries ordered Remote DOM mutation records. Listener functions stay in the app; records only
+  flag them, and the platform reports events with `remote:event`.
+- The platform applies a batch only as a whole, after checking every element, property, slot and child against
+  `uiKitCatalog`, `uiKitAccepts` and `uiKitLimits`. A batch that fails retires the frame.
+- Text in the UI kit is plain: localize it with the `locale` of the context. Tab selection, table state and form
+  drafts stay in the platform; events tell the app what happened.
+- `toast` asks the platform for a toast that names the app.
+
+An app that renders remotely requires `uiBridge` `>=1.3.0 <2.0.0`.
 
 ## UI extensions
 
