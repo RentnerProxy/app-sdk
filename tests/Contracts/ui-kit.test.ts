@@ -121,13 +121,25 @@ describe('UI kit strictness', () => {
         }
         const event = (detail: string) =>
             JSON.parse(
-                JSON.stringify({ type: 'remote:event', ...binding, node: '3', event: 'press' })
-                    .slice(0, -1) + ',"detail":' + detail + '}',
+                JSON.stringify({
+                    type: 'remote:event',
+                    ...binding,
+                    node: '3',
+                    event: 'press',
+                }).slice(0, -1) +
+                    ',"detail":' +
+                    detail +
+                    '}',
             ) as unknown
         const oversized = '{"__proto__":"' + 'x'.repeat(65_536) + '"}'
-        expect(() => parseProtocolDocument('UiBridgeMessage', event(oversized))).toThrow()
         expect(() =>
-            parseProtocolDocument('UiBridgeMessage', event('{"value":"' + 'x'.repeat(100) + '"}')),
+            parseProtocolDocument('UiBridgeMessage', event(oversized)),
+        ).toThrow()
+        expect(() =>
+            parseProtocolDocument(
+                'UiBridgeMessage',
+                event('{"value":"' + 'x'.repeat(100) + '"}'),
+            ),
         ).not.toThrow()
     })
 })

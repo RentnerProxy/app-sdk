@@ -270,8 +270,12 @@ const properties = {
                 z.strictObject({
                     id: z
                         .string()
-                        .regex(/^(?!(?:actions|selection)$)[a-z0-9][a-z0-9_-]{0,63}$/)
-                        .describe('A record ID other than the reserved actions and selection.'),
+                        .regex(
+                            /^(?!(?:actions|selection)$)[a-z0-9][a-z0-9_-]{0,63}$/,
+                        )
+                        .describe(
+                            'A record ID other than the reserved actions and selection.',
+                        ),
                     header: label,
                     kind: z.enum([
                         'text',
