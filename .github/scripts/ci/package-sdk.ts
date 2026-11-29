@@ -18,14 +18,17 @@ import {
     npmName,
     publishedCrates,
     sdkVersion,
+    uiNpmName,
 } from '../release/check-versions.ts'
 import { runToolingSync } from '../native-tools.ts'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 const tsSource = 'contracts/v1'
 const npmSource = 'packages/app-contracts'
+const uiSource = 'packages/app-ui'
 const version = sdkVersion()
 const npmFile = `rentnerproxy-app-contracts-${version}.tgz`
+const uiNpmFile = `rentnerproxy-app-ui-${version}.tgz`
 const crateFiles = publishedCrates.map(
     (crate) => `${crate.name}-${version}.crate`,
 )
@@ -42,6 +45,7 @@ const bundleFiles = [
     ...documents,
     'upstream-probe-fixtures.json',
     npmFile,
+    uiNpmFile,
     ...crateFiles,
 ]
 
@@ -80,6 +84,7 @@ function verifyCheckout(expectedCommit: string) {
         '--',
         tsSource,
         npmSource,
+        uiSource,
         'core',
         'scripts',
         '.github/scripts',
@@ -133,6 +138,49 @@ function packageTypeScript(directory: string, bundle: string) {
     copyFileSync(join(packageDir, npmFile), join(bundle, npmFile))
 }
 
+/**
+ * Build the UI package against the contract package just built, so its declarations name the
+ * contract by its npm name instead of copying the contract sources.
+ */
+function packageAppUi(directory: string, bundle: string) {
+    const packageDir = join(directory, 'ui')
+    const contracts = join(directory, 'npm', 'dist')
+    mkdirSync(packageDir)
+    const project = join(directory, 'ui-tsconfig.json')
+    writeJson(project, {
+        compilerOptions: {
+            module: 'NodeNext',
+            target: 'ES2023',
+            lib: ['ES2023', 'DOM', 'DOM.Iterable'],
+            strict: true,
+            types: [],
+            rootDir: join(root, uiSource, 'src'),
+            outDir: join(packageDir, 'dist'),
+            declaration: true,
+            rewriteRelativeImportExtensions: true,
+            skipLibCheck: true,
+            // The contract's declarations need Zod, which the staging directory has not installed.
+            paths: {
+                [npmName]: [join(contracts, 'index.d.ts')],
+                [`${npmName}/schemas`]: [
+                    join(contracts, 'public-schemas.d.ts'),
+                ],
+                zod: [join(root, 'node_modules', 'zod')],
+                'zod/*': [join(root, 'node_modules', 'zod', '*')],
+            },
+        },
+        files: ['index.ts', 'react.ts'].map((file) =>
+            join(root, uiSource, 'src', file),
+        ),
+    })
+    bun(['x', '--no-install', 'tsc', '--project', project])
+    for (const file of ['package.json', 'README.md'])
+        copyFileSync(join(root, uiSource, file), join(packageDir, file))
+    copyFileSync(join(bundle, 'LICENSE'), join(packageDir, 'LICENSE'))
+    bun(['pm', 'pack', '--ignore-scripts', '--filename', uiNpmFile], packageDir)
+    copyFileSync(join(packageDir, uiNpmFile), join(bundle, uiNpmFile))
+}
+
 function packageRust(directory: string, bundle: string, verify: boolean) {
     const target = join(directory, 'target')
     // The workspace form builds an overlay registry, so crates that depend on
@@ -173,6 +221,7 @@ function buildBundle(
         writeFileSync(join(bundle, file), rendered)
     }
     packageTypeScript(directory, bundle)
+    packageAppUi(directory, bundle)
     packageRust(directory, bundle, verify)
     const manifest = runToolingSync<{ sha256: Record<string, string> }>(
         'contracts-bundle',
@@ -249,6 +298,52 @@ if (app.id !== manifest.id || contractVersion !== '${version}' ||
     })
     // Prefer Node, the runtime of most npm consumers; Bun runs the same output.
     command(Bun.which('node') ?? process.execPath, ['main.js'], directory)
+}
+
+function smokeAppUi(directory: string, bundle: string) {
+    mkdirSync(directory)
+    for (const file of [npmFile, uiNpmFile])
+        copyFileSync(join(bundle, file), join(directory, file))
+    const contracts = 'file:./' + npmFile
+    writeJson(join(directory, 'package.json'), {
+        name: 'app-ui-consumer',
+        private: true,
+        type: 'module',
+        dependencies: {
+            [npmName]: contracts,
+            [uiNpmName]: 'file:./' + uiNpmFile,
+            '@happy-dom/global-registrator': '21.0.4',
+            react: '19.3.1',
+            'react-dom': '19.3.1',
+        },
+        // The contract version is not on npm yet; the UI package uses the one built here.
+        overrides: { [npmName]: contracts },
+    })
+    bun(['install', '--ignore-scripts'], directory)
+    writeFileSync(
+        join(directory, 'main.ts'),
+        `import { GlobalRegistrator } from '@happy-dom/global-registrator'
+GlobalRegistrator.register()
+const { createElement } = await import('react')
+const { createRemoteUiConnection } = await import('${uiNpmName}')
+const { Button, mountAppUi } = await import('${uiNpmName}/react')
+const sent: unknown[] = []
+const remote = createRemoteUiConnection((records) => sent.push(...records))
+remote.connection.mutate([[0, '~', { id: '1', type: 1, element: 'ui-badge', properties: { tone: 'positive', label: 'Up' }, children: [] }, 0]])
+remote.flush()
+let ready: unknown
+const mounted = mountAppUi(createElement(Button, { label: 'Check', onPress: () => {} }), {
+    host: { postMessage: (message: unknown) => { ready = message } },
+    nonce: 'smoke',
+})
+await new Promise((resolve) => setTimeout(resolve, 10))
+mounted.unmount()
+if (sent.length !== 1 || JSON.stringify(ready) !== JSON.stringify({ type: 'runtime:ready', nonce: 'smoke' }) ||
+    customElements.get('ui-button') === undefined)
+    throw new Error('Installed UI package failed the record, handshake or element check')
+`,
+    )
+    bun(['main.ts'], directory)
 }
 
 function smokeRust(directory: string, bundle: string) {
@@ -363,6 +458,7 @@ try {
             file + ' is not reproducible',
         )
     smokeTypeScript(join(staging, 'consumer-ts'), first)
+    smokeAppUi(join(staging, 'consumer-ui'), first)
     smokeRust(join(staging, 'consumer-rust'), first)
     verifyCheckout(expectedCommit)
     const destination = resolve(output)

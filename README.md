@@ -11,12 +11,14 @@ catalog documents, the platform API, the app protocol, the UI bridge and the HTT
   fixtures.
 - `core/` holds the Rust crates that validate and process the contract.
 - `packages/app-contracts` builds the TypeScript package.
+- `packages/app-ui` holds the browser runtime for app UIs that the platform draws.
 
 ## Packages
 
 | Package                                                 | Install                                   | Purpose                                                                            |
 | ------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- |
 | [`@rentnerproxy/app-contracts`](packages/app-contracts) | `npm install @rentnerproxy/app-contracts` | Zod schemas, validators, typed HTTP descriptors, JSON Schema, OpenAPI and fixtures |
+| [`@rentnerproxy/app-ui`](packages/app-ui)               | `npm install @rentnerproxy/app-ui`        | UI bridge runtime, UI kit elements and React components for remotely drawn app UIs |
 | [`rentnerproxy-app-contracts`](core/app-contracts)      | `cargo add rentnerproxy-app-contracts`    | Offline validators and typed HTTP and protocol descriptors                         |
 | [`rentnerproxy-app-catalog`](core/app-catalog)          | `cargo add rentnerproxy-app-catalog`      | Verify and update signed app catalogs                                              |
 | [`rentnerproxy-app-pipeline`](core/app-pipeline)        | `cargo add rentnerproxy-app-pipeline`     | Package, evidence and smoke-probe operations                                       |
@@ -46,7 +48,7 @@ protocol features that an app may need, and it stays within major 1.
 | 1.0.0    | 1.0.0    | The first stable protocol.                                                                                                       |
 | 1.1.0    | 1.4.0    | `abortLegacyHandoff`, `offered` and `refused` in `LegacyHandoffStatus`, and `results` in `x-rentnerproxy-access` (list filters). |
 | 1.2.0    | 1.5.0    | `permissionKeys` in the UI bridge `context` message: the app's permission keys that the current user holds.                      |
-| 1.3.0    | 1.7.0    | Remote rendering with the UI kit: `rendering` in `connected`, and the `remote:mutate`, `remote:event` and `toast` messages.       |
+| 1.3.0    | 1.7.0    | Remote rendering with the UI kit: `rendering` in `connected`, and the `remote:mutate`, `remote:event` and `toast` messages.      |
 
 - A platform advertises the version it implements at installation, in the bootstrap descriptor and in the platform
   context. It checks an app's `requires.platformApi`, `requires.appProtocol` and `requires.uiBridge` ranges against that
@@ -99,7 +101,14 @@ UI kit elements such as `ui-badge` or `ui-data-table` with Remote DOM, and answe
   drafts stay in the platform; events tell the app what happened.
 - `toast` asks the platform for a toast that names the app.
 
-An app that renders remotely requires `uiBridge` `>=1.3.0 <2.0.0`.
+An app that renders remotely requires `uiBridge` `>=1.3.0 <2.0.0`. [`@rentnerproxy/app-ui`](packages/app-ui) implements
+the app side: the bridge handshake, the UI kit elements, the record conversion and React components.
+
+```ts
+import { Badge, Button, Stack, mountAppUi, useAppCall } from '@rentnerproxy/app-ui/react'
+
+mountAppUi(<App />)
+```
 
 ## UI extensions
 
@@ -119,11 +128,11 @@ platform draws every extension with its own components; an app gets a navigation
 }
 ```
 
-| Target                       | `entry`                     | The platform                                                                     |
-| ---------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
-| `app.page`                   | A route from `x-rentnerproxy-ui` | Adds the page to the navigation group with an icon from `uiExtensionIcons`. |
-| `proxyHosts.table.column`    | A UI operation              | Sends a `HostTableCellsRequest` per table page and draws the `HostTableCellsResult` cells. |
-| `proxyHosts.table.rowAction` | A route                     | Adds a row menu entry that opens the route for the host in a dialog.            |
+| Target                       | `entry`                          | The platform                                                                               |
+| ---------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `app.page`                   | A route from `x-rentnerproxy-ui` | Adds the page to the navigation group with an icon from `uiExtensionIcons`.                |
+| `proxyHosts.table.column`    | A UI operation                   | Sends a `HostTableCellsRequest` per table page and draws the `HostTableCellsResult` cells. |
+| `proxyHosts.table.rowAction` | A route                          | Adds a row menu entry that opens the route for the host in a dialog.                       |
 
 - A column operation declares `results` in `x-rentnerproxy-access` on `proxy.hosts.read.v1` with `listField` `cells`
   and `resourceIdField` `proxyHostId`, and the manifest requests that capability. The platform asks only about the

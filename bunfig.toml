@@ -19,6 +19,7 @@ ignorePatterns = [
     ".tools/",
     "node_modules/",
     "packages/app-contracts/dist/",
+    "packages/app-ui/dist/",
     "contracts/v1/contracts.schema.json",
     "contracts/v1/openapi.json",
     "contracts/v1/http-operations.generated.ts",

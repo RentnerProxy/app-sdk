@@ -6,6 +6,7 @@ import { contractVersion } from '../../../contracts/v1/primitives.ts'
 const root = fileURLToPath(new URL('../../../', import.meta.url))
 
 export const npmName = '@rentnerproxy/app-contracts'
+export const uiNpmName = '@rentnerproxy/app-ui'
 // Dependency order: a crate is published after everything it depends on.
 export const publishedCrates = [
     { name: 'rentnerproxy-artifacts', directory: 'core/artifacts' },
@@ -72,6 +73,25 @@ export function sdkVersion(): string {
         npm.dependencies?.zod,
         rootManifest.devDependencies?.zod,
         'The package and the repository must use the same Zod range',
+    )
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- shape is asserted below
+    const ui = JSON.parse(read('packages/app-ui/package.json')) as {
+        name?: string
+        version?: string
+        dependencies?: Record<string, string>
+    }
+    equal(ui.name, uiNpmName, 'UI package name')
+    equal(ui.version, version, 'UI package version')
+    // The UI package checks records against exactly the contract of its own release.
+    equal(
+        ui.dependencies?.[npmName],
+        version,
+        'The UI package must depend on the contract package of the same version',
+    )
+    equal(
+        ui.dependencies?.['@remote-dom/core'],
+        rootManifest.devDependencies?.['@remote-dom/core'],
+        'The UI package and the repository must pin the same Remote DOM version',
     )
     return version
 }

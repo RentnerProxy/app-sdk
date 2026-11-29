@@ -1,0 +1,26 @@
+{
+    "compilerOptions": {
+        "target": "ES2024",
+        "module": "ESNext",
+        "lib": ["ES2024", "DOM", "DOM.Iterable"],
+        "types": ["bun"],
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "allowImportingTsExtensions": true,
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUncheckedSideEffectImports": true,
+        "paths": {
+            "@rentnerproxy/app-contracts": ["../../contracts/v1/index.ts"],
+            "@rentnerproxy/app-contracts/schemas": [
+                "../../contracts/v1/public-schemas.ts"
+            ]
+        }
+    },
+    "include": ["src/**/*.ts", "../../tests/AppUi/**/*.ts"]
+}
