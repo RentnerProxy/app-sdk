@@ -1,0 +1,1138 @@
+{
+    "description": "One accepted and one rejected node per UI kit v1 element. Every consumer validates them with the same RemoteNode contract; a platform also draws the accepted ones.",
+    "cases": [
+        {
+            "title": "ui-stack with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-stack",
+            "document": {
+                "id": "1",
+                "type": 1,
+                "element": "ui-stack",
+                "properties": {
+                    "gap": "md",
+                    "direction": "horizontal",
+                    "align": "center",
+                    "wrap": true
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-stack with an invalid gap",
+            "schema": "RemoteNode",
+            "element": "ui-stack",
+            "document": {
+                "id": "1",
+                "type": 1,
+                "element": "ui-stack",
+                "properties": {
+                    "gap": "xl",
+                    "direction": "horizontal",
+                    "align": "center",
+                    "wrap": true
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-grid with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-grid",
+            "document": {
+                "id": "2",
+                "type": 1,
+                "element": "ui-grid",
+                "properties": {
+                    "columns": 3,
+                    "gap": "lg"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-grid with an invalid columns",
+            "schema": "RemoteNode",
+            "element": "ui-grid",
+            "document": {
+                "id": "2",
+                "type": 1,
+                "element": "ui-grid",
+                "properties": {
+                    "columns": 4,
+                    "gap": "lg"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-card with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-card",
+            "document": {
+                "id": "3",
+                "type": 1,
+                "element": "ui-card",
+                "properties": {
+                    "heading": "Status",
+                    "description": "Current checks",
+                    "icon": "heart-pulse"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-card with an invalid icon",
+            "schema": "RemoteNode",
+            "element": "ui-card",
+            "document": {
+                "id": "3",
+                "type": 1,
+                "element": "ui-card",
+                "properties": {
+                    "heading": "Status",
+                    "description": "Current checks",
+                    "icon": "smile"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-page-header with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-page-header",
+            "document": {
+                "id": "4",
+                "type": 1,
+                "element": "ui-page-header",
+                "properties": {
+                    "eyebrow": "Monitoring",
+                    "heading": "Overview",
+                    "description": "Every proxy host"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-page-header without its required heading",
+            "schema": "RemoteNode",
+            "element": "ui-page-header",
+            "document": {
+                "id": "4",
+                "type": 1,
+                "element": "ui-page-header",
+                "properties": {
+                    "eyebrow": "Monitoring",
+                    "description": "Every proxy host"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-nav with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-nav",
+            "document": {
+                "id": "5",
+                "type": 1,
+                "element": "ui-nav",
+                "properties": {
+                    "label": "Sections",
+                    "value": "overview",
+                    "items": [
+                        {
+                            "route": "overview",
+                            "label": "Overview"
+                        },
+                        {
+                            "route": "history",
+                            "label": "History"
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-nav with an invalid items",
+            "schema": "RemoteNode",
+            "element": "ui-nav",
+            "document": {
+                "id": "5",
+                "type": 1,
+                "element": "ui-nav",
+                "properties": {
+                    "label": "Sections",
+                    "value": "overview",
+                    "items": []
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-text with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-text",
+            "document": {
+                "id": "6",
+                "type": 1,
+                "element": "ui-text",
+                "properties": {
+                    "tone": "muted",
+                    "size": "sm",
+                    "weight": "bold",
+                    "mono": true
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-text with an invalid tone",
+            "schema": "RemoteNode",
+            "element": "ui-text",
+            "document": {
+                "id": "6",
+                "type": 1,
+                "element": "ui-text",
+                "properties": {
+                    "tone": "loud",
+                    "size": "sm",
+                    "weight": "bold",
+                    "mono": true
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-time with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-time",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-time",
+                "properties": {
+                    "value": "2026-11-30T18:30:00.000Z",
+                    "format": "date"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-time with an invalid value",
+            "schema": "RemoteNode",
+            "element": "ui-time",
+            "document": {
+                "id": "7",
+                "type": 1,
+                "element": "ui-time",
+                "properties": {
+                    "value": "yesterday",
+                    "format": "date"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-measure with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-measure",
+            "document": {
+                "id": "8",
+                "type": 1,
+                "element": "ui-measure",
+                "properties": {
+                    "value": 1250,
+                    "unit": "ms"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-measure with an invalid unit",
+            "schema": "RemoteNode",
+            "element": "ui-measure",
+            "document": {
+                "id": "8",
+                "type": 1,
+                "element": "ui-measure",
+                "properties": {
+                    "value": 1250,
+                    "unit": "kg"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-description-list with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-description-list",
+            "document": {
+                "id": "9",
+                "type": 1,
+                "element": "ui-description-list",
+                "properties": {
+                    "columns": 2
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-description-list with an invalid columns",
+            "schema": "RemoteNode",
+            "element": "ui-description-list",
+            "document": {
+                "id": "9",
+                "type": 1,
+                "element": "ui-description-list",
+                "properties": {
+                    "columns": 3
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-description-item with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-description-item",
+            "document": {
+                "id": "10",
+                "type": 1,
+                "element": "ui-description-item",
+                "properties": {
+                    "label": "State",
+                    "mono": false
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-description-item with an invalid label",
+            "schema": "RemoteNode",
+            "element": "ui-description-item",
+            "document": {
+                "id": "10",
+                "type": 1,
+                "element": "ui-description-item",
+                "properties": {
+                    "label": "",
+                    "mono": false
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-badge with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-badge",
+            "document": {
+                "id": "11",
+                "type": 1,
+                "element": "ui-badge",
+                "properties": {
+                    "tone": "negative",
+                    "label": "Down",
+                    "icon": "auto",
+                    "httpStatus": 503
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-badge with an invalid tone",
+            "schema": "RemoteNode",
+            "element": "ui-badge",
+            "document": {
+                "id": "11",
+                "type": 1,
+                "element": "ui-badge",
+                "properties": {
+                    "tone": "red",
+                    "label": "Down",
+                    "icon": "auto",
+                    "httpStatus": 503
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-alert with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-alert",
+            "document": {
+                "id": "12",
+                "type": 1,
+                "element": "ui-alert",
+                "properties": {
+                    "tone": "warning",
+                    "heading": "Stale data"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-alert with an invalid tone",
+            "schema": "RemoteNode",
+            "element": "ui-alert",
+            "document": {
+                "id": "12",
+                "type": 1,
+                "element": "ui-alert",
+                "properties": {
+                    "tone": "danger",
+                    "heading": "Stale data"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-state with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-state",
+            "document": {
+                "id": "13",
+                "type": 1,
+                "element": "ui-state",
+                "properties": {
+                    "kind": "empty",
+                    "heading": "No hosts",
+                    "description": "Add a proxy host first."
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-state with an invalid kind",
+            "schema": "RemoteNode",
+            "element": "ui-state",
+            "document": {
+                "id": "13",
+                "type": 1,
+                "element": "ui-state",
+                "properties": {
+                    "kind": "busy",
+                    "heading": "No hosts",
+                    "description": "Add a proxy host first."
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-button with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-button",
+            "document": {
+                "id": "14",
+                "type": 1,
+                "element": "ui-button",
+                "properties": {
+                    "label": "Pause",
+                    "variant": "danger",
+                    "icon": "activity",
+                    "disabled": false,
+                    "pending": false,
+                    "pendingLabel": "Pausing",
+                    "type": "button",
+                    "confirm": {
+                        "heading": "Pause checks?",
+                        "description": "No checks run while paused.",
+                        "confirmLabel": "Pause checks",
+                        "destructive": true
+                    }
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-button with an invalid variant",
+            "schema": "RemoteNode",
+            "element": "ui-button",
+            "document": {
+                "id": "14",
+                "type": 1,
+                "element": "ui-button",
+                "properties": {
+                    "label": "Pause",
+                    "variant": "link",
+                    "icon": "activity",
+                    "disabled": false,
+                    "pending": false,
+                    "pendingLabel": "Pausing",
+                    "type": "button",
+                    "confirm": {
+                        "heading": "Pause checks?",
+                        "description": "No checks run while paused.",
+                        "confirmLabel": "Pause checks",
+                        "destructive": true
+                    }
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-action-menu with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-action-menu",
+            "document": {
+                "id": "15",
+                "type": 1,
+                "element": "ui-action-menu",
+                "properties": {
+                    "label": "Host actions",
+                    "items": [
+                        {
+                            "id": "pause",
+                            "label": "Pause checks"
+                        },
+                        {
+                            "id": "remove",
+                            "label": "Remove",
+                            "destructive": true
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-action-menu with an invalid items",
+            "schema": "RemoteNode",
+            "element": "ui-action-menu",
+            "document": {
+                "id": "15",
+                "type": 1,
+                "element": "ui-action-menu",
+                "properties": {
+                    "label": "Host actions",
+                    "items": []
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-dialog with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-dialog",
+            "document": {
+                "id": "16",
+                "type": 1,
+                "element": "ui-dialog",
+                "properties": {
+                    "heading": "Host monitoring",
+                    "description": "app.example.com",
+                    "size": "xl",
+                    "height": "tall",
+                    "open": true
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-dialog with an invalid size",
+            "schema": "RemoteNode",
+            "element": "ui-dialog",
+            "document": {
+                "id": "16",
+                "type": 1,
+                "element": "ui-dialog",
+                "properties": {
+                    "heading": "Host monitoring",
+                    "description": "app.example.com",
+                    "size": "full",
+                    "height": "tall",
+                    "open": true
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-tabs with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-tabs",
+            "document": {
+                "id": "17",
+                "type": 1,
+                "element": "ui-tabs",
+                "properties": {
+                    "label": "Sections",
+                    "value": "overview"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-tabs without its required label",
+            "schema": "RemoteNode",
+            "element": "ui-tabs",
+            "document": {
+                "id": "17",
+                "type": 1,
+                "element": "ui-tabs",
+                "properties": {
+                    "value": "overview"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-tab-panel with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-tab-panel",
+            "document": {
+                "id": "18",
+                "type": 1,
+                "element": "ui-tab-panel",
+                "properties": {
+                    "value": "overview",
+                    "label": "Overview",
+                    "invalid": false,
+                    "disabled": false
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-tab-panel with an invalid disabled",
+            "schema": "RemoteNode",
+            "element": "ui-tab-panel",
+            "document": {
+                "id": "18",
+                "type": 1,
+                "element": "ui-tab-panel",
+                "properties": {
+                    "value": "overview",
+                    "label": "Overview",
+                    "invalid": false,
+                    "disabled": "no"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-form with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-form",
+            "document": {
+                "id": "19",
+                "type": 1,
+                "element": "ui-form",
+                "properties": {
+                    "id": "policy",
+                    "values": {
+                        "interval": 60,
+                        "enabled": true,
+                        "note": null
+                    },
+                    "version": "v1",
+                    "readonly": false,
+                    "pending": false,
+                    "conflict": false
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-form with an invalid values",
+            "schema": "RemoteNode",
+            "element": "ui-form",
+            "document": {
+                "id": "19",
+                "type": 1,
+                "element": "ui-form",
+                "properties": {
+                    "id": "policy",
+                    "values": [60],
+                    "version": "v1",
+                    "readonly": false,
+                    "pending": false,
+                    "conflict": false
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-form-actions with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-form-actions",
+            "document": {
+                "id": "20",
+                "type": 1,
+                "element": "ui-form-actions",
+                "properties": {
+                    "form": "policy",
+                    "saveLabel": "Save",
+                    "discardLabel": "Discard",
+                    "dirtyLabel": "Unsaved changes",
+                    "closeLabel": "Close"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-form-actions without its required dirtyLabel",
+            "schema": "RemoteNode",
+            "element": "ui-form-actions",
+            "document": {
+                "id": "20",
+                "type": 1,
+                "element": "ui-form-actions",
+                "properties": {
+                    "form": "policy",
+                    "saveLabel": "Save",
+                    "discardLabel": "Discard",
+                    "closeLabel": "Close"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-text-field with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-text-field",
+            "document": {
+                "id": "21",
+                "type": 1,
+                "element": "ui-text-field",
+                "properties": {
+                    "name": "note",
+                    "label": "Note",
+                    "description": "For operators",
+                    "help": "Shown in the list",
+                    "required": false,
+                    "readonly": false,
+                    "disabled": false,
+                    "value": "Checked by hand",
+                    "placeholder": "Optional",
+                    "kind": "multiline",
+                    "minLength": 0,
+                    "maxLength": 200
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-text-field with an invalid kind",
+            "schema": "RemoteNode",
+            "element": "ui-text-field",
+            "document": {
+                "id": "21",
+                "type": 1,
+                "element": "ui-text-field",
+                "properties": {
+                    "name": "note",
+                    "label": "Note",
+                    "description": "For operators",
+                    "help": "Shown in the list",
+                    "required": false,
+                    "readonly": false,
+                    "disabled": false,
+                    "value": "Checked by hand",
+                    "placeholder": "Optional",
+                    "kind": "password",
+                    "minLength": 0,
+                    "maxLength": 200
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-number-field with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-number-field",
+            "document": {
+                "id": "22",
+                "type": 1,
+                "element": "ui-number-field",
+                "properties": {
+                    "name": "interval",
+                    "label": "Interval",
+                    "required": true,
+                    "value": 60,
+                    "min": 30,
+                    "max": 3600,
+                    "step": 30,
+                    "unit": "s"
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-number-field with an invalid unit",
+            "schema": "RemoteNode",
+            "element": "ui-number-field",
+            "document": {
+                "id": "22",
+                "type": 1,
+                "element": "ui-number-field",
+                "properties": {
+                    "name": "interval",
+                    "label": "Interval",
+                    "required": true,
+                    "value": 60,
+                    "min": 30,
+                    "max": 3600,
+                    "step": 30,
+                    "unit": "minutes"
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-toggle with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-toggle",
+            "document": {
+                "id": "23",
+                "type": 1,
+                "element": "ui-toggle",
+                "properties": {
+                    "name": "enabled",
+                    "label": "Enabled",
+                    "description": "Run the checks",
+                    "checked": true,
+                    "disabled": false
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-toggle with an invalid checked",
+            "schema": "RemoteNode",
+            "element": "ui-toggle",
+            "document": {
+                "id": "23",
+                "type": 1,
+                "element": "ui-toggle",
+                "properties": {
+                    "name": "enabled",
+                    "label": "Enabled",
+                    "description": "Run the checks",
+                    "checked": "yes",
+                    "disabled": false
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-select with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-select",
+            "document": {
+                "id": "24",
+                "type": 1,
+                "element": "ui-select",
+                "properties": {
+                    "name": "domain",
+                    "label": "Domain",
+                    "required": true,
+                    "value": "app.example.com",
+                    "options": [
+                        {
+                            "value": "app.example.com",
+                            "label": "app.example.com"
+                        },
+                        {
+                            "value": "www.example.com",
+                            "label": "www.example.com",
+                            "disabled": true
+                        }
+                    ],
+                    "placeholder": "Choose a domain",
+                    "searchable": true,
+                    "clearable": false
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-select with an invalid name",
+            "schema": "RemoteNode",
+            "element": "ui-select",
+            "document": {
+                "id": "24",
+                "type": 1,
+                "element": "ui-select",
+                "properties": {
+                    "name": "1domain",
+                    "label": "Domain",
+                    "required": true,
+                    "value": "app.example.com",
+                    "options": [
+                        {
+                            "value": "app.example.com",
+                            "label": "app.example.com"
+                        },
+                        {
+                            "value": "www.example.com",
+                            "label": "www.example.com",
+                            "disabled": true
+                        }
+                    ],
+                    "placeholder": "Choose a domain",
+                    "searchable": true,
+                    "clearable": false
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-data-table with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-data-table",
+            "document": {
+                "id": "25",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "heading": "Checks",
+                    "columns": [
+                        {
+                            "id": "name",
+                            "header": "Name",
+                            "kind": "text",
+                            "sortable": true
+                        },
+                        {
+                            "id": "latency",
+                            "header": "Latency",
+                            "kind": "number"
+                        }
+                    ],
+                    "rows": [
+                        {
+                            "id": "check-1",
+                            "cells": {
+                                "name": "app.example.com",
+                                "latency": 120
+                            }
+                        }
+                    ],
+                    "mode": "client",
+                    "pageSize": 10,
+                    "searchable": true,
+                    "searchLabel": "Search checks",
+                    "emptyHeading": "No checks",
+                    "itemLabel": "checks",
+                    "rowActions": [
+                        {
+                            "id": "open",
+                            "label": "Open"
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-data-table with an invalid pageSize",
+            "schema": "RemoteNode",
+            "element": "ui-data-table",
+            "document": {
+                "id": "25",
+                "type": 1,
+                "element": "ui-data-table",
+                "properties": {
+                    "heading": "Checks",
+                    "columns": [
+                        {
+                            "id": "name",
+                            "header": "Name",
+                            "kind": "text",
+                            "sortable": true
+                        },
+                        {
+                            "id": "latency",
+                            "header": "Latency",
+                            "kind": "number"
+                        }
+                    ],
+                    "rows": [
+                        {
+                            "id": "check-1",
+                            "cells": {
+                                "name": "app.example.com",
+                                "latency": 120
+                            }
+                        }
+                    ],
+                    "mode": "client",
+                    "pageSize": 15,
+                    "searchable": true,
+                    "searchLabel": "Search checks",
+                    "emptyHeading": "No checks",
+                    "itemLabel": "checks",
+                    "rowActions": [
+                        {
+                            "id": "open",
+                            "label": "Open"
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-time-series-chart with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-time-series-chart",
+            "document": {
+                "id": "26",
+                "type": 1,
+                "element": "ui-time-series-chart",
+                "properties": {
+                    "label": "Response duration",
+                    "description": "Last hour",
+                    "height": "md",
+                    "unit": "ms",
+                    "points": [
+                        {
+                            "id": "p1",
+                            "time": "2026-11-30T18:30:00.000Z",
+                            "value": 120,
+                            "tone": "positive"
+                        },
+                        {
+                            "id": "p2",
+                            "time": "2026-11-30T18:31:00.000Z",
+                            "value": null,
+                            "tone": "negative"
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-time-series-chart with an invalid unit",
+            "schema": "RemoteNode",
+            "element": "ui-time-series-chart",
+            "document": {
+                "id": "26",
+                "type": 1,
+                "element": "ui-time-series-chart",
+                "properties": {
+                    "label": "Response duration",
+                    "description": "Last hour",
+                    "height": "md",
+                    "unit": "hours",
+                    "points": [
+                        {
+                            "id": "p1",
+                            "time": "2026-11-30T18:30:00.000Z",
+                            "value": 120,
+                            "tone": "positive"
+                        },
+                        {
+                            "id": "p2",
+                            "time": "2026-11-30T18:31:00.000Z",
+                            "value": null,
+                            "tone": "negative"
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": false
+        },
+        {
+            "title": "ui-status-strip with its properties",
+            "schema": "RemoteNode",
+            "element": "ui-status-strip",
+            "document": {
+                "id": "27",
+                "type": 1,
+                "element": "ui-status-strip",
+                "properties": {
+                    "label": "Recent checks",
+                    "slots": 40,
+                    "emptyLabel": "No checks yet",
+                    "items": [
+                        {
+                            "id": "c1",
+                            "tone": "positive",
+                            "time": "2026-11-30T18:30:00.000Z",
+                            "label": "Healthy"
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": true
+        },
+        {
+            "title": "ui-status-strip without its required emptyLabel",
+            "schema": "RemoteNode",
+            "element": "ui-status-strip",
+            "document": {
+                "id": "27",
+                "type": 1,
+                "element": "ui-status-strip",
+                "properties": {
+                    "label": "Recent checks",
+                    "slots": 40,
+                    "items": [
+                        {
+                            "id": "c1",
+                            "tone": "positive",
+                            "time": "2026-11-30T18:30:00.000Z",
+                            "label": "Healthy"
+                        }
+                    ]
+                },
+                "children": []
+            },
+            "valid": false
+        }
+    ]
+}

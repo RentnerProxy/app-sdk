@@ -1,6 +1,6 @@
 {
     "name": "@rentnerproxy/app-contracts",
-    "version": "1.8.0",
+    "version": "1.8.1",
     "description": "Versioned RentnerProxy app contract types and validators",
     "license": "MIT",
     "repository": {
@@ -36,6 +36,7 @@
         "./extension-fixtures.json": "./extension-fixtures.json",
         "./http-fixtures.json": "./http-fixtures.json",
         "./protocol-fixtures.json": "./protocol-fixtures.json",
+        "./ui-kit-fixtures.json": "./ui-kit-fixtures.json",
         "./upstream-probe-fixtures.json": "./upstream-probe-fixtures.json",
         "./package.json": "./package.json"
     },
@@ -49,6 +50,7 @@
         "extension-fixtures.json",
         "http-fixtures.json",
         "protocol-fixtures.json",
+        "ui-kit-fixtures.json",
         "upstream-probe-fixtures.json"
     ],
     "engines": {

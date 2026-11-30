@@ -38,6 +38,7 @@ const fixtures = [
     'extension-fixtures.json',
     'http-fixtures.json',
     'protocol-fixtures.json',
+    'ui-kit-fixtures.json',
     'upstream-probe-fixtures.json',
 ]
 const bundleFiles = [

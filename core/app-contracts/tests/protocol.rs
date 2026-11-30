@@ -31,6 +31,24 @@ fn shared_protocol_fixtures_agree_with_the_typescript_contract() {
 }
 
 #[test]
+fn shared_ui_kit_fixtures_agree_with_the_typescript_contract() {
+    let fixtures: Value =
+        serde_json::from_str(include_str!("../../../contracts/v1/ui-kit-fixtures.json")).unwrap();
+    let cases = fixtures["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 54);
+    for case in cases {
+        assert_eq!(
+            CONTRACTS
+                .validate(case["schema"].as_str().unwrap(), &case["document"])
+                .is_ok(),
+            case["valid"].as_bool().unwrap(),
+            "{}",
+            case["title"].as_str().unwrap()
+        );
+    }
+}
+
+#[test]
 fn monitoring_samples_are_bounded_at_one_per_host_of_a_thousand_hosts() {
     let result = |count: usize| {
         let samples: Vec<Value> = (0..count)
