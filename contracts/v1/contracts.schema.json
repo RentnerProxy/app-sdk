@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:rentnerproxy:app-contracts:1.8.0",
+    "$id": "urn:rentnerproxy:app-contracts:1.8.1",
     "title": "RentnerProxy App Contracts",
     "description": "Enable JSON Schema format assertions when validating these documents. The SDK validates formats including IP addresses and timestamps.",
     "$ref": "#/$defs/Catalog",

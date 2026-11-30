@@ -9,6 +9,7 @@ import {
 import { parseProtocolDocument } from '../../contracts/v1/validation.ts'
 import { buildContractDocuments } from '../../contracts/v1/schemas.ts'
 import { uiKitPropertiesName } from '../../contracts/v1/ui-kit.ts'
+import uiKitFixtures from '../../contracts/v1/ui-kit-fixtures.json'
 
 describe('UI kit catalog', () => {
     test('names only known events, elements and slots', () => {
@@ -142,4 +143,38 @@ describe('UI kit strictness', () => {
             ),
         ).not.toThrow()
     })
+})
+
+describe('shared UI kit fixtures', () => {
+    test('give every element one accepted and one rejected node', () => {
+        for (const element of uiKitElements) {
+            const cases = uiKitFixtures.cases.filter(
+                (fixture) => fixture.element === element,
+            )
+            expect(
+                cases.filter(({ valid }) => valid),
+                element,
+            ).toHaveLength(1)
+            expect(
+                cases.filter(({ valid }) => !valid),
+                element,
+            ).toHaveLength(1)
+        }
+        expect(uiKitFixtures.cases).toHaveLength(uiKitElements.length * 2)
+    })
+
+    for (const fixture of uiKitFixtures.cases) {
+        test(fixture.title, () => {
+            expect(fixture.schema).toBe('RemoteNode')
+            expect(fixture.document.element).toBe(fixture.element)
+            if (fixture.valid)
+                expect(
+                    parseProtocolDocument('RemoteNode', fixture.document),
+                ).toEqual(fixture.document)
+            else
+                expect(() =>
+                    parseProtocolDocument('RemoteNode', fixture.document),
+                ).toThrow()
+        })
+    }
 })
