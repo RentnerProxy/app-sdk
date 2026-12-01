@@ -142,9 +142,15 @@ fn validate_manifest(
                 {
                     if pattern.as_str().is_some_and(|pattern| {
                         pattern.contains(['*', '?', '['])
-                            && pattern.split('/').any(|part| part == "..")
+                            && pattern.split('/').any(|part| {
+                                part == ".."
+                                    // A literal dot prefix can include special directories.
+                                    || part.split_once(['*', '?', '[']).is_some_and(
+                                        |(prefix, _)| matches!(prefix, "." | "..")
+                                    )
+                            })
                     }) {
-                        return Err("workspace globs cannot contain parent components");
+                        return Err("workspace globs require unambiguous directory components");
                     }
                     workspace_path(directory, pattern)?;
                 }
