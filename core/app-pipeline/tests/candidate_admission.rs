@@ -289,14 +289,14 @@ fn rust_candidate(lock: &str) -> (tempfile::TempDir, Value) {
 fn admits_crates_io_and_workspace_paths_in_cargo_manifests() {
     let (directory, input) = rust_candidate(&cargo_lock(""));
     let workspace = directory.path().join("core");
-    for member in ["crates/app", "crates/shared"] {
+    for member in ["crates/app", "crates/shared", ".groups/tools"] {
         fs::create_dir_all(workspace.join(member)).unwrap();
     }
     fs::write(
         workspace.join("Cargo.toml"),
         r#"
 [workspace]
-members = ["crates/*"]
+members = ["crates/*", ".groups/*"]
 resolver = "3"
 
 [workspace.dependencies]
@@ -327,9 +327,35 @@ smallvec = "1"
         "[package]\nname = \"shared\"\nversion = \"1.0.0\"\n",
     )
     .unwrap();
+    fs::write(
+        workspace.join(".groups/tools/Cargo.toml"),
+        "[package]\nname = \"tools\"\nversion = \"1.0.0\"\n",
+    )
+    .unwrap();
 
     dependency::execute("admit", input).unwrap();
     dependency::execute("validate-cargo-manifests", json!({"directory": workspace})).unwrap();
+}
+
+#[test]
+fn workspace_globs_require_unambiguous_directory_components() {
+    let (directory, _) = rust_candidate(&cargo_lock(""));
+    let workspace = directory.path().join("core");
+    for field in ["members", "default-members", "exclude"] {
+        fs::write(
+            workspace.join("Cargo.toml"),
+            format!("[workspace]\n{field} = [\".*\"]\n"),
+        )
+        .unwrap();
+        let error =
+            dependency::execute("validate-cargo-manifests", json!({"directory": workspace}))
+                .unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("unambiguous directory components")
+        );
+    }
 }
 
 #[test]
