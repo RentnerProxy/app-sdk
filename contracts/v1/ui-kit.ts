@@ -646,7 +646,10 @@ export const remoteNodeId = z
     .string()
     .regex(/^(?:~|0|[1-9][0-9]{0,11})$/)
     .describe('A Remote DOM node ID; ~ is the root.')
-const textData = boundedText(uiKitLimits.textLength)
+const textData = boundedText(uiKitLimits.textLength).refine(
+    (value) => !/\p{Cs}/u.test(value),
+    { message: 'Text must contain only Unicode scalar values' },
+)
 
 const remoteText = z.strictObject({
     id: remoteNodeId,

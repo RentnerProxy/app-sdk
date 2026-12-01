@@ -3,10 +3,16 @@ import {
     parseProtocolDocument,
     type ProtocolDocument,
 } from '@rentnerproxy/app-contracts'
+import { uiToast } from '@rentnerproxy/app-contracts/schemas'
 
 import { createRemoteUiConnection } from './connection.ts'
 import { defineUiKitElements } from './elements.ts'
 import { AppUiProblem, type AppUiContext, type AppUiToast } from './types.ts'
+import {
+    maxCallPayloadBytes,
+    maxCallPayloadDepth,
+    wireJsonBytes,
+} from './wire.ts'
 
 type BridgeMessage = ProtocolDocument<'UiBridgeMessage'>
 type Binding = {
@@ -49,14 +55,15 @@ export interface AppUiClient {
     readonly subscribe: (listener: () => void) => () => void
     /**
      * Call an operation of the app through the platform, which checks the user's permissions on
-     * every call. A refused call rejects with an `AppUiProblem`.
+     * every call. Invalid payloads reject with a `TypeError`, and platform problems
+     * reject with an `AppUiProblem`.
      */
     readonly call: (operationId: string, payload?: Payload) => Promise<Payload>
     /** Ask the platform to show one of the dialogs the app declares; true when confirmed. */
     readonly confirm: (dialogId: string) => Promise<boolean>
     /** Ask the platform to open one of the routes the app declares. */
     readonly navigate: (route: string) => void
-    /** Ask the platform for a toast, which it titles with the app's name. UI bridge 1.3.0. */
+    /** Ask the platform for a toast. Invalid text or tone throws a `TypeError`. UI bridge 1.3.0. */
     readonly toast: (toast: AppUiToast) => void
     readonly close: () => void
 }
@@ -87,6 +94,29 @@ function unavailable(requestId: string) {
         title: 'The platform did not answer',
         type: 'urn:rentnerproxy:problem:unavailable',
     })
+}
+
+function wirePayload(payload: Payload): Payload {
+    let copy: Payload
+    try {
+        copy = structuredClone(payload)
+    } catch (cause) {
+        throw new TypeError(
+            'Invalid UI call payload: expected a plain JSON object.',
+            { cause },
+        )
+    }
+    if (
+        copy === null ||
+        typeof copy !== 'object' ||
+        Array.isArray(copy) ||
+        wireJsonBytes(copy, maxCallPayloadBytes, maxCallPayloadDepth) ===
+            undefined
+    )
+        throw new TypeError(
+            'Invalid UI call payload: use a plain JSON object with valid Unicode within the bridge limits and omit undefined fields.',
+        )
+    return copy
 }
 
 /**
@@ -238,10 +268,10 @@ export function connectAppUi(options: AppUiClientOptions = {}): AppUiClient {
     else control.port2.close()
 
     function exchange(
-        request: Payload & { type: 'apiRequest' | 'dialog' },
+        request: Payload & { type: 'apiRequest' | 'dialog'; requestId: string },
         timeoutMs: number,
     ): Promise<BridgeMessage | undefined> {
-        const requestId = randomId()
+        const { requestId } = request
         return new Promise((resolve) => {
             const settle = (message: BridgeMessage | undefined) => {
                 clearTimeout(timer)
@@ -250,7 +280,7 @@ export function connectAppUi(options: AppUiClientOptions = {}): AppUiClient {
             }
             const timer = setTimeout(() => settle(undefined), timeoutMs)
             pending.set(requestId, settle)
-            if (!post({ ...request, requestId })) settle(undefined)
+            if (!post(request)) settle(undefined)
         })
     }
 
@@ -263,23 +293,27 @@ export function connectAppUi(options: AppUiClientOptions = {}): AppUiClient {
             }
         },
         async call(operationId, payload = {}) {
+            if (typeof operationId !== 'string' || !recordId.test(operationId))
+                throw new TypeError('Invalid UI operation ID.')
+            const requestId = randomId()
             const answer = await exchange(
                 {
                     type: 'apiRequest',
                     operationId,
+                    requestId,
                     idempotencyKey: randomId(),
-                    payload,
+                    payload: wirePayload(payload),
                 },
                 callTimeoutMs,
             )
-            if (answer?.type !== 'apiResult') throw unavailable(operationId)
+            if (answer?.type !== 'apiResult') throw unavailable(requestId)
             if (answer.result.ok) return answer.result.payload
             throw new AppUiProblem(answer.result.problem)
         },
         async confirm(dialogId) {
             if (!recordId.test(dialogId)) return false
             const answer = await exchange(
-                { type: 'dialog', dialogId },
+                { type: 'dialog', dialogId, requestId: randomId() },
                 dialogTimeoutMs,
             )
             return (
@@ -291,7 +325,15 @@ export function connectAppUi(options: AppUiClientOptions = {}): AppUiClient {
             if (recordId.test(route)) post({ type: 'navigate', route })
         },
         toast(toast) {
-            post({ type: 'toast', ...toast })
+            const parsed = uiToast.safeParse(toast)
+            if (!parsed.success) {
+                const issue = parsed.error.issues[0]
+                const field = issue?.path.map(String).join('.')
+                throw new TypeError(
+                    `Invalid UI toast${field ? ' ' + field : ''}: ${issue?.message ?? 'Expected toast text and a valid tone.'}`,
+                )
+            }
+            post({ type: 'toast', ...parsed.data })
         },
         close() {
             if (closed) return
