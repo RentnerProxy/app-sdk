@@ -3,14 +3,17 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use rentnerproxy_app_contracts::{ProtocolContracts, check_ui_extensions};
+use rentnerproxy_app_contracts::{
+    ProtocolContracts, UiExtensionError, check_ui_extensions_detailed, ui_extensions_bytes,
+};
 use serde_json::Value;
 
-use super::invalid;
 use super::references;
 use super::ustar::Entry;
+use super::{PackageExtensionError, invalid};
 
 const DOCUMENT_LIMIT: u64 = 4 * 1024 * 1024;
+const EXTENSION_LIMIT: usize = 8 * 1024;
 
 pub(super) struct Files<'a> {
     directory: &'a Path,
@@ -101,11 +104,31 @@ fn open_api_document(value: &Value) -> io::Result<()> {
 
 /// Platforms read `x-rentnerproxy-extensions` leniently and skip invalid entries, and older ones
 /// ignore it, so admission is where a broken declaration fails.
-fn ui_extensions(manifest: &Value, api: &Value) -> io::Result<()> {
-    ProtocolContracts::new()
-        .and_then(|protocol| check_ui_extensions(&protocol, manifest, api))
+fn ui_extensions(manifest: &Value, api: &Value, path: &str) -> io::Result<()> {
+    let Some(bytes) = ui_extensions_bytes(api) else {
+        return Ok(());
+    };
+    let rejection = |issue| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            PackageExtensionError {
+                document: path.to_owned(),
+                issue,
+            },
+        )
+    };
+    if bytes > EXTENSION_LIMIT {
+        return Err(rejection(UiExtensionError {
+            pointer: "/x-rentnerproxy-extensions".to_owned(),
+            code: "extensionSizeLimit",
+            message: "UI extension JSON exceeds 8 KiB",
+        }));
+    }
+    let protocol = ProtocolContracts::new()
+        .map_err(|error| invalid(format!("Could not load UI extension contract: {error}")))?;
+    check_ui_extensions_detailed(&protocol, manifest, api)
         .map(|_| ())
-        .map_err(|_| invalid("Candidate x-rentnerproxy-extensions violates the app contract"))
+        .map_err(rejection)
 }
 
 pub(super) fn validate(files: &Files<'_>, manifest: &Value) -> io::Result<()> {
@@ -130,7 +153,7 @@ pub(super) fn validate(files: &Files<'_>, manifest: &Value) -> io::Result<()> {
     let api_path = field(manifest, "api");
     let api = files.json(api_path)?;
     open_api_document(&api)?;
-    ui_extensions(manifest, &api)?;
+    ui_extensions(manifest, &api, api_path)?;
     let mut documents = vec![(api_path, api, references::Node::Api)];
     if let Some(schema_path) = manifest["configSchema"].as_str() {
         let schema = files.json(schema_path)?;
@@ -177,11 +200,12 @@ mod tests {
                 "navigation": {"group": "operations", "icon": "activity"},
             }]}})
         };
-        assert!(ui_extensions(&manifest, &json!({"paths": {}})).is_ok());
-        assert!(ui_extensions(&manifest, &page("overview")).is_ok());
-        assert!(ui_extensions(&manifest, &page("settings")).is_err());
+        let path = "api/openapi.json";
+        assert!(ui_extensions(&manifest, &json!({"paths": {}}), path).is_ok());
+        assert!(ui_extensions(&manifest, &page("overview"), path).is_ok());
+        assert!(ui_extensions(&manifest, &page("settings"), path).is_err());
         let broken = json!({"x-rentnerproxy-extensions": {"version": "2.0.0", "extensions": []}});
-        assert!(ui_extensions(&manifest, &broken).is_err());
+        assert!(ui_extensions(&manifest, &broken, path).is_err());
     }
 
     #[test]

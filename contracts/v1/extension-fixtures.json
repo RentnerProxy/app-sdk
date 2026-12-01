@@ -88,6 +88,21 @@
                         }
                     }
                 }
+            },
+            "/app/v1/api/missing-permission": {
+                "post": {
+                    "operationId": "missing-permission",
+                    "x-rentnerproxy-access": {
+                        "results": {
+                            "capability": {
+                                "id": "proxy.hosts.read.v1",
+                                "scope": "proxyHosts"
+                            },
+                            "listField": "cells",
+                            "resourceIdField": "proxyHostId"
+                        }
+                    }
+                }
             }
         }
     },
@@ -148,6 +163,10 @@
                         }
                     }
                 ]
+            },
+            "issue": {
+                "pointer": "/x-rentnerproxy-extensions/extensions/0/entry",
+                "code": "undeclaredRoute"
             },
             "valid": false
         },
@@ -324,6 +343,76 @@
             "extensions": {
                 "version": "2.0.0",
                 "extensions": []
+            },
+            "issue": {
+                "pointer": "/x-rentnerproxy-extensions/version",
+                "code": "unsupportedVersion"
+            },
+            "valid": false
+        },
+        {
+            "name": "a page uses a supported navigation icon",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": "Health checks",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "weather"
+                        }
+                    }
+                ]
+            },
+            "issue": {
+                "pointer": "/x-rentnerproxy-extensions/extensions/0/navigation/icon",
+                "code": "invalidValue"
+            },
+            "valid": false
+        },
+        {
+            "name": "a page navigation rejects unknown fields",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "app.page",
+                        "id": "checks",
+                        "title": "Health checks",
+                        "entry": "overview",
+                        "navigation": {
+                            "group": "operations",
+                            "icon": "activity",
+                            "color~/style": "blue"
+                        }
+                    }
+                ]
+            },
+            "issue": {
+                "pointer": "/x-rentnerproxy-extensions/extensions/0/navigation/color~0~1style",
+                "code": "unexpectedField"
+            },
+            "valid": false
+        },
+        {
+            "name": "a column operation declares a permission key",
+            "extensions": {
+                "version": "1.0.0",
+                "extensions": [
+                    {
+                        "target": "proxyHosts.table.column",
+                        "id": "availability",
+                        "title": "Upstream availability",
+                        "entry": "missing-permission"
+                    }
+                ]
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1missing-permission/post/x-rentnerproxy-access/permissionKey",
+                "code": "missingField"
             },
             "valid": false
         }

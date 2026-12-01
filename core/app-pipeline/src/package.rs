@@ -5,17 +5,33 @@ pub(crate) mod promotion;
 mod references;
 mod ustar;
 
+use std::fmt;
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use rentnerproxy_app_contracts::{ContractError, Contracts};
+use rentnerproxy_app_contracts::{ContractError, Contracts, UiExtensionError};
 use rentnerproxy_artifacts::{digest, invalid, open_regular};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 
 const ARCHIVE_LIMIT: u64 = 256 * 1024 * 1024;
 const COMPRESSED_LIMIT: u64 = 257 * 1024 * 1024;
+
+/// A candidate's OpenAPI file and the location and reason for rejecting its UI extensions.
+#[derive(Debug)]
+pub struct PackageExtensionError {
+    pub document: String,
+    pub issue: UiExtensionError,
+}
+
+impl fmt::Display for PackageExtensionError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}#{}", self.document, self.issue)
+    }
+}
+
+impl std::error::Error for PackageExtensionError {}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

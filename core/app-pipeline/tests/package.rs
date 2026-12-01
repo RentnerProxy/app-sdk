@@ -1,7 +1,7 @@
 use std::fs;
 use std::io;
 
-use rentnerproxy_app_pipeline::package::execute;
+use rentnerproxy_app_pipeline::package::{PackageExtensionError, execute};
 use rentnerproxy_artifacts::digest;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -110,6 +110,15 @@ fn elf(machine: u16, dynamic: bool) -> Vec<u8> {
 }
 
 fn required_entries(raw: &[u8], machine: u16, schema: &[u8]) -> Vec<u8> {
+    required_entries_with_api(
+        raw,
+        machine,
+        schema,
+        br#"{"openapi":"3.1.0","info":{"title":"Fixture","version":"1"},"paths":{}}"#,
+    )
+}
+
+fn required_entries_with_api(raw: &[u8], machine: u16, schema: &[u8], api: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::new();
     entry(&mut bytes, "./", 0o755, b'5', &[]);
     entry(&mut bytes, "./app.json", 0o644, b'0', raw);
@@ -121,13 +130,7 @@ fn required_entries(raw: &[u8], machine: u16, schema: &[u8]) -> Vec<u8> {
         b'0',
         b"MIT fixture license\n",
     );
-    entry(
-        &mut bytes,
-        "./api/openapi.json",
-        0o644,
-        b'0',
-        br#"{"openapi":"3.1.0","info":{"title":"Fixture","version":"1"},"paths":{}}"#,
-    );
+    entry(&mut bytes, "./api/openapi.json", 0o644, b'0', api);
     entry(&mut bytes, "./schemas/settings.json", 0o644, b'0', schema);
     entry(
         &mut bytes,
@@ -144,6 +147,103 @@ fn required_entries(raw: &[u8], machine: u16, schema: &[u8]) -> Vec<u8> {
         b"SELECT 1;",
     );
     bytes
+}
+
+#[test]
+fn validates_compact_extension_bytes_and_reports_the_openapi_location() {
+    let target = "linux-amd64";
+    let mut manifest = manifest(target);
+    manifest["permissions"] = json!(["view"]);
+    manifest["capabilities"] = json!([{"id":"proxy.hosts.read.v1","scope":"proxyHosts"}]);
+    let raw = serde_json::to_vec(&manifest).unwrap();
+    let mut api = json!({"openapi":"3.1.0","info":{"title":"Fixture","version":"1"},"paths":{}});
+    let maximum_title = json!({"en": "😀".repeat(60), "de": "😀".repeat(60)});
+    let extensions: Vec<_> = (0..14)
+        .map(|index| {
+            let mut item = json!({
+                "id": format!("extension-{index}"),
+                "title": maximum_title,
+                "entry": "overview",
+                "permission": "view",
+            });
+            let target = match index {
+                0..8 => {
+                    item["navigation"] = json!({"group":"operations","icon":"activity"});
+                    "app.page"
+                }
+                8..12 => "proxyHosts.table.rowAction",
+                _ => {
+                    let operation = format!("get-host-cells-{index}");
+                    item["entry"] = json!(operation);
+                    api["paths"][format!("/app/v1/api/{operation}")] = json!({"post": {
+                        "operationId": operation,
+                        "x-rentnerproxy-access": {
+                            "permissionKey": "view",
+                            "results": {
+                                "capability": {"id":"proxy.hosts.read.v1","scope":"proxyHosts"},
+                                "listField": "cells",
+                                "resourceIdField": "proxyHostId",
+                            },
+                        },
+                    }});
+                    "proxyHosts.table.column"
+                }
+            };
+            item["target"] = json!(target);
+            item
+        })
+        .collect();
+    api["x-rentnerproxy-extensions"] = json!({"version":"1.0.0","extensions":extensions});
+    let items = api["x-rentnerproxy-extensions"]["extensions"]
+        .as_array_mut()
+        .unwrap();
+    items[0]["title"] = json!({"en":"😀xx","de":"😀"});
+    items[1]["title"]["en"] = json!("😀".repeat(27));
+    let bytes = |api: &Value| {
+        serde_json::to_vec(&api["x-rentnerproxy-extensions"])
+            .unwrap()
+            .len()
+    };
+    assert_eq!(bytes(&api), 8 * 1024);
+
+    let check = |api: &Value| {
+        let directory = TempDir::new().unwrap();
+        let body = serde_json::to_vec_pretty(api).unwrap();
+        validate(
+            &directory,
+            required_entries_with_api(&raw, 62, b"{}", &body),
+            target,
+        )
+    };
+    check(&api).unwrap();
+
+    let pointer = "/x-rentnerproxy-extensions";
+    api["x-rentnerproxy-extensions"]["extensions"][0]["title"]["en"] = json!("😀xxx");
+    let failure = check(&api).unwrap_err();
+    let issue = failure
+        .get_ref()
+        .unwrap()
+        .downcast_ref::<PackageExtensionError>()
+        .unwrap();
+    assert_eq!(issue.issue.code, "extensionSizeLimit");
+    assert_eq!(issue.issue.pointer, pointer);
+    assert_eq!(issue.document, "api/openapi.json");
+    assert_eq!(
+        failure.to_string(),
+        format!("api/openapi.json#{pointer}: UI extension JSON exceeds 8 KiB")
+    );
+
+    api["x-rentnerproxy-extensions"]["extensions"][0]["title"]["en"] = json!("😀");
+    api["x-rentnerproxy-extensions"]["extensions"][0]["entry"] = json!("outlook");
+    api["x-rentnerproxy-extensions"]["extensions"][1]["title"]["en"] = json!("Shorter title");
+    let failure = check(&api).unwrap_err();
+    let issue = failure
+        .get_ref()
+        .unwrap()
+        .downcast_ref::<PackageExtensionError>()
+        .unwrap();
+    assert_eq!(issue.issue.code, "undeclaredRoute");
+    assert_eq!(issue.issue.pointer, format!("{pointer}/extensions/0/entry"));
 }
 
 fn validate(directory: &TempDir, mut bytes: Vec<u8>, target: &str) -> io::Result<Value> {

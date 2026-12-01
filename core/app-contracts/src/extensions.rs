@@ -1,8 +1,51 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, fmt};
 
 use serde_json::Value;
 
 use crate::{ContractError, ProtocolContracts};
+
+pub(crate) const EXTENSIONS: &str = "x-rentnerproxy-extensions";
+
+/// A location and reason for rejecting a UI extension declaration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UiExtensionError {
+    /// JSON Pointer relative to the app's OpenAPI document.
+    pub pointer: String,
+    pub code: &'static str,
+    pub message: &'static str,
+}
+
+impl UiExtensionError {
+    pub(crate) fn new(
+        pointer: impl Into<String>,
+        code: &'static str,
+        message: &'static str,
+    ) -> Self {
+        Self {
+            pointer: pointer.into(),
+            code,
+            message,
+        }
+    }
+}
+
+impl fmt::Display for UiExtensionError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "{}: {}",
+            self.pointer.escape_debug(),
+            self.message
+        )
+    }
+}
+
+impl std::error::Error for UiExtensionError {}
+
+/// UTF-8 bytes of the compact JSON representation of a declared UI extension document.
+pub fn ui_extensions_bytes(api: &Value) -> Option<usize> {
+    api.get(EXTENSIONS).map(crate::protocol::json_text_len)
+}
 
 /// Check the `x-rentnerproxy-extensions` member of an app's OpenAPI document against the app's
 /// already validated manifest. Returns `Ok(false)` when the app declares no extensions.
@@ -15,15 +58,26 @@ pub fn check_ui_extensions(
     manifest: &Value,
     api: &Value,
 ) -> Result<bool, ContractError> {
-    let Some(document) = api.get("x-rentnerproxy-extensions") else {
+    check_ui_extensions_detailed(protocol, manifest, api)
+        .map_err(|_| ContractError::InvalidExtensions)
+}
+
+/// Check the extension declaration and report the first rejected field as a JSON Pointer.
+pub fn check_ui_extensions_detailed(
+    protocol: &ProtocolContracts,
+    manifest: &Value,
+    api: &Value,
+) -> Result<bool, UiExtensionError> {
+    let Some(document) = api.get(EXTENSIONS) else {
         return Ok(false);
     };
-    let invalid = ContractError::InvalidExtensions;
-    protocol
-        .validate("UiExtensions", document)
-        .map_err(|_| invalid)?;
+    protocol.validate_extension_document(document)?;
     if manifest.get("ui").is_none() {
-        return Err(invalid);
+        return Err(UiExtensionError::new(
+            format!("/{EXTENSIONS}"),
+            "missingAppUi",
+            "App manifest must declare a UI",
+        ));
     }
     let mut routes = HashSet::from(["overview"]);
     if let Some(declared) = api["x-rentnerproxy-ui"]["routes"].as_array() {
@@ -36,35 +90,103 @@ pub fn check_ui_extensions(
     let reads_hosts = manifest["capabilities"]
         .as_array()
         .is_some_and(|capabilities| capabilities.iter().any(is_host_read));
-    for extension in document["extensions"].as_array().into_iter().flatten() {
+    for (index, extension) in document["extensions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let error = |field, code, message| {
+            UiExtensionError::new(
+                format!("/{EXTENSIONS}/extensions/{index}/{field}"),
+                code,
+                message,
+            )
+        };
         if extension
             .get("permission")
             .is_some_and(|key| !key.as_str().is_some_and(|key| permissions.contains(key)))
         {
-            return Err(invalid);
+            return Err(error(
+                "permission",
+                "undeclaredPermission",
+                "Permission must be declared in the app manifest",
+            ));
         }
         let entry = extension["entry"].as_str().unwrap_or_default();
         if extension["target"] != "proxyHosts.table.column" {
             if !routes.contains(entry) {
-                return Err(invalid);
+                return Err(error(
+                    "entry",
+                    "undeclaredRoute",
+                    "Route must be declared in x-rentnerproxy-ui.routes or be overview",
+                ));
             }
             continue;
         }
         let post = &api["paths"][format!("/app/v1/api/{entry}").as_str()]["post"];
         let access = &post["x-rentnerproxy-access"];
+        if post["operationId"] != entry {
+            return Err(error(
+                "entry",
+                "undeclaredOperation",
+                "Column must name a POST operation at /app/v1/api/{entry} with the same operationId",
+            ));
+        }
+        if !reads_hosts {
+            return Err(error(
+                "entry",
+                "missingHostReadCapability",
+                "App manifest must declare proxy.hosts.read.v1 scoped to proxyHosts",
+            ));
+        }
+        let access_pointer = format!("/paths/~1app~1v1~1api~1{entry}/post/x-rentnerproxy-access");
+        let access_error = |suffix, code, message| {
+            UiExtensionError::new(format!("{access_pointer}{suffix}"), code, message)
+        };
+        protocol.validate_extension_schema("OperationAccess", access, &access_pointer)?;
+        if !access["permissionKey"]
+            .as_str()
+            .is_some_and(|key| permissions.contains(key))
+        {
+            return Err(access_error(
+                "/permissionKey",
+                "undeclaredPermission",
+                "Permission must be declared in the app manifest",
+            ));
+        }
+        if access.get("resource").is_some() {
+            return Err(access_error(
+                "/resource",
+                "unexpectedResource",
+                "Column operations authorize returned hosts through results",
+            ));
+        }
         let results = &access["results"];
-        let filters_hosts = post["operationId"] == entry
-            && protocol.validate("OperationAccess", access).is_ok()
-            && access["permissionKey"]
-                .as_str()
-                .is_some_and(|key| permissions.contains(key))
-            && access.get("resource").is_none()
-            && reads_hosts
-            && is_host_read(&results["capability"])
-            && results["listField"] == "cells"
-            && results["resourceIdField"] == "proxyHostId";
-        if !filters_hosts {
-            return Err(invalid);
+        for (field, valid, message) in [
+            (
+                "capability",
+                is_host_read(&results["capability"]),
+                "Expected proxy.hosts.read.v1 scoped to proxyHosts",
+            ),
+            (
+                "listField",
+                results["listField"] == "cells",
+                "Expected cells",
+            ),
+            (
+                "resourceIdField",
+                results["resourceIdField"] == "proxyHostId",
+                "Expected proxyHostId",
+            ),
+        ] {
+            if !valid {
+                return Err(access_error(
+                    &format!("/results/{field}"),
+                    "invalidHostResults",
+                    message,
+                ));
+            }
         }
     }
     Ok(true)

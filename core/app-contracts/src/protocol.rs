@@ -1,8 +1,9 @@
-use std::collections::{HashMap, hash_map::Entry};
+use std::collections::{HashMap, HashSet, hash_map::Entry};
 
-use jsonschema::Validator;
+use jsonschema::{ValidationError, Validator, error::ValidationErrorKind};
 use serde_json::{Number, Value};
 
+use crate::extensions::{EXTENSIONS, UiExtensionError};
 use crate::validation::{array, string, unique_strings};
 use crate::{ContractError, MAX_JSON_DEPTH, compile_schema, embedded_schema, validate_shape};
 
@@ -33,32 +34,54 @@ fn link_like(text: &str) -> bool {
 
 /// Unique entry IDs, the limit of each extension target, and cell actions that name a declared
 /// row action. The JSON Schema bounds the document itself.
-fn consistent_extensions(entries: &[Value]) -> bool {
-    let count = |target: &str| {
-        entries
-            .iter()
-            .filter(|entry| entry["target"] == target)
-            .count()
-    };
-    let actions: Vec<&str> = entries
+fn consistent_extensions(entries: &[Value]) -> Result<(), UiExtensionError> {
+    let actions: HashSet<&str> = entries
         .iter()
         .filter(|entry| entry["target"] == "proxyHosts.table.rowAction")
         .map(|entry| string(&entry["id"]))
         .collect();
-    unique_strings(entries.iter().map(|entry| string(&entry["id"])))
-        && count("app.page") <= 8
-        && count("proxyHosts.table.column") <= 2
-        && count("proxyHosts.table.rowAction") <= 4
-        && entries.iter().all(|entry| {
-            entry["target"] != "proxyHosts.table.column"
-                || entry
-                    .get("action")
-                    .is_none_or(|action| actions.contains(&string(action)))
-        })
+    let mut ids = HashSet::new();
+    let mut counts = HashMap::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let error = |field, code, message| {
+            UiExtensionError::new(
+                format!("/{EXTENSIONS}/extensions/{index}/{field}"),
+                code,
+                message,
+            )
+        };
+        if !ids.insert(string(&entry["id"])) {
+            return Err(error("id", "duplicateId", "Extension IDs must be unique"));
+        }
+        let target = string(&entry["target"]);
+        let (limit, message) = match target {
+            "app.page" => (8, "At most 8 app pages are allowed"),
+            "proxyHosts.table.column" => (2, "At most 2 proxy host table columns are allowed"),
+            "proxyHosts.table.rowAction" => (4, "At most 4 proxy host row actions are allowed"),
+            _ => unreachable!("validated extension target"),
+        };
+        let count = counts.entry(target).or_insert(0);
+        *count += 1;
+        if *count > limit {
+            return Err(error("target", "targetLimit", message));
+        }
+        if target == "proxyHosts.table.column"
+            && entry
+                .get("action")
+                .is_some_and(|action| !actions.contains(string(action)))
+        {
+            return Err(error(
+                "action",
+                "undeclaredAction",
+                "Column action must name a declared row action",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// UTF-8 length of the ECMAScript `JSON.stringify` form of decoded wire JSON.
-fn json_text_len(value: &Value) -> usize {
+pub(crate) fn json_text_len(value: &Value) -> usize {
     match value {
         Value::Null | Value::Bool(true) => 4,
         Value::Bool(false) => 5,
@@ -126,6 +149,104 @@ fn is_wire_json(value: &Value, depth: usize) -> bool {
     }
 }
 
+fn pointer_member(parent: &str, member: &str) -> String {
+    format!("{parent}/{}", member.replace('~', "~0").replace('/', "~1"))
+}
+
+fn extension_shape_error(
+    error: &ValidationError<'_>,
+    root: &str,
+    declaration: bool,
+) -> UiExtensionError {
+    use ValidationErrorKind as Kind;
+
+    let path = error.instance_path().as_str();
+    let location = format!("{root}{path}");
+    let (pointer, code, message) = match error.kind() {
+        Kind::OneOfNotValid { context } if declaration && error.instance().is_object() => {
+            let target = format!("{path}/target");
+            if error
+                .instance()
+                .get("target")
+                .and_then(Value::as_str)
+                .is_some()
+                && let Some(issue) = context
+                    .iter()
+                    .find(|issues| {
+                        !issues.iter().any(|issue| {
+                            issue.instance_path().as_str() == target
+                                && matches!(issue.kind(), Kind::Constant { .. })
+                        })
+                    })
+                    .and_then(|issues| issues.first())
+            {
+                return extension_shape_error(issue, root, declaration);
+            }
+            (
+                format!("{location}/target"),
+                "invalidTarget",
+                "Expected a supported extension target",
+            )
+        }
+        Kind::AnyOf { context } => {
+            if let Some(issue) = context
+                .iter()
+                .find(|issues| {
+                    !issues.iter().any(|issue| {
+                        issue.instance_path().as_str() == path
+                            && matches!(issue.kind(), Kind::Type { .. })
+                    })
+                })
+                .and_then(|issues| issues.first())
+            {
+                return extension_shape_error(issue, root, declaration);
+            }
+            let message = if declaration {
+                "Expected a label or a translation object"
+            } else {
+                "Value has the wrong JSON type for the access declaration"
+            };
+            (location, "invalidType", message)
+        }
+        Kind::Required { property } => (
+            pointer_member(&location, string(property)),
+            "missingField",
+            "Required field is missing",
+        ),
+        Kind::Constant { .. } if declaration && path == "/version" => (
+            location,
+            "unsupportedVersion",
+            "Expected extension catalog version 1.0.0",
+        ),
+        Kind::AdditionalProperties { unexpected } => (
+            unexpected.first().map_or_else(
+                || location.clone(),
+                |member| pointer_member(&location, member),
+            ),
+            "unexpectedField",
+            "Field is unsupported",
+        ),
+        Kind::Constant { .. } | Kind::Enum { .. } => {
+            (location, "invalidValue", "Expected a supported value")
+        }
+        Kind::MaxItems { .. } if declaration => {
+            (location, "entryLimit", "Too many extension entries")
+        }
+        Kind::Pattern { .. } => (
+            location,
+            "invalidFormat",
+            "Value does not match the required format",
+        ),
+        Kind::Type { .. } => (location, "invalidType", "Value has the wrong JSON type"),
+        _ => (
+            location,
+            "invalidShape",
+            "Value does not match the contract",
+        ),
+    };
+    UiExtensionError::new(pointer, code, message)
+}
+
 /// Offline validators for the app protocol document registry. Callers enforce
 /// input byte limits, reject duplicate JSON members during decoding, and verify
 /// authorization, peer identity, and runtime paths.
@@ -167,6 +288,11 @@ impl ProtocolContracts {
 
     /// Validate a document by its registered protocol schema name.
     pub fn validate(&self, name: &str, document: &Value) -> Result<(), ContractError> {
+        if name == "UiExtensions" {
+            return self
+                .validate_extension_document(document)
+                .map_err(|_| ContractError::InvalidShape);
+        }
         let validator = self
             .documents
             .get(name)
@@ -201,9 +327,6 @@ impl ProtocolContracts {
                     .map(|probe| string(&probe["hostId"])),
             )
         {
-            return Err(ContractError::InvalidShape);
-        }
-        if name == "UiExtensions" && !consistent_extensions(array(&document["extensions"])) {
             return Err(ContractError::InvalidShape);
         }
         if name == "HostTableCellsRequest"
@@ -272,6 +395,35 @@ impl ProtocolContracts {
             return Err(ContractError::InvalidShape);
         }
         Ok(())
+    }
+
+    pub(crate) fn validate_extension_document(
+        &self,
+        document: &Value,
+    ) -> Result<(), UiExtensionError> {
+        self.validate_extension_schema("UiExtensions", document, &format!("/{EXTENSIONS}"))?;
+        consistent_extensions(array(&document["extensions"]))
+    }
+
+    pub(crate) fn validate_extension_schema(
+        &self,
+        name: &str,
+        document: &Value,
+        root: &str,
+    ) -> Result<(), UiExtensionError> {
+        if !is_wire_json(document, 0) {
+            return Err(UiExtensionError::new(
+                root,
+                "invalidJson",
+                "JSON exceeds the contract's depth or number bounds",
+            ));
+        }
+        let validator = self.documents.get(name).ok_or_else(|| {
+            UiExtensionError::new(root, "invalidSchema", "Extension contract is unavailable")
+        })?;
+        validator
+            .validate(document)
+            .map_err(|error| extension_shape_error(&error, root, name == "UiExtensions"))
     }
 }
 
