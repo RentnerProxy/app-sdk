@@ -11,6 +11,7 @@ const { remoteMutationRecord } = await import('../../contracts/v1/ui-kit.ts')
 const {
     AppUiProblem,
     AppUiRenderError,
+    connectAppUi,
     createRemoteUiConnection,
     defineUiKitElements,
 } = await import('../../packages/app-ui/src/index.ts')
@@ -322,6 +323,79 @@ describe('remote rendering through the UI bridge', () => {
             route: 'history',
         })
     })
+
+    test('rejects invalid call payloads and toasts before sending them', async () => {
+        const platform = fakeHost()
+        const client = connectAppUi({
+            host: platform.host,
+            nonce: 'frame-nonce',
+        })
+        cleanup = () => {
+            client.close()
+            platform.close()
+        }
+        platform.bootstrap()
+        await settle()
+
+        await expect(
+            client.call('save-policy', { hosts: [undefined] }),
+        ).rejects.toThrow(/Invalid UI call payload/)
+        await expect(
+            client.call('save-policy', { host: undefined }),
+        ).rejects.toThrow(/Invalid UI call payload/)
+        await expect(
+            client.call('save-policy', { body: '🛰'.repeat(262_144) }),
+        ).rejects.toThrow(/bridge limits/)
+        expect(() =>
+            client.toast({ tone: 'info', text: 'a'.repeat(501) }),
+        ).toThrow(/Invalid UI toast text/)
+        expect(() =>
+            client.toast({
+                tone: 'info',
+                heading: 'a'.repeat(121),
+                text: 'Saved',
+            }),
+        ).toThrow(/Invalid UI toast heading/)
+        expect(() =>
+            client.toast({ tone: 'info', text: 'Line\nbreak' }),
+        ).toThrow(/Invalid UI toast text/)
+        await settle()
+        expect(platform.received.map(({ type }) => type)).toEqual(['connected'])
+        client.toast({ tone: 'info', text: '🛰'.repeat(500) })
+        await settle()
+        expect(platform.received.at(-1)).toMatchObject({
+            type: 'toast',
+            text: '🛰'.repeat(500),
+        })
+    })
+
+    test('unavailable identifies the actual bridge request', async () => {
+        const platform = fakeHost()
+        const client = connectAppUi({
+            host: platform.host,
+            nonce: 'frame-nonce',
+        })
+        cleanup = () => {
+            client.close()
+            platform.close()
+        }
+        platform.bootstrap()
+        await settle()
+        const result = client
+            .call('read-status')
+            .catch((error: unknown) => error)
+        await settle()
+        const request = platform.received.find(
+            ({ type }) => type === 'apiRequest',
+        )
+        expect(request?.requestId).toMatch(/^[a-f0-9]{32}$/u)
+        client.close()
+        expect(await result).toMatchObject({
+            status: 503,
+            code: 'unavailable',
+            requestId: request?.requestId,
+        })
+    })
 })
 
 describe('remote UI connection', () => {
@@ -438,7 +512,7 @@ describe('remote UI connection', () => {
         expect(sent.map((batch) => batch.length)).toEqual([1000, 1])
     })
 
-    test('applies the platform tree rules and still sends what came before a rejection', async () => {
+    test('rejects a whole batch and keeps the previous tree intact', async () => {
         const sent: unknown[][] = []
         const remote = createRemoteUiConnection((batch) =>
             sent.push([...batch]),
@@ -457,7 +531,10 @@ describe('remote UI connection', () => {
             ]),
         ).toThrow(/<ui-badge> does not accept this tone/)
         await Promise.resolve()
-        // The badge was accepted before the update failed, so the platform still hears of it.
+        expect(sent).toEqual([])
+        // The rejected insertion left no node behind and can be sent in a later batch.
+        remote.connection.mutate([[0, '~', badge, 0]])
+        await Promise.resolve()
         expect(sent).toEqual([[[0, '~', badge, 0]]])
 
         expect(() =>
@@ -497,6 +574,81 @@ describe('remote UI connection', () => {
         expect(() =>
             remote.connection.mutate([[3, '1', 'slot', 'footer', 2]]),
         ).toThrow(/the root does not hold <ui-badge> there/)
+    })
+
+    test('rejects lone surrogates in both inserted and updated text', () => {
+        const sent: unknown[][] = []
+        const remote = createRemoteUiConnection((batch) => {
+            sent.push([...batch])
+        })
+        expect(() =>
+            remote.connection.mutate([
+                [
+                    0,
+                    '~',
+                    {
+                        id: '1',
+                        type: 1,
+                        element: 'ui-text',
+                        children: [{ id: '2', type: 3, data: '\ud800' }],
+                    },
+                    0,
+                ],
+            ]),
+        ).toThrow(/valid Unicode/)
+        const element = {
+            id: '1',
+            type: 1 as const,
+            element: 'ui-text',
+            children: [{ id: '2', type: 3 as const, data: '🛰' }],
+        }
+        remote.connection.mutate([[0, '~', element, 0]])
+        remote.flush()
+        expect(sent).toHaveLength(1)
+        sent.length = 0
+        expect(() =>
+            remote.connection.mutate([
+                [2, '2', 'Before'],
+                [2, '2', '\udfff'],
+                [2, '2', 'After'],
+            ]),
+        ).toThrow(/valid Unicode/)
+        remote.flush()
+        expect(sent).toEqual([])
+        remote.connection.mutate([[2, '2', '🛰']])
+        remote.flush()
+        expect(sent).toEqual([[[2, '2', '🛰']]])
+    })
+
+    test('splits large Unicode updates by the serialized bridge byte limit', () => {
+        const sent: unknown[][] = []
+        const remote = createRemoteUiConnection((batch) => {
+            sent.push([...batch])
+        })
+        remote.connection.mutate([
+            [
+                0,
+                '~',
+                {
+                    id: '1',
+                    type: 1,
+                    element: 'ui-text',
+                    children: [{ id: '2', type: 3, data: 'Initial' }],
+                },
+                0,
+            ],
+        ])
+        remote.flush()
+        sent.length = 0
+
+        const update: [2, string, string] = [2, '2', '🛰'.repeat(10_000)]
+        remote.connection.mutate(Array.from({ length: 106 }, () => update))
+        remote.flush()
+        expect(sent.map((batch) => batch.length)).toEqual([104, 2])
+        for (const batch of sent) {
+            const bytes = new TextEncoder().encode(JSON.stringify(batch))
+            expect(bytes.length).toBeLessThanOrEqual(4 * 1_048_576)
+        }
     })
 
     test('defines every UI kit element once, without event callbacks for properties like open', () => {

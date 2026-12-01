@@ -20,6 +20,7 @@ import {
     type UiKitElement,
 } from '@rentnerproxy/app-contracts'
 import { remoteMutationRecord } from '@rentnerproxy/app-contracts/schemas'
+import { maxRemoteBatchBytes, wireJsonBytes } from './wire.ts'
 
 type Listener = (detail: unknown) => unknown
 type WireNode =
@@ -44,12 +45,21 @@ type NodeState =
     | {
           readonly kind: 'element'
           readonly element: UiKitElement | null
-          properties: Readonly<Record<string, unknown>>
-          slot: string | undefined
-          readonly children: string[]
+          readonly properties: Readonly<Record<string, unknown>>
+          readonly slot: string | undefined
+          readonly children: readonly string[]
       }
     | { readonly kind: 'text' | 'comment' }
 type Registration = readonly [id: string, event: string, listener: Listener]
+type Tree = {
+    readonly listeners: Map<string, Map<string, Listener>>
+    readonly nodes: Map<string, NodeState>
+    readonly parents: Map<string, string>
+}
+type CheckedRecord = { wire: WireRecord; bytes: number }
+
+// Each tree layer nests a node and its children array, with room for record properties.
+const maxRemoteBatchDepth = 2 * uiKitLimits.depth + 16
 
 function isListener(value: unknown): value is Listener {
     return typeof value === 'function'
@@ -89,7 +99,12 @@ function reject(record: WireRecord, reason: string): never {
 function wireNode(
     node: RemoteNodeSerialization,
     registrations: Registration[],
+    level = 1,
 ): WireNode {
+    if (level > uiKitLimits.depth)
+        throw new AppUiRenderError(
+            `The platform would reject a tree deeper than ${uiKitLimits.depth}`,
+        )
     if (node.type !== NODE_TYPE_ELEMENT)
         return { id: node.id, type: node.type, data: node.data }
     const properties = Object.fromEntries(
@@ -118,7 +133,9 @@ function wireNode(
                   ),
               }
             : {}),
-        children: node.children.map((child) => wireNode(child, registrations)),
+        children: node.children.map((child) =>
+            wireNode(child, registrations, level + 1),
+        ),
     }
 }
 
@@ -157,45 +174,58 @@ function label(element: UiKitElement | null) {
 /**
  * The bridge side of Remote DOM. It turns Remote DOM's mutation records into the UI bridge's wire
  * records, keeps listener functions in the sandbox and sends only flags, and sends each task's
- * records as batches of at most the catalog's records per message. Every record passes the
- * contract and the rules the platform applies to its tree: allowed children and slots, each
+ * records in messages within the platform's wire limits. All records from a mutation pass the
+ * contract and the rules the platform applies to its tree before any is queued: allowed children and slots, each
  * element's properties after the update, its events, the depth and the node count. A record the
  * platform would reject throws an `AppUiRenderError` in the app instead of retiring the frame.
  */
 export function createRemoteUiConnection(
     send: (records: readonly WireRecord[]) => void,
 ) {
-    const listeners = new Map<string, Map<string, Listener>>()
-    const nodes = new Map<string, NodeState>([
-        [
-            ROOT_ID,
-            {
-                kind: 'element',
-                element: null,
-                properties: {},
-                slot: undefined,
-                children: [],
-            },
-        ],
-    ])
-    const parents = new Map<string, string>()
-    let queue: WireRecord[] = []
+    let currentTree: Tree = {
+        listeners: new Map(),
+        nodes: new Map([
+            [
+                ROOT_ID,
+                {
+                    kind: 'element',
+                    element: null,
+                    properties: {},
+                    slot: undefined,
+                    children: [],
+                },
+            ],
+        ]),
+        parents: new Map(),
+    }
+    let queue: CheckedRecord[] = []
     let scheduled = false
 
     function flush() {
         scheduled = false
         const records = queue
         queue = []
-        for (
-            let start = 0;
-            start < records.length;
-            start += uiKitLimits.recordsPerMessage
-        )
-            send(records.slice(start, start + uiKitLimits.recordsPerMessage))
+        let batch: WireRecord[] = []
+        let bytes = 2
+        for (const record of records) {
+            if (
+                batch.length === uiKitLimits.recordsPerMessage ||
+                bytes + Number(batch.length > 0) + record.bytes >
+                    maxRemoteBatchBytes
+            ) {
+                send(batch)
+                batch = []
+                bytes = 2
+            }
+            bytes += Number(batch.length > 0) + record.bytes
+            batch.push(record.wire)
+        }
+        if (batch.length > 0) send(batch)
     }
 
-    function listen(id: string, event: string, listener: unknown) {
-        const events = listeners.get(id) ?? new Map<string, Listener>()
+    function listen(tree: Tree, id: string, event: string, listener: unknown) {
+        const { listeners } = tree
+        const events = new Map(listeners.get(id))
         if (isListener(listener)) {
             events.set(event, listener)
             listeners.set(id, events)
@@ -203,18 +233,20 @@ export function createRemoteUiConnection(
         }
         events.delete(event)
         if (events.size === 0) listeners.delete(id)
+        else listeners.set(id, events)
     }
 
-    function forget(id: string) {
+    function forget(tree: Tree, id: string) {
+        const { nodes, parents, listeners } = tree
         const state = nodes.get(id)
         listeners.delete(id)
         nodes.delete(id)
         parents.delete(id)
         if (state?.kind === 'element')
-            for (const child of state.children) forget(child)
+            for (const child of state.children) forget(tree, child)
     }
 
-    function depth(id: string) {
+    function depth(parents: Tree['parents'], id: string) {
         let levels = 0
         for (
             let current = parents.get(id);
@@ -225,19 +257,20 @@ export function createRemoteUiConnection(
         return levels
     }
 
-    // Checks one inserted subtree like the platform and returns its states, without storing them.
+    // Checks and stores each node of an inserted subtree in the draft.
     function admit(
+        tree: Tree,
         record: WireRecord,
         parent: NodeState & { kind: 'element' },
         node: WireNode,
         level: number,
-        admitted: [string, string, NodeState][],
         parentId: string,
     ) {
+        const { nodes, parents } = tree
         if (level > uiKitLimits.depth)
             reject(record, `the tree is deeper than ${uiKitLimits.depth}`)
         if (nodes.has(node.id)) reject(record, `node ${node.id} exists`)
-        if (nodes.size - 1 + admitted.length >= uiKitLimits.nodes)
+        if (nodes.size - 1 >= uiKitLimits.nodes)
             reject(record, `the tree has more than ${uiKitLimits.nodes} nodes`)
         if (node.type !== NODE_TYPE_ELEMENT) {
             if (
@@ -245,11 +278,10 @@ export function createRemoteUiConnection(
                 !uiKitAccepts(parent.element, 'text')
             )
                 reject(record, `${label(parent.element)} holds no text`)
-            admitted.push([
-                node.id,
-                parentId,
-                { kind: node.type === NODE_TYPE_TEXT ? 'text' : 'comment' },
-            ])
+            nodes.set(node.id, {
+                kind: node.type === NODE_TYPE_TEXT ? 'text' : 'comment',
+            })
+            parents.set(node.id, parentId)
             return
         }
         if (!isUiKitElement(node.element))
@@ -271,20 +303,22 @@ export function createRemoteUiConnection(
             slot,
             children: node.children.map((child) => child.id),
         }
-        admitted.push([node.id, parentId, state])
+        nodes.set(node.id, state)
+        parents.set(node.id, parentId)
         for (const child of node.children)
-            admit(record, state, child, level + 1, admitted, node.id)
+            admit(tree, record, state, child, level + 1, node.id)
     }
 
-    function elementAt(record: WireRecord, id: string) {
+    function elementAt(nodes: Tree['nodes'], record: WireRecord, id: string) {
         const state = nodes.get(id)
         if (state?.kind !== 'element' || state.element === null)
             reject(record, `node ${id} is no UI kit element`)
-        return { ...state, element: state.element, state }
+        return { ...state, element: state.element }
     }
 
-    // Applies one checked record to the sandbox's copy, or throws before changing it.
-    function apply(record: WireRecord) {
+    // Apply one checked record to the batch's draft tree.
+    function apply(tree: Tree, record: WireRecord) {
+        const { nodes, parents } = tree
         switch (record[0]) {
             case MUTATION_TYPE_INSERT_CHILD: {
                 const [, parentId, node, index] = record
@@ -293,20 +327,16 @@ export function createRemoteUiConnection(
                     reject(record, `node ${parentId} holds no children`)
                 if (index > parent.children.length)
                     reject(record, `index ${index} is past the end`)
-                const admitted: [string, string, NodeState][] = []
                 admit(
+                    tree,
                     record,
                     parent,
                     node,
-                    depth(parentId) + 1,
-                    admitted,
+                    depth(parents, parentId) + 1,
                     parentId,
                 )
-                for (const [id, parentOf, state] of admitted) {
-                    nodes.set(id, state)
-                    parents.set(id, parentOf)
-                }
-                parent.children.splice(index, 0, node.id)
+                const children = parent.children.toSpliced(index, 0, node.id)
+                nodes.set(parentId, { ...parent, children })
                 return
             }
             case MUTATION_TYPE_REMOVE_CHILD: {
@@ -318,8 +348,9 @@ export function createRemoteUiConnection(
                         : undefined
                 if (parent?.kind !== 'element' || removed === undefined)
                     reject(record, `node ${parentId} has no child ${index}`)
-                parent.children.splice(index, 1)
-                forget(removed)
+                const children = parent.children.toSpliced(index, 1)
+                nodes.set(parentId, { ...parent, children })
+                forget(tree, removed)
                 return
             }
             case MUTATION_TYPE_UPDATE_TEXT: {
@@ -330,7 +361,7 @@ export function createRemoteUiConnection(
             }
             default: {
                 const [, id, name, value, kind] = record
-                const target = elementAt(record, id)
+                const target = elementAt(nodes, record, id)
                 if (kind === UPDATE_PROPERTY_TYPE_EVENT_LISTENER) {
                     if (
                         !uiKitCatalog[target.element].events.some(
@@ -358,13 +389,13 @@ export function createRemoteUiConnection(
                             record,
                             `${label(parentElement)} does not hold <${target.element}> there`,
                         )
-                    target.state.slot = slot
+                    nodes.set(id, { ...target, slot })
                     return
                 }
                 // Null clears a property, unless the element accepts null for it, as on the platform.
                 const assigned = { ...target.properties, [name]: value }
                 if (parseUiKitProperties(target.element, assigned).success) {
-                    target.state.properties = assigned
+                    nodes.set(id, { ...target, properties: assigned })
                     return
                 }
                 const cleared = Object.fromEntries(
@@ -378,44 +409,67 @@ export function createRemoteUiConnection(
                         record,
                         `<${target.element}> does not accept this ${name}`,
                     )
-                target.state.properties = cleared
+                nodes.set(id, { ...target, properties: cleared })
             }
         }
     }
 
     const connection: RemoteConnection = {
         mutate(records) {
-            try {
-                for (const record of records) {
-                    const registrations: Registration[] = []
-                    const wire = wireRecord(record, registrations)
-                    const checked = remoteMutationRecord.safeParse(wire)
-                    if (!checked.success)
-                        reject(
-                            wire,
-                            checked.error.issues
-                                .map(
-                                    (issue: {
-                                        path: PropertyKey[]
-                                        message: string
-                                    }) =>
-                                        `${issue.path.map(String).join('.') || 'record'}: ${issue.message}`,
-                                )
-                                .join('; '),
-                        )
-                    apply(wire)
-                    for (const [id, event, listener] of registrations)
-                        listen(id, event, listener)
-                    if (wire[0] === 3 && wire[4] === 3 && wire[3] === null)
-                        listen(wire[1], wire[2], undefined)
-                    queue.push(wire)
+            if (records.length === 0) return
+            const draft: Tree = {
+                listeners: new Map(currentTree.listeners),
+                nodes: new Map(currentTree.nodes),
+                parents: new Map(currentTree.parents),
+            }
+            const accepted: CheckedRecord[] = []
+            for (const record of records) {
+                const registrations: Registration[] = []
+                const unsigned = wireRecord(record, registrations)
+                let wire: WireRecord
+                try {
+                    // Property values can be mutable. Queue the exact snapshot we checked.
+                    wire = structuredClone(unsigned)
+                } catch {
+                    reject(
+                        unsigned,
+                        'record must contain only serializable wire JSON',
+                    )
                 }
-            } finally {
-                // Records accepted before a rejected one still reach the platform.
-                if (!scheduled && queue.length > 0) {
-                    scheduled = true
-                    queueMicrotask(flush)
-                }
+                // Account for the enclosing array when measuring this record.
+                const bytes = wireJsonBytes(
+                    wire,
+                    maxRemoteBatchBytes - 2,
+                    maxRemoteBatchDepth - 1,
+                )
+                if (bytes === undefined)
+                    reject(
+                        wire,
+                        'record must contain valid Unicode and fit the wire JSON limits',
+                    )
+                const checked = remoteMutationRecord.safeParse(wire)
+                if (!checked.success)
+                    reject(
+                        wire,
+                        checked.error.issues
+                            .map(
+                                (issue) =>
+                                    `${issue.path.map(String).join('.') || 'record'}: ${issue.message}`,
+                            )
+                            .join('; '),
+                    )
+                apply(draft, wire)
+                for (const [id, event, listener] of registrations)
+                    listen(draft, id, event, listener)
+                if (wire[0] === 3 && wire[4] === 3 && wire[3] === null)
+                    listen(draft, wire[1], wire[2], undefined)
+                accepted.push({ wire, bytes })
+            }
+            currentTree = draft
+            for (const record of accepted) queue.push(record)
+            if (!scheduled) {
+                scheduled = true
+                queueMicrotask(flush)
             }
         },
         call() {
@@ -427,7 +481,7 @@ export function createRemoteUiConnection(
         connection,
         /** Calls the listener of a node for an event the platform reported. */
         dispatch(node: string, event: string, detail: unknown) {
-            return listeners.get(node)?.get(event)?.(detail)
+            return currentTree.listeners.get(node)?.get(event)?.(detail)
         },
         /** Sends the records queued in this task at once, as the end of the task would. */
         flush,

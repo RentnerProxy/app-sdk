@@ -216,16 +216,24 @@ const remoteEvent = z
         'UI bridge 1.3.0 and newer: the host reports an event of a remote element whose listener the app declared. The SDK runtime calls the listener the app registered; detail is plain JSON of at most 64 KiB.',
     )
 
+export const uiToast = z.strictObject({
+    tone: z.enum(['success', 'error', 'info', 'warning']),
+    heading: z
+        .string()
+        .regex(/^[^\p{Cc}\p{Cs}]{1,120}$/u, {
+            error: 'Use 1 to 120 Unicode characters without controls.',
+        })
+        .optional(),
+    text: z.string().regex(/^[^\p{Cc}\p{Cs}]{1,500}$/u, {
+        error: 'Use 1 to 500 Unicode characters without controls.',
+    }),
+})
+
 const toast = z
     .strictObject({
         type: z.literal('toast'),
         ...binding,
-        tone: z.enum(['success', 'error', 'info', 'warning']),
-        heading: z
-            .string()
-            .regex(/^[^\p{Cc}\p{Cs}]{1,120}$/u)
-            .optional(),
-        text: z.string().regex(/^[^\p{Cc}\p{Cs}]{1,500}$/u),
+        ...uiToast.shape,
     })
     .describe(
         'UI bridge 1.3.0 and newer: the app asks the host for a toast. The host names the app in it and limits how many it shows.',
