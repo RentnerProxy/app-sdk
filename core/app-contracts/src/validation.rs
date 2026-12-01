@@ -38,7 +38,7 @@ fn ordered_range(range: &Value) -> bool {
 }
 
 /// The numeric order of a protocol version of major 1 such as `1.1.0`, or `None` for anything else.
-fn protocol_order(available: &str) -> Option<u64> {
+pub(super) fn protocol_order(available: &str) -> Option<u64> {
     fn valid_component(part: &str) -> bool {
         !part.is_empty()
             && part.len() <= 6

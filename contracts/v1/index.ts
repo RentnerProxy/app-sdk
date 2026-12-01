@@ -20,6 +20,7 @@ export {
     parseCatalog,
     parseProtocolDocument,
     parsePublication,
+    validateAppUi,
     type ManifestEnvironment,
     type NegotiatedVersions,
     type ProtocolOffer,

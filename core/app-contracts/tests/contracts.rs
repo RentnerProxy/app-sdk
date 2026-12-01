@@ -380,13 +380,20 @@ fn shared_extension_fixtures_agree_with_the_typescript_checker() {
     let protocol = ProtocolContracts::new().unwrap();
     let cases = fixtures["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for case in cases {
+    for case in cases
+        .iter()
+        .chain(fixtures["resultPolicyCases"].as_array().unwrap())
+    {
         let mut manifest = FIXTURES["manifest"].clone();
         for member in ["permissions", "capabilities"] {
             if let Some(value) = case.get(member) {
                 manifest[member] = value.clone();
             }
         }
+        manifest["requires"]["platformApi"] = case["platformApi"]
+            .as_str()
+            .unwrap_or(">=1.1.0 <2.0.0")
+            .into();
         if case["withoutUi"] == true {
             manifest.as_object_mut().unwrap().remove("ui");
             manifest["requires"]
@@ -396,6 +403,14 @@ fn shared_extension_fixtures_agree_with_the_typescript_checker() {
         }
         CONTRACTS.validate_manifest(&manifest).unwrap();
         let mut api = fixtures["api"].clone();
+        if case["resultOnly"] == true {
+            let path = "/app/v1/api/get-host-cells";
+            let mut operation = api["paths"][path].clone();
+            if let Some(response) = case.get("response") {
+                operation["post"]["responses"]["200"] = response.clone();
+            }
+            api["paths"] = json!({path: operation});
+        }
         if !case["extensions"].is_null() {
             api["x-rentnerproxy-extensions"] = case["extensions"].clone();
         }

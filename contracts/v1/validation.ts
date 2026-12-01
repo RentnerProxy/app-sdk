@@ -6,6 +6,7 @@ import {
     releaseDistribution,
 } from './catalog.ts'
 import { appManifest } from './manifest.ts'
+import { checkResultPolicies, objectMember } from './operation-results.ts'
 import { v1ProtocolVersion } from './primitives.ts'
 import { approval, candidate, publication } from './publication.ts'
 import { protocolSchemas } from './schemas.ts'
@@ -460,27 +461,40 @@ function extensionError(message: string): never {
     throw new ContractError('invalidExtensions', message)
 }
 
-function objectMember(value: unknown, key: string): unknown {
-    return value !== null &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        Object.hasOwn(value, key)
-        ? (Reflect.get(value, key) as unknown)
-        : undefined
-}
-
 /**
- * Check the `x-rentnerproxy-extensions` member of an app's OpenAPI document against its manifest
- * and the document itself. Returns the extensions, or undefined when the app declares none.
- * Pages and row actions open declared routes, permissions come from the manifest, and every
- * column operation filters its cells per proxy host, so the platform can drop the cells a user
- * may not see.
+ * Check UI extensions and result policies in an app's OpenAPI document against its manifest.
+ * Returns the extensions, or undefined when the app declares none.
  */
 export function checkUiExtensions(
     manifestInput: unknown,
     apiInput: unknown,
 ): UiExtensions | undefined {
     const manifest = parseAppManifest(manifestInput)
+    return validateUiContract(manifest, apiInput)
+}
+
+/** Validate an app's manifest and OpenAPI UI declarations before building the app. */
+export function validateAppUi(
+    manifestInput: unknown,
+    apiInput: unknown,
+): AppManifest {
+    const manifest = parseAppManifest(manifestInput)
+    validateUiContract(manifest, apiInput)
+    return manifest
+}
+
+function validateUiContract(manifest: AppManifest, apiInput: unknown) {
+    const extensions = checkExtensionDeclarations(manifest, apiInput)
+    const [minimumPlatformApi] = rangeBounds(manifest.requires.platformApi)
+    checkResultPolicies(
+        apiInput,
+        minimumPlatformApi >= versionNumber('1.1.0'),
+        extensionError,
+    )
+    return extensions
+}
+
+function checkExtensionDeclarations(manifest: AppManifest, apiInput: unknown) {
     const declared = objectMember(apiInput, 'x-rentnerproxy-extensions')
     if (declared === undefined) return undefined
     if (!isWireJson(declared) || !z.safeParse(uiExtensions, declared).success)

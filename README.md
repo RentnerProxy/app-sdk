@@ -260,6 +260,19 @@ An app declares the operations its UI may call in the OpenAPI document that the 
       that lists `resourceIdField` in `required` and declares it as `type: "string"`.
     - Local `$ref` references are resolved before the check.
 
+Call `validateAppUi` before compiling or packaging an app. Pass the manifest with the target and source filled in,
+and the decoded OpenAPI document named by the manifest. The function returns the validated manifest and throws a
+`ContractError` on invalid UI extensions or result policies, including result policies in apps without extensions.
+
+```ts
+import { validateAppUi } from '@rentnerproxy/app-contracts'
+
+validateAppUi(
+    { ...appConfig, target, source },
+    await Bun.file('api/openapi.json').json(),
+)
+```
+
 ## Development
 
 Use Bun 1.4.5 and the Rust toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml).

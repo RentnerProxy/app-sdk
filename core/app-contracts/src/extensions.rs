@@ -1,3 +1,5 @@
+mod results;
+
 use std::{collections::HashSet, fmt};
 
 use serde_json::Value;
@@ -47,8 +49,8 @@ pub fn ui_extensions_bytes(api: &Value) -> Option<usize> {
     api.get(EXTENSIONS).map(crate::protocol::json_text_len)
 }
 
-/// Check the `x-rentnerproxy-extensions` member of an app's OpenAPI document against the app's
-/// already validated manifest. Returns `Ok(false)` when the app declares no extensions.
+/// Check UI extensions and result policies in an app's OpenAPI document against its already
+/// validated manifest. Returns `Ok(false)` when the app declares no extensions.
 ///
 /// Pages and row actions open declared routes, permissions come from the manifest, and every
 /// column operation filters its cells per proxy host, so the platform can drop the cells a user
@@ -62,8 +64,18 @@ pub fn check_ui_extensions(
         .map_err(|_| ContractError::InvalidExtensions)
 }
 
-/// Check the extension declaration and report the first rejected field as a JSON Pointer.
+/// Check UI declarations and report the first rejected field as a JSON Pointer.
 pub fn check_ui_extensions_detailed(
+    protocol: &ProtocolContracts,
+    manifest: &Value,
+    api: &Value,
+) -> Result<bool, UiExtensionError> {
+    let declared = check_extension_declarations(protocol, manifest, api)?;
+    results::check(manifest, api)?;
+    Ok(declared)
+}
+
+fn check_extension_declarations(
     protocol: &ProtocolContracts,
     manifest: &Value,
     api: &Value,
