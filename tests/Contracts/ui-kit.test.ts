@@ -188,7 +188,11 @@ describe('shared UI kit fixtures', () => {
         valid,
     } of uiKitFixtures.textLengthCases) {
         test(title, () => {
-            const record: [2, string, string] = [2, '1', character.repeat(count)]
+            const record: [2, string, string] = [
+                2,
+                '1',
+                character.repeat(count),
+            ]
             if (valid)
                 expect(
                     parseProtocolDocument('RemoteMutationRecord', record),
