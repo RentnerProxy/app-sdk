@@ -153,10 +153,10 @@ describe('release notes', () => {
 
     test('render packages, changes, contributors and the comparison', () => {
         const notes = renderNotes({
-            tag: 'v1.1.0',
+            tag: 'v1.9.0',
             revision,
             publishedAt: new Date('2026-11-28T12:00:00Z'),
-            previous: 'v1.0.0',
+            previous: 'v1.8.1',
             pullRequests: [
                 pr(3, 'feat: export the Zod schemas'),
                 pr(2, 'chore(deps): Bump jsonschema', ['dependencies']),
@@ -164,17 +164,18 @@ describe('release notes', () => {
         })
         expect(notes.startsWith(`${START}\n${PUBLISHED}`)).toBe(true)
         expect(notes).toContain('stable-release-banner.png')
-        expect(notes).toContain('# 🚀 RentnerProxy App SDK `v1.1.0`')
+        expect(notes).toContain('# 🚀 RentnerProxy App SDK `v1.9.0`')
         expect(notes).toContain(
             '> **Stable Release** · Published **28 November 2026**',
         )
         expect(notes).toContain(
-            'Compatible with every earlier 1.x release of the contract.',
+            'Review the package and contract changes below before upgrading.',
         )
-        expect(notes).toContain('`cargo add rentnerproxy-app-contracts@1.1.0`')
+        expect(notes).toContain('`cargo add rentnerproxy-app-contracts@1.9.0`')
         expect(notes).toContain(
-            '`npm install @rentnerproxy/app-contracts@1.1.0`',
+            '`npm install @rentnerproxy/app-contracts@1.9.0`',
         )
+        expect(notes).toContain('`npm install @rentnerproxy/app-ui@1.9.0`')
         expect(notes).toContain(
             '## ✨ New Features\n\n- **Export the Zod schemas** [#3](https://github.com/RentnerProxy/app-sdk/pull/3)',
         )
@@ -182,7 +183,7 @@ describe('release notes', () => {
         expect(notes).toContain('title="@RentnerKev"')
         expect(notes).not.toContain('dependabot')
         expect(notes).toContain(
-            '[v1.0.0...v1.1.0](https://github.com/RentnerProxy/app-sdk/compare/v1.0.0...v1.1.0)',
+            '[v1.8.1...v1.9.0](https://github.com/RentnerProxy/app-sdk/compare/v1.8.1...v1.9.0)',
         )
         expect(notes.endsWith(END)).toBe(true)
     })
