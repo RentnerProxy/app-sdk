@@ -1,5 +1,6 @@
 mod cargo;
 mod jsonc;
+mod manifests;
 
 pub(crate) use cargo::{
     LOCK_LIMIT as CARGO_LOCK_LIMIT, LOCK_PATH as CARGO_LOCK_PATH, read as read_cargo_lock,
@@ -36,6 +37,12 @@ static INTEGRITY: LazyLock<Regex> =
 struct AdmitInput {
     directory: PathBuf,
     output_directory: PathBuf,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CargoManifestsInput {
+    directory: PathBuf,
 }
 
 fn invalid(message: &str) -> io::Error {
@@ -225,6 +232,7 @@ fn admit(input: AdmitInput) -> io::Result<Value> {
     };
     let manifest = Value::Object(package_manifest(&parse_json(jsonc::strip_bom(&package))?)?);
     let needs_install = has_dependencies(&manifest)?;
+    manifests::validate_if_present(&input.directory.join("core"))?;
     let cargo = read_cargo_lock(&input.directory)?;
     let mut identities = json!({
         "packageSha256": digest(&package),
@@ -257,6 +265,11 @@ fn admit(input: AdmitInput) -> io::Result<Value> {
 pub fn execute(operation: &str, input: Value) -> io::Result<Value> {
     match operation {
         "admit" => admit(serde_json::from_value(input)?),
+        "validate-cargo-manifests" => {
+            let input: CargoManifestsInput = serde_json::from_value(input)?;
+            manifests::validate(&input.directory)?;
+            Ok(Value::Null)
+        }
         _ => Err(invalid("Unknown dependency operation")),
     }
 }

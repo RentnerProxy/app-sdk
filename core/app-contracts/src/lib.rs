@@ -8,7 +8,9 @@ use std::{error::Error, fmt};
 use jsonschema::Validator;
 use serde_json::Value;
 
-pub use extensions::check_ui_extensions;
+pub use extensions::{
+    UiExtensionError, check_ui_extensions, check_ui_extensions_detailed, ui_extensions_bytes,
+};
 pub use http::{
     DEFAULT_DEADLINE_MS, HttpDescriptor, HttpMethod, HttpOperation, HttpRequest,
     HttpRequestOptions, HttpSocket, MAX_DEADLINE_MS, MAX_JSON_BYTES, MAX_JSON_DEPTH,

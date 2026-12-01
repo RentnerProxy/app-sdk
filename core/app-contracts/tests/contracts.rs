@@ -410,5 +410,15 @@ fn shared_extension_fixtures_agree_with_the_typescript_checker() {
             "{}",
             case["name"].as_str().unwrap()
         );
+        if let Some(expected) = case.get("issue") {
+            let issue = rentnerproxy_app_contracts::check_ui_extensions_detailed(
+                &protocol, &manifest, &api,
+            )
+            .unwrap_err();
+            assert_eq!(
+                json!({"pointer": issue.pointer, "code": issue.code}),
+                *expected
+            );
+        }
     }
 }

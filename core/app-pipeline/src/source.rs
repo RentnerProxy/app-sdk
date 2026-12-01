@@ -26,6 +26,7 @@ struct GitTree {
 #[derive(Deserialize)]
 struct TreeEntry {
     sha: String,
+    mode: String,
     #[serde(rename = "type")]
     kind: EntryKind,
     #[serde(default, deserialize_with = "optional_size")]
@@ -80,6 +81,12 @@ fn check_tree(input: TreeInput) -> io::Result<Value> {
     let mut seen = HashSet::new();
     let mut blobs = Vec::new();
     for entry in tree.tree {
+        if !matches!(
+            (entry.mode.as_str(), &entry.kind),
+            ("100644" | "100755", EntryKind::Blob) | ("040000", EntryKind::Tree)
+        ) {
+            return Err(invalid("Unsupported submitted GitHub tree entry mode"));
+        }
         if !commit(&entry.sha) || entry.size.is_some_and(|size| size > ARCHIVE_LIMIT) {
             return Err(invalid("Invalid submitted GitHub tree entry"));
         }

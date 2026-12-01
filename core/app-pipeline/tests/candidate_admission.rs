@@ -13,9 +13,9 @@ fn source_checks_exact_tree_budget_and_committed_file_types() {
             "sha": root,
             "truncated": false,
             "tree": [
-                { "type": "tree", "sha": "c".repeat(40) },
-                { "type": "blob", "sha": blob, "size": 1 },
-                { "type": "blob", "sha": blob, "size": 1 },
+                { "type": "tree", "mode": "040000", "sha": "c".repeat(40) },
+                { "type": "blob", "mode": "100644", "sha": blob, "size": 1 },
+                { "type": "blob", "mode": "100755", "sha": blob, "size": 1 },
             ],
         },
     });
@@ -31,6 +31,16 @@ fn source_checks_exact_tree_budget_and_committed_file_types() {
             .to_string()
             .contains("byte budget")
     );
+    for mode in ["100664", "040000", "120000"] {
+        let mut invalid_mode = input.clone();
+        invalid_mode["tree"]["tree"][1]["mode"] = json!(mode);
+        assert!(
+            source::execute("tree", invalid_mode)
+                .unwrap_err()
+                .to_string()
+                .contains("entry mode")
+        );
+    }
     let mut truncated = input;
     truncated["tree"]["truncated"] = json!(true);
     assert!(source::execute("tree", truncated).is_err());
@@ -52,7 +62,7 @@ fn source_checks_exact_tree_budget_and_committed_file_types() {
 fn rejects_incomplete_tree_receipts_and_mismatched_git_paths() {
     let root = "a".repeat(40);
     let blob = "b".repeat(40);
-    let missing_size = json!({"type": "blob", "sha": blob});
+    let missing_size = json!({"type": "blob", "mode": "100644", "sha": blob});
     let receipt = json!({"sha": root, "truncated": false, "tree": [missing_size]});
     assert!(
         source::execute("tree", json!({"expectedTree": blob, "tree": receipt}))
@@ -66,7 +76,8 @@ fn rejects_incomplete_tree_receipts_and_mismatched_git_paths() {
             .to_string()
             .contains("blob size")
     );
-    let invalid_entry = json!({"type": "blob", "sha": blob.to_uppercase(), "size": 1});
+    let invalid_entry =
+        json!({"type": "blob", "mode": "100644", "sha": blob.to_uppercase(), "size": 1});
     let receipt = json!({"sha": root, "truncated": false, "tree": [invalid_entry]});
     assert!(
         source::execute("tree", json!({"expectedTree": root, "tree": receipt}))
@@ -275,16 +286,155 @@ fn rust_candidate(lock: &str) -> (tempfile::TempDir, Value) {
 }
 
 #[test]
-fn admits_cargo_locks_from_crates_io_and_pinned_rentnerproxy_commits() {
-    let commit = "c".repeat(40);
+fn admits_crates_io_and_workspace_paths_in_cargo_manifests() {
+    let (directory, input) = rust_candidate(&cargo_lock(""));
+    let workspace = directory.path().join("core");
+    for member in ["crates/app", "crates/shared"] {
+        fs::create_dir_all(workspace.join(member)).unwrap();
+    }
+    fs::write(
+        workspace.join("Cargo.toml"),
+        r#"
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.dependencies]
+shared = { path = "crates/shared" }
+serde = { registry = "crates-io", version = "1", features = ["derive"] }
+"#,
+    )
+    .unwrap();
+    fs::write(
+        workspace.join("crates/app/Cargo.toml"),
+        r#"
+[package]
+name = "app"
+version = "0.0.0"
+workspace = "../.."
+
+[dependencies]
+serde.workspace = true
+shared = { path = "../shared" }
+
+[target.'cfg(unix)'.dev-dependencies]
+smallvec = "1"
+"#,
+    )
+    .unwrap();
+    fs::write(
+        workspace.join("crates/shared/Cargo.toml"),
+        "[package]\nname = \"shared\"\nversion = \"1.0.0\"\n",
+    )
+    .unwrap();
+
+    dependency::execute("admit", input).unwrap();
+    dependency::execute("validate-cargo-manifests", json!({"directory": workspace})).unwrap();
+}
+
+#[test]
+fn nested_manifests_require_a_workspace_root_but_lock_only_staging_is_valid() {
+    let (directory, input) = rust_candidate(&cargo_lock(""));
+    dependency::execute("admit", input.clone()).unwrap();
+
+    let member = directory.path().join("core/member");
+    fs::create_dir(&member).unwrap();
+    fs::write(
+        member.join("Cargo.toml"),
+        "[package]\nname = \"member\"\nversion = \"1.0.0\"\n",
+    )
+    .unwrap();
+    let error = dependency::execute("admit", input).unwrap_err();
+    assert!(error.to_string().contains("workspace requires Cargo.toml"));
+}
+
+#[test]
+fn rejects_disallowed_sources_in_nested_and_root_cargo_manifests() {
+    let (directory, input) = rust_candidate(&cargo_lock(""));
+    let workspace = directory.path().join("core");
+    let member = workspace.join("member");
+    fs::create_dir(&member).unwrap();
+    fs::write(
+        workspace.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"member\"]\n",
+    )
+    .unwrap();
+
+    for (table, declaration, reason) in [
+        (
+            "build-dependencies",
+            r#"serde = { registry = "mirror", version = "1" }"#,
+            "must use crates.io",
+        ),
+        (
+            "dependencies",
+            r#"serde = { registry = "Crates-io", version = "1" }"#,
+            "must use crates.io",
+        ),
+        (
+            "dependencies",
+            r#"serde = { registry-index = "https://example.invalid", registry = "crates-io", version = "1" }"#,
+            "must use crates.io",
+        ),
+        (
+            "target.'cfg(unix)'.dev_dependencies",
+            r#"serde = { git = "https://example.invalid/serde" }"#,
+            "must use crates.io",
+        ),
+        (
+            "dependencies",
+            r#"shared = { path = "../../shared" }"#,
+            "must stay inside",
+        ),
+        (
+            "dependencies",
+            r#"shared = { path = "../shared" }"#,
+            "requires a Cargo.toml",
+        ),
+        (
+            "patch.crates-io",
+            r#"serde = { version = "1" }"#,
+            "overrides",
+        ),
+        (
+            "replace",
+            r#""serde:1.0.0" = { version = "1" }"#,
+            "overrides",
+        ),
+    ] {
+        fs::write(
+            member.join("Cargo.toml"),
+            format!(
+                "[package]\nname = \"member\"\nversion = \"1.0.0\"\n[{table}]\n{declaration}\n"
+            ),
+        )
+        .unwrap();
+        let error = dependency::execute("admit", input.clone())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("member") && error.contains(reason),
+            "{error}"
+        );
+    }
+
+    fs::write(
+        workspace.join("Cargo.toml"),
+        "[workspace.dependencies]\nserde = { version = \"1\", registry = \"mirror\" }\n",
+    )
+    .unwrap();
+    let error = dependency::execute("admit", input).unwrap_err().to_string();
+    assert!(
+        error.contains("\"Cargo.toml\"") && error.contains("must use crates.io"),
+        "{error}"
+    );
+}
+
+#[test]
+fn admits_cargo_locks_from_crates_io_and_the_workspace() {
     let checksum = "d".repeat(64);
     let lock = cargo_lock(&format!(
-        "dependencies = [\n \"rentnerproxy-app-runtime\",\n \"serde\",\n]\n{}{}",
-        locked_package(
-            "rentnerproxy-app-runtime",
-            &format!("git+https://github.com/RentnerProxy/app-sdk?rev={commit}#{commit}"),
-            None
-        ),
+        "dependencies = [\"serde\"]\n{}",
         locked_package("serde", CRATES_IO, Some(&checksum)),
     ));
     let (directory, input) = rust_candidate(&lock);
@@ -313,54 +463,14 @@ fn admits_cargo_locks_from_crates_io_and_pinned_rentnerproxy_commits() {
 }
 
 #[test]
-fn rejects_unpinned_foreign_and_unchecked_cargo_sources() {
+fn rejects_non_crates_io_sources_and_unchecked_crates_io_entries() {
     let commit = "c".repeat(40);
-    let other = "e".repeat(40);
     let checksum = "d".repeat(64);
     let pinned = format!("git+https://github.com/RentnerProxy/app-sdk?rev={commit}#{commit}");
-    let foreign = "pinned RentnerProxy Git commit";
+    let foreign = "must come from crates.io";
     let entry = "Cargo.lock entry";
     for (packages, reason) in [
-        (
-            locked_package(
-                "sdk",
-                &format!("git+https://github.com/RentnerProxy/app-sdk?branch=main#{commit}"),
-                None,
-            ),
-            foreign,
-        ),
-        (
-            locked_package(
-                "sdk",
-                &format!("git+https://github.com/RentnerProxy/app-sdk?rev=cccccc#{commit}"),
-                None,
-            ),
-            foreign,
-        ),
-        (
-            locked_package(
-                "sdk",
-                &format!("git+https://github.com/RentnerProxy/app-sdk?rev={commit}#{other}"),
-                None,
-            ),
-            foreign,
-        ),
-        (
-            locked_package(
-                "sdk",
-                &format!("git+https://github.com/example/app-sdk?rev={commit}#{commit}"),
-                None,
-            ),
-            foreign,
-        ),
-        (
-            locked_package(
-                "sdk",
-                &format!("git+https://gitlab.com/RentnerProxy/app-sdk?rev={commit}#{commit}"),
-                None,
-            ),
-            foreign,
-        ),
+        (locked_package("sdk", &pinned, None), foreign),
         (
             locked_package(
                 "sdk",
@@ -375,7 +485,6 @@ fn rejects_unpinned_foreign_and_unchecked_cargo_sources() {
             "SHA-256 checksum",
         ),
         (format!("checksum = \"{checksum}\"\n"), entry),
-        (locked_package("sdk", &pinned, Some(&checksum)), entry),
         (
             locked_package("../escape", CRATES_IO, Some(&checksum)),
             entry,

@@ -14,18 +14,13 @@ pub(crate) const LOCK_LIMIT: u64 = 4 * 1024 * 1024;
 const PACKAGE_LIMIT: usize = 4096;
 const CRATES_IO: &str = "registry+https://github.com/rust-lang/crates.io-index";
 
-// crates.io caps names at 64 characters; Cargo itself allows longer workspace and Git packages.
+// crates.io caps names at 64 characters; Cargo allows longer workspace package names.
 const CRATES_IO_NAME_LIMIT: usize = 64;
 const NAME_LIMIT: usize = 256;
 static CRATE_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]*$").unwrap());
 static VERSION: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
-        .unwrap()
-});
-// Cargo records a `rev` pin as `?rev=<rev>#<resolved commit>`; both must be the full commit.
-static PINNED_GIT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^git\+https://github\.com/RentnerProxy/[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\?rev=([0-9a-f]{40})#([0-9a-f]{40})$")
         .unwrap()
 });
 static CHECKSUM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9a-f]{64}$").unwrap());
@@ -53,12 +48,6 @@ struct Package {
 pub(crate) struct CargoLock {
     pub(crate) sha256: String,
     pub(crate) has_dependencies: bool,
-}
-
-fn pinned_git(source: &str) -> bool {
-    PINNED_GIT
-        .captures(source)
-        .is_some_and(|pin| pin[1] == pin[2])
 }
 
 fn admit(bytes: &[u8]) -> io::Result<bool> {
@@ -101,16 +90,8 @@ fn admit(bytes: &[u8]) -> io::Result<bool> {
                     "Candidate crates.io packages require a SHA-256 checksum",
                 ));
             }
-            Some(source) if pinned_git(source) && checksum.is_none() => external = true,
             None => return Err(invalid("Invalid candidate Cargo.lock entry")),
-            Some(source) if pinned_git(source) => {
-                return Err(invalid("Invalid candidate Cargo.lock entry"));
-            }
-            Some(_) => {
-                return Err(invalid(
-                    "Candidate crates must come from crates.io or a pinned RentnerProxy Git commit",
-                ));
-            }
+            Some(_) => return Err(invalid("Candidate crates must come from crates.io")),
         }
     }
     if !workspace {
