@@ -453,7 +453,10 @@ export function createRemoteUiConnection(
                         wire,
                         checked.error.issues
                             .map(
-                                (issue) =>
+                                (issue: {
+                                    path: PropertyKey[]
+                                    message: string
+                                }) =>
                                     `${issue.path.map(String).join('.') || 'record'}: ${issue.message}`,
                             )
                             .join('; '),
