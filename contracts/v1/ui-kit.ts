@@ -24,6 +24,12 @@ const label = z
     .describe(
         'One line of plain text: 1 to 200 characters without control characters.',
     )
+const selectOptionLabel = z
+    .string()
+    .regex(/^[^\p{Cc}\p{Cs}]{1,253}$/u)
+    .describe(
+        'One line of plain text: 1 to 253 characters without control characters.',
+    )
 const prose = z
     .string()
     .regex(/^[^\p{Cc}\p{Cs}]{1,2000}$/u)
@@ -77,6 +83,25 @@ const fieldBase = {
     disabled: z.boolean().optional(),
     error: label.optional(),
 }
+
+function boundedText(maxLength: number, minLength = 0) {
+    // JSON Schema length keywords count code points, unlike Zod's string length checks.
+    return z
+        .string()
+        .refine(
+            (value) => {
+                let length = 0
+                for (const _ of value) {
+                    if (++length > maxLength) return false
+                }
+                return length >= minLength
+            },
+            { message: `Expected ${minLength} to ${maxLength} code points` },
+        )
+        .meta(minLength === 0 ? { maxLength } : { minLength, maxLength })
+}
+
+const selectOptionValue = boundedText(253, 1)
 
 const properties = {
     'ui-stack': z.strictObject({
@@ -197,17 +222,12 @@ const properties = {
         values: z
             .record(
                 name,
-                z.union([
-                    z.string().max(10_000),
-                    finite,
-                    z.boolean(),
-                    z.null(),
-                ]),
+                z.union([boundedText(10_000), finite, z.boolean(), z.null()]),
             )
             .describe(
                 'The saved values; a new version resets the draft the platform holds.',
             ),
-        version: z.string().min(1).max(128),
+        version: boundedText(128, 1),
         readonly: z.boolean().optional(),
         pending: z.boolean().optional(),
         conflict: z.boolean().optional(),
@@ -221,7 +241,7 @@ const properties = {
     }),
     'ui-text-field': z.strictObject({
         ...fieldBase,
-        value: z.string().max(10_000).optional(),
+        value: boundedText(10_000).optional(),
         placeholder: label.optional(),
         kind: z.enum(['text', 'email', 'url', 'multiline']).optional(),
         minLength: z.number().int().min(0).max(10_000).optional(),
@@ -244,12 +264,12 @@ const properties = {
     }),
     'ui-select': z.strictObject({
         ...fieldBase,
-        value: z.string().max(200).nullable().optional(),
+        value: boundedText(253).nullable().optional(),
         options: z
             .array(
                 z.strictObject({
-                    value: z.string().min(1).max(200),
-                    label,
+                    value: selectOptionValue,
+                    label: selectOptionLabel,
                     description: prose.optional(),
                     disabled: z.boolean().optional(),
                     badge: z
@@ -294,7 +314,7 @@ const properties = {
                             options: z
                                 .array(
                                     z.strictObject({
-                                        value: z.string().min(1).max(200),
+                                        value: boundedText(200, 1),
                                         label,
                                     }),
                                 )
@@ -313,7 +333,7 @@ const properties = {
                     cells: z.record(
                         recordId,
                         z.union([
-                            z.string().max(2_000),
+                            boundedText(2_000),
                             finite,
                             z.null(),
                             z.strictObject({
@@ -626,7 +646,7 @@ export const remoteNodeId = z
     .string()
     .regex(/^(?:~|0|[1-9][0-9]{0,11})$/)
     .describe('A Remote DOM node ID; ~ is the root.')
-const textData = z.string().max(uiKitLimits.textLength)
+const textData = boundedText(uiKitLimits.textLength)
 
 const remoteText = z.strictObject({
     id: remoteNodeId,

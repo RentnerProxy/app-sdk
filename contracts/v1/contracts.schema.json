@@ -2058,7 +2058,7 @@
                     "anyOf": [
                         {
                             "type": "string",
-                            "maxLength": 200
+                            "maxLength": 253
                         },
                         {
                             "type": "null"
@@ -2074,12 +2074,12 @@
                             "value": {
                                 "type": "string",
                                 "minLength": 1,
-                                "maxLength": 200
+                                "maxLength": 253
                             },
                             "label": {
                                 "type": "string",
-                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,200}$",
-                                "description": "One line of plain text: 1 to 200 characters without control characters."
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]{1,253}$",
+                                "description": "One line of plain text: 1 to 253 characters without control characters."
                             },
                             "description": {
                                 "type": "string",

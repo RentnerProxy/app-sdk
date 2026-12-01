@@ -163,7 +163,10 @@ describe('shared UI kit fixtures', () => {
         expect(uiKitFixtures.cases).toHaveLength(uiKitElements.length * 2)
     })
 
-    for (const fixture of uiKitFixtures.cases) {
+    for (const fixture of [
+        ...uiKitFixtures.cases,
+        ...uiKitFixtures.selectLengthCases,
+    ]) {
         test(fixture.title, () => {
             expect(fixture.schema).toBe('RemoteNode')
             expect(fixture.document.element).toBe(fixture.element)
@@ -174,6 +177,25 @@ describe('shared UI kit fixtures', () => {
             else
                 expect(() =>
                     parseProtocolDocument('RemoteNode', fixture.document),
+                ).toThrow()
+        })
+    }
+
+    for (const {
+        title,
+        character,
+        count,
+        valid,
+    } of uiKitFixtures.textLengthCases) {
+        test(title, () => {
+            const record: [2, string, string] = [2, '1', character.repeat(count)]
+            if (valid)
+                expect(
+                    parseProtocolDocument('RemoteMutationRecord', record),
+                ).toEqual(record)
+            else
+                expect(() =>
+                    parseProtocolDocument('RemoteMutationRecord', record),
                 ).toThrow()
         })
     }

@@ -36,11 +36,26 @@ fn shared_ui_kit_fixtures_agree_with_the_typescript_contract() {
         serde_json::from_str(include_str!("../../../contracts/v1/ui-kit-fixtures.json")).unwrap();
     let cases = fixtures["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 54);
-    for case in cases {
+    for case in cases
+        .iter()
+        .chain(fixtures["selectLengthCases"].as_array().unwrap())
+    {
         assert_eq!(
             CONTRACTS
                 .validate(case["schema"].as_str().unwrap(), &case["document"])
                 .is_ok(),
+            case["valid"].as_bool().unwrap(),
+            "{}",
+            case["title"].as_str().unwrap()
+        );
+    }
+
+    for case in fixtures["textLengthCases"].as_array().unwrap() {
+        let character = case["character"].as_str().unwrap();
+        let count = usize::try_from(case["count"].as_u64().unwrap()).unwrap();
+        let record = json!([2, "1", character.repeat(count)]);
+        assert_eq!(
+            CONTRACTS.validate("RemoteMutationRecord", &record).is_ok(),
             case["valid"].as_bool().unwrap(),
             "{}",
             case["title"].as_str().unwrap()
