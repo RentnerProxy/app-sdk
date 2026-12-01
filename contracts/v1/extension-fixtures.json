@@ -1,5 +1,5 @@
 {
-    "description": "Shared cases for checkUiExtensions and check_ui_extensions. Each case applies its extensions document (null: no member), and optionally permissions, capabilities or withoutUi, to the manifest of fixtures.json and the api document below.",
+    "description": "Shared UI extension and result-policy cases. Each applies overrides to the manifest of fixtures.json and the OpenAPI document below.",
     "api": {
         "openapi": "3.1.0",
         "info": {
@@ -9,10 +9,67 @@
         "x-rentnerproxy-ui": {
             "routes": ["overview", "host"]
         },
+        "components": {
+            "schemas": {
+                "HostCell": {
+                    "type": "object",
+                    "required": ["proxyHostId"],
+                    "properties": {
+                        "proxyHostId": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "HostItems": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/components/schemas/HostCell"
+                    }
+                },
+                "CellResponse": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "cells": {
+                            "$ref": "#/components/schemas/HostItems"
+                        },
+                        "nextCursor": {
+                            "type": ["null", "string"]
+                        }
+                    }
+                },
+                "HostResponse": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "hosts": {
+                            "$ref": "#/components/schemas/HostItems"
+                        }
+                    }
+                }
+            },
+            "responses": {
+                "CellResults": {
+                    "description": "Filtered result",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CellResponse"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "paths": {
             "/app/v1/api/get-host-cells": {
                 "post": {
                     "operationId": "get-host-cells",
+                    "responses": {
+                        "200": {
+                            "$ref": "#/components/responses/Cell%52esults"
+                        }
+                    },
                     "x-rentnerproxy-access": {
                         "permissionKey": "view",
                         "results": {
@@ -37,6 +94,11 @@
             "/app/v1/api/get-host": {
                 "post": {
                     "operationId": "get-host",
+                    "responses": {
+                        "200": {
+                            "$ref": "#/components/responses/CellResults"
+                        }
+                    },
                     "x-rentnerproxy-access": {
                         "permissionKey": "view",
                         "resource": {
@@ -60,6 +122,18 @@
             "/app/v1/api/list-hosts": {
                 "post": {
                     "operationId": "list-hosts",
+                    "responses": {
+                        "200": {
+                            "description": "Filtered result",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "$ref": "#/components/schemas/HostResponse"
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "x-rentnerproxy-access": {
                         "permissionKey": "view",
                         "results": {
@@ -76,6 +150,11 @@
             "/app/v1/api/renamed": {
                 "post": {
                     "operationId": "other-name",
+                    "responses": {
+                        "200": {
+                            "$ref": "#/components/responses/CellResults"
+                        }
+                    },
                     "x-rentnerproxy-access": {
                         "permissionKey": "view",
                         "results": {
@@ -92,6 +171,11 @@
             "/app/v1/api/missing-permission": {
                 "post": {
                     "operationId": "missing-permission",
+                    "responses": {
+                        "200": {
+                            "$ref": "#/components/responses/CellResults"
+                        }
+                    },
                     "x-rentnerproxy-access": {
                         "results": {
                             "capability": {
@@ -106,6 +190,212 @@
             }
         }
     },
+    "resultPolicyCases": [
+        {
+            "name": "a filtered operation requires at least platform API 1.1.0 even without extensions",
+            "extensions": null,
+            "resultOnly": true,
+            "platformApi": ">=1.0.999999 <2.0.0",
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/x-rentnerproxy-access/results",
+                "code": "platformApiTooOld"
+            },
+            "valid": false
+        },
+        {
+            "name": "a filtered operation accepts platform API 1.1.0 and local references",
+            "extensions": null,
+            "resultOnly": true,
+            "platformApi": ">=1.1.0 <2.0.0",
+            "valid": true
+        },
+        {
+            "name": "a higher minimum still satisfies the platform API floor",
+            "extensions": null,
+            "resultOnly": true,
+            "platformApi": ">=1.10.0 <2.0.0",
+            "valid": true
+        },
+        {
+            "name": "a filtered operation requires a 200 application/json response schema",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "description": "No declared schema"
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        },
+        {
+            "name": "a filtered response is closed and contains no unfiltered fields",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "description": "Filtered result",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "cells": {
+                                    "$ref": "#/components/schemas/HostItems"
+                                },
+                                "other": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        },
+        {
+            "name": "a filtered response requires a string resource ID in each list item",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "description": "Filtered result",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "cells": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "proxyHostId": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        },
+        {
+            "name": "a filtered response rejects a composed cursor",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "description": "Filtered result",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "cells": {
+                                    "$ref": "#/components/schemas/HostItems"
+                                },
+                                "nextCursor": {
+                                    "type": "string",
+                                    "anyOf": [
+                                        {
+                                            "type": "string"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        },
+        {
+            "name": "a filtered response rejects missing and external schema references",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "description": "Filtered result",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "schemas/hosts.json#/CellResponse"
+                        }
+                    }
+                }
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        },
+        {
+            "name": "a filtered response rejects cyclic response references",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "$ref": "#/paths/~1app~1v1~1api~1get-host-cells/post/responses/200"
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        },
+        {
+            "name": "a filtered response rejects schema keywords unsupported by the platform",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "description": "Filtered result",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "cells": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "required": ["proxyHostId"],
+                                        "properties": {
+                                            "proxyHostId": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        }
+    ],
     "cases": [
         {
             "name": "pages, host columns and row actions that match the app",

@@ -102,12 +102,8 @@ fn open_api_document(value: &Value) -> io::Result<()> {
     Ok(())
 }
 
-/// Platforms read `x-rentnerproxy-extensions` leniently and skip invalid entries, and older ones
-/// ignore it, so admission is where a broken declaration fails.
+/// Check UI extension declarations and filtered operations before admitting the package.
 fn ui_extensions(manifest: &Value, api: &Value, path: &str) -> io::Result<()> {
-    let Some(bytes) = ui_extensions_bytes(api) else {
-        return Ok(());
-    };
     let rejection = |issue| {
         io::Error::new(
             io::ErrorKind::InvalidData,
@@ -117,7 +113,7 @@ fn ui_extensions(manifest: &Value, api: &Value, path: &str) -> io::Result<()> {
             },
         )
     };
-    if bytes > EXTENSION_LIMIT {
+    if ui_extensions_bytes(api).is_some_and(|bytes| bytes > EXTENSION_LIMIT) {
         return Err(rejection(UiExtensionError {
             pointer: "/x-rentnerproxy-extensions".to_owned(),
             code: "extensionSizeLimit",
@@ -206,6 +202,32 @@ mod tests {
         assert!(ui_extensions(&manifest, &page("settings"), path).is_err());
         let broken = json!({"x-rentnerproxy-extensions": {"version": "2.0.0", "extensions": []}});
         assert!(ui_extensions(&manifest, &broken, path).is_err());
+    }
+
+    #[test]
+    fn admission_checks_results_when_the_app_has_no_extensions() {
+        let manifest = json!({"requires": {"platformApi": ">=1.1.0 <2.0.0"}});
+        let api = json!({"paths": {"/app/v1/api/list-hosts": {"post": {
+            "x-rentnerproxy-access": {
+                "permissionKey": "view",
+                "results": {
+                    "capability": {"id": "proxy.hosts.read.v1", "scope": "proxyHosts"},
+                    "listField": "hosts",
+                    "resourceIdField": "proxyHostId",
+                },
+            },
+        }}}});
+        let failure = ui_extensions(&manifest, &api, "api/openapi.json").unwrap_err();
+        let issue = failure
+            .get_ref()
+            .unwrap()
+            .downcast_ref::<super::PackageExtensionError>()
+            .unwrap();
+        assert_eq!(issue.issue.code, "unfilterableResults");
+        assert_eq!(
+            issue.issue.pointer,
+            "/paths/~1app~1v1~1api~1list-hosts/post/responses/200"
+        );
     }
 
     #[test]

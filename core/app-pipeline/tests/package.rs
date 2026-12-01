@@ -155,6 +155,7 @@ fn validates_compact_extension_bytes_and_reports_the_openapi_location() {
     let mut manifest = manifest(target);
     manifest["permissions"] = json!(["view"]);
     manifest["capabilities"] = json!([{"id":"proxy.hosts.read.v1","scope":"proxyHosts"}]);
+    manifest["requires"]["platformApi"] = json!(">=1.1.0 <2.0.0");
     let raw = serde_json::to_vec(&manifest).unwrap();
     let mut api = json!({"openapi":"3.1.0","info":{"title":"Fixture","version":"1"},"paths":{}});
     let maximum_title = json!({"en": "😀".repeat(60), "de": "😀".repeat(60)});
@@ -177,6 +178,15 @@ fn validates_compact_extension_bytes_and_reports_the_openapi_location() {
                     item["entry"] = json!(operation);
                     api["paths"][format!("/app/v1/api/{operation}")] = json!({"post": {
                         "operationId": operation,
+                        "responses": {"200": {"content": {"application/json": {"schema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {"cells": {"type": "array", "items": {
+                                "type": "object",
+                                "required": ["proxyHostId"],
+                                "properties": {"proxyHostId": {"type": "string"}},
+                            }}},
+                        }}}}},
                         "x-rentnerproxy-access": {
                             "permissionKey": "view",
                             "results": {
