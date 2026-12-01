@@ -1,6 +1,6 @@
 {
     "name": "@rentnerproxy/app-ui",
-    "version": "1.8.1",
+    "version": "1.9.0",
     "description": "Draw RentnerProxy app UIs with the platform's own components through the UI kit",
     "license": "MIT",
     "repository": {
@@ -46,7 +46,7 @@
     },
     "dependencies": {
         "@remote-dom/core": "1.12.1",
-        "@rentnerproxy/app-contracts": "1.8.1"
+        "@rentnerproxy/app-contracts": "1.9.0"
     },
     "peerDependencies": {
         "react": "^19.0.0",

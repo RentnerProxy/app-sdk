@@ -2,9 +2,10 @@
 // after it failed, and the final notes with the packages, the merged pull requests and the
 // contributors. Rendering is pure, so the tests cover it without the GitHub API.
 
+import { npmName, uiNpmName } from './check-versions.ts'
+
 export const REPOSITORY = 'RentnerProxy/app-sdk'
 export const PRODUCT = 'RentnerProxy App SDK'
-export const NPM_PACKAGE = '@rentnerproxy/app-contracts'
 // Display order: the contract first, then the crates built on it.
 export const CRATES = [
     'rentnerproxy-app-contracts',
@@ -243,16 +244,19 @@ function packagesSection(version: string): string[] {
         (crate) =>
             `| 🦀 **${crate}** | [crates.io](https://crates.io/crates/${crate}/${version}) · [docs.rs](https://docs.rs/${crate}/${version}) | \`cargo add ${crate}@${version}\` |`,
     )
-    const npmPage = `https://www.npmjs.com/package/${NPM_PACKAGE}/v/${version}`
+    const npmRows = [npmName, uiNpmName].map(
+        (name) =>
+            `| 📜 **${name}** | [npm](https://www.npmjs.com/package/${name}/v/${version}) | \`npm install ${name}@${version}\` |`,
+    )
     return [
         '## 📦 Packages',
         '',
         '| Package | Registry | Install |',
         '| --- | --- | --- |',
         ...crateRows,
-        `| 📜 **${NPM_PACKAGE}** | [npm](${npmPage}) | \`npm install ${NPM_PACKAGE}@${version}\` |`,
+        ...npmRows,
         '',
-        `This workflow publishes every package through trusted publishing; the npm package carries a [provenance statement](${npmPage}#provenance). The release assets contain the JSON Schema, the OpenAPI document, the packages and \`SHA256SUMS\`.`,
+        'The workflow publishes every package through trusted publishing. Both npm packages include provenance statements. The release assets contain the JSON Schema, the OpenAPI document, the packages and `SHA256SUMS`.',
     ]
 }
 
@@ -338,7 +342,7 @@ export function renderNotes(input: {
             ? '> Test build of the next contract version. Not intended for production apps.'
             : newMajor
               ? `> ⚠️ New contract major version ${major}. Read the breaking changes before upgrading.`
-              : `> Compatible with every earlier ${major}.x release of the contract.`,
+              : '> Review the package and contract changes below before upgrading.',
         '',
         '---',
         '',
