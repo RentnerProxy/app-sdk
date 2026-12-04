@@ -48,13 +48,19 @@ pub fn check_openapi_version(document: &Value) -> Result<(), UiExtensionError> {
 /// Read declared UI routes, dialogs and events. `overview` is always the first route.
 pub fn read_ui_declarations(document: &Value) -> Result<UiDeclarations, UiExtensionError> {
     let mut declarations = match document.get(UI) {
-        Some(value) => serde_json::from_value(value.clone()).map_err(|_| {
-            UiExtensionError::new(
-                format!("/{UI}"),
-                "invalidUiDeclarations",
-                "Expected an object with routes, dialogs and events lists",
-            )
-        })?,
+        Some(value) => {
+            let invalid = || {
+                UiExtensionError::new(
+                    format!("/{UI}"),
+                    "invalidUiDeclarations",
+                    "Expected an object with routes, dialogs and events lists",
+                )
+            };
+            if !value.is_object() {
+                return Err(invalid());
+            }
+            UiDeclarations::deserialize(value).map_err(|_| invalid())?
+        }
         None => UiDeclarations::default(),
     };
     for (field, entries) in [
@@ -181,13 +187,22 @@ pub fn read_operations(document: &Value, manifest: &Value) -> Operations {
         let Some(id) = path.strip_prefix(APP_API_PREFIX) else {
             continue;
         };
+        if declaration.get("$ref").is_some() {
+            operations.rejected.push(path_issue(
+                path,
+                "/$ref",
+                "unsupportedGatewayPathReference",
+                "Declare the gateway path item inline",
+            ));
+            continue;
+        }
         let Some(post) = declaration.get("post") else {
             continue;
         };
         if !valid_id(id) {
-            operations.rejected.push(operation_issue(
+            operations.rejected.push(path_issue(
                 path,
-                "",
+                "/post",
                 "invalidOperationPath",
                 "Gateway operation paths must end in a gateway identifier",
             ));
@@ -224,7 +239,8 @@ fn read_operation(
     id: &str,
     post: &Value,
 ) -> Result<Operation, UiExtensionError> {
-    let issue = |field, code, message| operation_issue(path, field, code, message);
+    let issue =
+        |field: &str, code, message| path_issue(path, &format!("/post{field}"), code, message);
     if post["operationId"] != id {
         return Err(issue(
             "/operationId",
@@ -240,13 +256,15 @@ fn read_operation(
             "Expected a declared permission and valid resource or results policy",
         )
     };
-    if ["resource", "results"]
-        .iter()
-        .any(|member| access.get(member).is_some_and(Value::is_null))
+    if !access.is_object()
+        || ["resource", "results"]
+            .iter()
+            .filter_map(|member| access.get(member))
+            .any(|policy| !policy.is_object() || !policy["capability"].is_object())
     {
         return Err(access_issue());
     }
-    let access: Access = serde_json::from_value(access.clone()).map_err(|_| access_issue())?;
+    let access = Access::deserialize(access).map_err(|_| access_issue())?;
     if !permissions.contains(access.permission_key.as_str())
         || access.resource.as_ref().is_some_and(|resource| {
             !valid_field(&resource.resource_id_field)
@@ -303,14 +321,14 @@ fn read_operation(
     })
 }
 
-fn operation_issue(
+fn path_issue(
     path: &str,
     field: &str,
     code: &'static str,
     message: &'static str,
 ) -> UiExtensionError {
     let path = path.replace('~', "~0").replace('/', "~1");
-    UiExtensionError::new(format!("/paths/{path}/post{field}"), code, message)
+    UiExtensionError::new(format!("/paths/{path}{field}"), code, message)
 }
 
 pub(super) fn response_schema(document: &Value, post: &Value) -> Option<Value> {

@@ -254,7 +254,8 @@ function filterable(
             return false
     }
     const list = object(objectMember(properties, listField))
-    if (!hasType(list, 'array')) return false
+    if (!hasType(list, 'array') || Object.hasOwn(list, 'prefixItems'))
+        return false
     const item = object(list.items)
     return (
         hasType(item, 'object') &&

@@ -32,6 +32,46 @@ fn api() -> Value {
 }
 
 #[test]
+fn gateway_path_items_must_be_inline() {
+    let mut document = api();
+    document["components"]["pathItems"]["Other"] = operation("other");
+    document["paths"]["/app/v1/api/other"] = json!({"$ref": "#/components/pathItems/Other"});
+    let result = read_operations(&document, &manifest());
+    assert_eq!(result.accepted.keys().collect::<Vec<_>>(), ["read"]);
+    assert_eq!(result.rejected.len(), 1);
+    assert_eq!(result.rejected[0].code, "unsupportedGatewayPathReference");
+    assert_eq!(
+        result.rejected[0].pointer,
+        "/paths/~1app~1v1~1api~1other/$ref"
+    );
+}
+
+#[test]
+fn access_and_its_policies_require_named_object_members() {
+    let mut document = api();
+    let capability = json!({"id": "proxy.hosts.read.v1", "scope": "proxyHosts"});
+    for access in [
+        json!(["read"]),
+        json!({"permissionKey":"read", "resource":[capability, "id"]}),
+        json!({"permissionKey":"read", "results":[capability, "hosts", "id"]}),
+        json!({"permissionKey":"read", "resource":{"capability":["proxy.hosts.read.v1", "proxyHosts"], "resourceIdField":"id"}}),
+    ] {
+        document["paths"]["/app/v1/api/read"]["post"]["x-rentnerproxy-access"] = access;
+        let result = read_operations(&document, &manifest());
+        assert!(result.accepted.is_empty());
+        assert_eq!(result.rejected[0].code, "invalidOperationAccess");
+    }
+    document["paths"]["/app/v1/api/read"]["post"]["x-rentnerproxy-access"] = json!({
+        "permissionKey":"read", "resource":{"capability":capability, "resourceIdField":"id"}
+    });
+    assert!(
+        read_operations(&document, &manifest())
+            .accepted
+            .contains_key("read")
+    );
+}
+
+#[test]
 fn invalid_operations_leave_valid_operations_available() {
     let mut document = api();
     document["paths"]["/app/v1/api/mismatch"] = operation("different");
@@ -119,6 +159,23 @@ fn gateway_results_require_the_declared_capability_and_bound_cursors() {
         read_operations(&document, &without_capability).rejected[0].code,
         "invalidOperationAccess"
     );
+}
+
+#[test]
+fn ui_declarations_default_only_for_absent_members() {
+    for document in [json!({}), json!({"x-rentnerproxy-ui": {}})] {
+        let declarations = read_ui_declarations(&document).unwrap();
+        assert_eq!(declarations.routes, ["overview"]);
+        assert!(declarations.dialogs.is_empty());
+        assert!(declarations.events.is_empty());
+    }
+    for value in [json!(null), json!([]), json!([["route"]])] {
+        let issue = read_ui_declarations(&json!({"x-rentnerproxy-ui": value}))
+            .err()
+            .unwrap();
+        assert_eq!(issue.code, "invalidUiDeclarations");
+        assert_eq!(issue.pointer, "/x-rentnerproxy-ui");
+    }
 }
 
 #[test]

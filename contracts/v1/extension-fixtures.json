@@ -192,6 +192,40 @@
     },
     "resultPolicyCases": [
         {
+            "name": "filtered lists require a uniform item schema without positional entries",
+            "extensions": null,
+            "resultOnly": true,
+            "response": {
+                "description": "Host cells",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "cells": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                        {
+                                            "$ref": "#/components/schemas/HostCell"
+                                        }
+                                    ],
+                                    "items": {
+                                        "$ref": "#/components/schemas/HostCell"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "issue": {
+                "pointer": "/paths/~1app~1v1~1api~1get-host-cells/post/responses/200",
+                "code": "unfilterableResults"
+            },
+            "valid": false
+        },
+        {
             "name": "a filtered operation requires at least platform API 1.1.0 even without extensions",
             "extensions": null,
             "resultOnly": true,

@@ -65,6 +65,7 @@ pub(crate) fn filterable_response(schema: &Value, list_field: &str, id_field: &s
     let item = &list["items"];
     list["type"] == "array"
         && !composed(list)
+        && list.get("prefixItems").is_none()
         && item["type"] == "object"
         && !composed(item)
         && item["required"]
