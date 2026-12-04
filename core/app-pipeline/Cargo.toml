@@ -12,6 +12,11 @@ keywords = ["rentnerproxy", "app", "package", "sbom", "verification"]
 categories = ["development-tools", "filesystem"]
 include = ["src/**", "tests/unit/**", "README.md", "LICENSE"]
 
+[[bin]]
+name = "rentnerproxy-app"
+path = "src/bin/rentnerproxy-app.rs"
+required-features = ["pipeline"]
+
 [features]
 default = ["pipeline"]
 # The smoke module alone stays small enough for a static probe binary; disable the default

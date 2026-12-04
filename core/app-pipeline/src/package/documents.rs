@@ -1,23 +1,26 @@
 use std::collections::HashMap;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rentnerproxy_app_contracts::{
-    ProtocolContracts, UiExtensionError, check_ui_extensions_detailed, ui_extensions_bytes,
+    Contracts, ProtocolContracts, UiExtensionError, check_ui_extensions_detailed, gateway,
+    ui_extensions_bytes,
 };
-use serde_json::Value;
+use rentnerproxy_artifacts::read_file;
+use serde_json::{Value, json};
 
 use super::references;
-use super::ustar::Entry;
+use super::ustar::{Entry, safe_package_path};
 use super::{PackageExtensionError, invalid};
 
-const DOCUMENT_LIMIT: u64 = 4 * 1024 * 1024;
-const EXTENSION_LIMIT: usize = 8 * 1024;
+const DOCUMENT_LIMIT: u64 = gateway::UI_DOCUMENT_LIMIT;
+const EXTENSION_LIMIT: usize = gateway::UI_DECLARATION_LIMIT;
+const UI_ASSET_LIMIT: u64 = 8 * 1024 * 1024;
 
 pub(super) struct Files<'a> {
     directory: &'a Path,
-    sizes: HashMap<&'a str, u64>,
+    archive_sizes: Option<HashMap<&'a str, u64>>,
 }
 
 impl<'a> Files<'a> {
@@ -27,25 +30,74 @@ impl<'a> Files<'a> {
             .filter(|entry| !entry.directory && entry.size != 0)
             .map(|entry| (entry.path.as_str(), entry.size))
             .collect();
-        Self { directory, sizes }
+        Self {
+            directory,
+            archive_sizes: Some(sizes),
+        }
+    }
+
+    fn local(directory: &'a Path) -> Self {
+        Self {
+            directory,
+            archive_sizes: None,
+        }
     }
 
     pub fn required(&self, path: &str) -> io::Result<u64> {
-        self.sizes
-            .get(path)
-            .copied()
-            .ok_or_else(|| invalid(format!("Missing or empty candidate package file: {path}")))
+        let size = self
+            .archive_sizes
+            .as_ref()
+            .and_then(|sizes| sizes.get(path));
+        size.copied().ok_or_else(|| missing(path))
     }
 
     pub fn read(&self, path: &str) -> io::Result<Vec<u8>> {
-        if self.required(path)? > DOCUMENT_LIMIT {
-            return Err(invalid("Candidate document exceeds its size limit"));
+        self.read_bounded(path, DOCUMENT_LIMIT)
+    }
+
+    fn read_bounded(&self, path: &str, limit: u64) -> io::Result<Vec<u8>> {
+        if self.archive_sizes.is_some() {
+            if self.required(path)? > limit {
+                return Err(invalid("Candidate document exceeds its size limit"));
+            }
+            return fs::read(self.directory.join(path));
         }
-        fs::read(self.directory.join(path))
+        let file = self.local_path(path)?;
+        let bytes = read_file(&file, limit).map_err(|error| invalid(format!("{path}: {error}")))?;
+        if bytes.is_empty() {
+            return Err(missing(path));
+        }
+        Ok(bytes)
+    }
+
+    fn local_path(&self, path: &str) -> io::Result<PathBuf> {
+        if !safe_package_path(path) {
+            return Err(invalid(format!("Invalid app package path: {path}")));
+        }
+        let file = self.directory.join(path);
+        let resolved = file.canonicalize().map_err(|error| {
+            if error.kind() == io::ErrorKind::NotFound {
+                missing(path)
+            } else {
+                invalid(format!("{path}: {error}"))
+            }
+        })?;
+        if !resolved.starts_with(self.directory) {
+            return Err(invalid(format!(
+                "{path}: Package file must be inside the app directory"
+            )));
+        }
+        Ok(file)
     }
 
     pub fn json(&self, path: &str) -> io::Result<Value> {
-        decode_json(&self.read(path)?, path)
+        self.json_with_size(path, DOCUMENT_LIMIT)
+            .map(|(value, _)| value)
+    }
+
+    pub fn json_with_size(&self, path: &str, limit: u64) -> io::Result<(Value, u64)> {
+        let bytes = self.read_bounded(path, limit.min(DOCUMENT_LIMIT))?;
+        Ok((decode_json(&bytes, path)?, bytes.len() as u64))
     }
 
     fn text(&self, path: &str) -> io::Result<String> {
@@ -54,6 +106,10 @@ impl<'a> Files<'a> {
             .filter(|text| !text.contains('\0') && !trim_wire(text).is_empty())
             .ok_or_else(|| invalid(format!("Invalid UTF-8 candidate document: {path}")))
     }
+}
+
+fn missing(path: &str) -> io::Error {
+    invalid(format!("Missing or empty candidate package file: {path}"))
 }
 
 pub(super) fn decode_json(bytes: &[u8], path: &str) -> io::Result<Value> {
@@ -104,15 +160,7 @@ fn open_api_document(value: &Value) -> io::Result<()> {
 
 /// Check UI extension declarations and filtered operations before admitting the package.
 fn ui_extensions(manifest: &Value, api: &Value, path: &str) -> io::Result<()> {
-    let rejection = |issue| {
-        io::Error::new(
-            io::ErrorKind::InvalidData,
-            PackageExtensionError {
-                document: path.to_owned(),
-                issue,
-            },
-        )
-    };
+    let rejection = |issue| ui_rejection(path, issue);
     if ui_extensions_bytes(api).is_some_and(|bytes| bytes > EXTENSION_LIMIT) {
         return Err(rejection(UiExtensionError {
             pointer: "/x-rentnerproxy-extensions".to_owned(),
@@ -125,6 +173,92 @@ fn ui_extensions(manifest: &Value, api: &Value, path: &str) -> io::Result<()> {
     check_ui_extensions_detailed(&protocol, manifest, api)
         .map(|_| ())
         .map_err(rejection)
+}
+
+fn ui_rejection(path: &str, issue: UiExtensionError) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        PackageExtensionError {
+            document: path.to_owned(),
+            issue,
+        },
+    )
+}
+
+/// Validate a complete manifest or an app source configuration and its referenced OpenAPI
+/// document before building the app. A source configuration can omit build-time provenance.
+pub(super) fn validate_app_definition(path: &Path, source_config: bool) -> io::Result<()> {
+    let read = |path: &Path| {
+        let name = path.to_string_lossy();
+        let bytes =
+            read_file(path, DOCUMENT_LIMIT).map_err(|error| invalid(format!("{name}: {error}")))?;
+        decode_json(&bytes, &name)
+    };
+    let mut manifest = read(path)?;
+    if source_config && let Some(fields) = manifest.as_object_mut() {
+        fields.entry("target").or_insert(json!("linux-amd64"));
+        fields.entry("source").or_insert_with(
+            || json!({"repositoryId": "1", "commit": "0000000000000000000000000000000000000000"}),
+        );
+    }
+    Contracts::new()
+        .and_then(|contracts| {
+            let target = manifest["target"].as_str().unwrap_or_default();
+            contracts.check_manifest_compatibility(&manifest, &crate::candidate_runtime(target))
+        })
+        .map_err(|error| invalid(format!("{}: {error}", path.display())))?;
+
+    let directory = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty());
+    let root = directory.unwrap_or(Path::new(".")).canonicalize()?;
+    let files = Files::local(&root);
+    let api_path = field(&manifest, "api");
+    let (api, size) = files.json_with_size(api_path, DOCUMENT_LIMIT)?;
+    open_api_document(&api).map_err(|error| invalid(format!("{api_path}: {error}")))?;
+    ui_extensions(&manifest, &api, api_path)?;
+    if let Some(ui) = manifest.get("ui") {
+        let rejection = |issue| ui_rejection(api_path, issue);
+        gateway::check_openapi_version(&api).map_err(rejection)?;
+        gateway::read_ui_declarations(&api).map_err(rejection)?;
+        for key in ["x-rentnerproxy-native-ui", "x-rentnerproxy-extensions"] {
+            gateway::read_ui_object(&api, key).map_err(rejection)?;
+        }
+        if let Some(error) = gateway::read_operations(&api, &manifest)
+            .rejected
+            .into_iter()
+            .next()
+        {
+            return Err(rejection(error));
+        }
+        if !source_config {
+            files.text(field(ui, "entrypoint"))?;
+            verify_local_ui_assets(&root.join("ui"))?;
+        }
+    }
+    verify_references(&files, &manifest, (api, size))
+}
+
+fn verify_local_ui_assets(directory: &Path) -> io::Result<()> {
+    if !fs::symlink_metadata(directory)?.is_dir() {
+        return Err(invalid("Expected a regular UI asset directory"));
+    }
+    let mut directories = vec![directory.to_path_buf()];
+    while let Some(directory) = directories.pop() {
+        for entry in fs::read_dir(directory)? {
+            let entry = entry?;
+            let metadata = entry.metadata()?;
+            if metadata.is_dir() {
+                directories.push(entry.path());
+            } else if !metadata.is_file() || metadata.len() > UI_ASSET_LIMIT {
+                return Err(invalid(format!(
+                    "{}: UI assets must be regular files no larger than 8 MiB",
+                    entry.path().display()
+                )));
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn validate(files: &Files<'_>, manifest: &Value) -> io::Result<()> {
@@ -147,18 +281,10 @@ pub(super) fn validate(files: &Files<'_>, manifest: &Value) -> io::Result<()> {
     }
 
     let api_path = field(manifest, "api");
-    let api = files.json(api_path)?;
+    let (api, size) = files.json_with_size(api_path, DOCUMENT_LIMIT)?;
     open_api_document(&api)?;
     ui_extensions(manifest, &api, api_path)?;
-    let mut documents = vec![(api_path, api, references::Node::Api)];
-    if let Some(schema_path) = manifest["configSchema"].as_str() {
-        let schema = files.json(schema_path)?;
-        if !(schema.is_boolean() || schema.is_object()) {
-            return Err(invalid("Invalid candidate JSON configuration schema"));
-        }
-        documents.push((schema_path, schema, references::Node::Schema));
-    }
-    references::verify(files, documents)?;
+    verify_references(files, manifest, (api, size))?;
 
     if let Some(migrations) = manifest["data"]["migrations"].as_array() {
         for migration in migrations {
@@ -171,6 +297,21 @@ pub(super) fn validate(files: &Files<'_>, manifest: &Value) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+fn verify_references(files: &Files<'_>, manifest: &Value, api: (Value, u64)) -> io::Result<()> {
+    let api_path = field(manifest, "api");
+    let mut documents = vec![(api_path, api, references::Node::Api)];
+    if let Some(schema_path) = manifest["configSchema"].as_str() {
+        let (schema, size) = files.json_with_size(schema_path, DOCUMENT_LIMIT)?;
+        if !(schema.is_boolean() || schema.is_object()) {
+            return Err(invalid(format!(
+                "{schema_path}: Invalid candidate JSON configuration schema"
+            )));
+        }
+        documents.push((schema_path, (schema, size), references::Node::Schema));
+    }
+    references::verify(files, documents)
 }
 
 fn field<'a>(record: &'a Value, key: &str) -> &'a str {

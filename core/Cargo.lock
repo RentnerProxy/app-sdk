@@ -1003,6 +1003,7 @@ name = "rentnerproxy-app-contracts"
 version = "1.9.0"
 dependencies = [
  "jsonschema",
+ "serde",
  "serde_json",
 ]
 
