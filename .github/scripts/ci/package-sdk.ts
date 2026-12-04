@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
     appendFileSync,
+    chmodSync,
     copyFileSync,
     mkdirSync,
     mkdtempSync,
@@ -14,6 +15,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildContractDocuments } from '../../../contracts/v1/schemas.ts'
+import { shellFiles } from '../../../scripts/app-preview/assets.ts'
 import {
     npmName,
     publishedCrates,
@@ -143,7 +145,11 @@ function packageTypeScript(directory: string, bundle: string) {
  * Build the UI package against the contract package just built, so its declarations name the
  * contract by its npm name instead of copying the contract sources.
  */
-function packageAppUi(directory: string, bundle: string) {
+function packageAppUi(
+    directory: string,
+    bundle: string,
+    shellDirectory?: string,
+) {
     const packageDir = join(directory, 'ui')
     const contracts = join(directory, 'npm', 'dist')
     mkdirSync(packageDir)
@@ -175,6 +181,26 @@ function packageAppUi(directory: string, bundle: string) {
         ),
     })
     bun(['x', '--no-install', 'tsc', '--project', project])
+    const preview = join(packageDir, 'dist', 'preview.js')
+    bun([
+        'build',
+        join(root, 'scripts', 'app-preview.ts'),
+        '--target=bun',
+        `--external=${npmName}`,
+        `--external=${npmName}/schemas`,
+        '--outfile',
+        preview,
+    ])
+    chmodSync(preview, 0o755)
+    if (shellDirectory !== undefined) {
+        const previewDirectory = join(packageDir, 'preview')
+        mkdirSync(previewDirectory)
+        for (const file of shellFiles)
+            copyFileSync(
+                join(shellDirectory, file),
+                join(previewDirectory, file),
+            )
+    }
     for (const file of ['package.json', 'README.md'])
         copyFileSync(join(root, uiSource, file), join(packageDir, file))
     copyFileSync(join(bundle, 'LICENSE'), join(packageDir, 'LICENSE'))
@@ -208,6 +234,7 @@ function buildBundle(
     directory: string,
     expectedCommit: string,
     verify: boolean,
+    shellDirectory?: string,
 ) {
     const bundle = join(directory, 'bundle')
     mkdirSync(bundle, { recursive: true })
@@ -222,7 +249,7 @@ function buildBundle(
         writeFileSync(join(bundle, file), rendered)
     }
     packageTypeScript(directory, bundle)
-    packageAppUi(directory, bundle)
+    packageAppUi(directory, bundle, shellDirectory)
     packageRust(directory, bundle, verify)
     const manifest = runToolingSync<{ sha256: Record<string, string> }>(
         'contracts-bundle',
@@ -301,7 +328,11 @@ if (app.id !== manifest.id || contractVersion !== '${version}' ||
     command(Bun.which('node') ?? process.execPath, ['main.js'], directory)
 }
 
-function smokeAppUi(directory: string, bundle: string) {
+function smokeAppUi(
+    directory: string,
+    bundle: string,
+    shellDirectory?: string,
+) {
     mkdirSync(directory)
     for (const file of [npmFile, uiNpmFile])
         copyFileSync(join(bundle, file), join(directory, file))
@@ -321,6 +352,17 @@ function smokeAppUi(directory: string, bundle: string) {
         overrides: { [npmName]: contracts },
     })
     bun(['install', '--ignore-scripts'], directory)
+    const installed = join(directory, 'node_modules', uiNpmName)
+    const help = bun(['run', 'rentnerproxy-app-preview', '--help'], directory)
+    equal(help.startsWith('Usage: rentnerproxy-app-preview --ui'), true)
+    if (shellDirectory !== undefined) {
+        for (const file of shellFiles)
+            deepStrictEqual(
+                read(join(installed, 'preview', file)),
+                read(join(shellDirectory, file)),
+                file,
+            )
+    }
     writeFileSync(
         join(directory, 'main.ts'),
         `import { GlobalRegistrator } from '@happy-dom/global-registrator'
@@ -442,15 +484,27 @@ fn main() {
     )
 }
 
-const [output, expectedCommit] = process.argv.slice(2)
-if (!output || !expectedCommit)
-    throw new Error('Expected the output directory and exact checkout commit')
+const [output, expectedCommit, shellDirectory, ...extra] = process.argv.slice(2)
+if (!output || !expectedCommit || extra.length)
+    throw new Error(
+        'Expected the output directory, exact checkout commit and optional Platform shell directory',
+    )
 verifyCheckout(expectedCommit)
 const staging = mkdtempSync(join(tmpdir(), 'app-sdk-'))
 try {
     // Only the first build runs the full crate verification; the second proves reproducibility.
-    const first = buildBundle(join(staging, 'first'), expectedCommit, true)
-    const second = buildBundle(join(staging, 'second'), expectedCommit, false)
+    const first = buildBundle(
+        join(staging, 'first'),
+        expectedCommit,
+        true,
+        shellDirectory,
+    )
+    const second = buildBundle(
+        join(staging, 'second'),
+        expectedCommit,
+        false,
+        shellDirectory,
+    )
     const files = [...bundleFiles, 'manifest.json', 'SHA256SUMS']
     for (const file of files)
         deepStrictEqual(
@@ -459,7 +513,7 @@ try {
             file + ' is not reproducible',
         )
     smokeTypeScript(join(staging, 'consumer-ts'), first)
-    smokeAppUi(join(staging, 'consumer-ui'), first)
+    smokeAppUi(join(staging, 'consumer-ui'), first, shellDirectory)
     smokeRust(join(staging, 'consumer-rust'), first)
     verifyCheckout(expectedCommit)
     const destination = resolve(output)
