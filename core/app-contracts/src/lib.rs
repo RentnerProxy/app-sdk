@@ -1,4 +1,5 @@
 mod extensions;
+pub mod gateway;
 mod http;
 mod protocol;
 mod validation;

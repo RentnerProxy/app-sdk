@@ -25,6 +25,11 @@ pub struct PackageExtensionError {
     pub issue: UiExtensionError,
 }
 
+/// Validate a local app definition without compiling or staging its package.
+pub fn validate_app_definition(path: &Path, source_config: bool) -> io::Result<()> {
+    documents::validate_app_definition(path, source_config)
+}
+
 impl fmt::Display for PackageExtensionError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "{}#{}", self.document, self.issue)

@@ -8,7 +8,7 @@ use crate::{ContractError, ProtocolContracts};
 
 pub(crate) const EXTENSIONS: &str = "x-rentnerproxy-extensions";
 
-/// A location and reason for rejecting a UI extension declaration.
+/// A location and reason for rejecting an app UI declaration or operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UiExtensionError {
     /// JSON Pointer relative to the app's OpenAPI document.

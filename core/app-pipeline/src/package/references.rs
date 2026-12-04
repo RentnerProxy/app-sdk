@@ -229,12 +229,16 @@ impl Visits {
     }
 }
 
-pub(super) fn verify(files: &Files<'_>, documents: Vec<(&str, Value, Node)>) -> io::Result<()> {
+pub(super) fn verify(
+    files: &Files<'_>,
+    documents: Vec<(&str, (Value, u64), Node)>,
+) -> io::Result<()> {
+    const DOCUMENT_BUDGET: u64 = 16 * 1024 * 1024;
     let mut visits = Visits::default();
     let mut loaded = HashMap::new();
     let mut bytes = 0;
-    for (path, document, node) in documents {
-        bytes += files.required(path)?;
+    for (path, (document, size), node) in documents {
+        bytes += size;
         let document = Box::new(document);
         visits.walk(&document, path, node)?;
         loaded.insert(path.to_owned(), document);
@@ -246,13 +250,14 @@ pub(super) fn verify(files: &Files<'_>, documents: Vec<(&str, Value, Node)>) -> 
     }) = visits.pending.pop()
     {
         if !loaded.contains_key(&target) {
-            bytes += files.required(&target)?;
-            if loaded.len() >= 64 || bytes > 16 * 1024 * 1024 {
+            if loaded.len() >= 64 || bytes == DOCUMENT_BUDGET {
                 return Err(invalid(
                     "Referenced candidate JSON documents exceed their budget",
                 ));
             }
-            loaded.insert(target.clone(), Box::new(files.json(&target)?));
+            let (document, size) = files.json_with_size(&target, DOCUMENT_BUDGET - bytes)?;
+            bytes += size;
+            loaded.insert(target.clone(), Box::new(document));
         }
         let value = resolve_pointer(&loaded[&target], &pointer, node == Node::Schema)?;
         if !(value.is_object() || (node == Node::Schema && value.is_boolean())) {
