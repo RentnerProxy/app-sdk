@@ -66,6 +66,15 @@ function filterMockResults(
         )
     )
         return undefined
+    const hasCursor = Object.hasOwn(payload, 'nextCursor')
+    const cursor = payload.nextCursor
+    if (
+        hasCursor &&
+        cursor !== null &&
+        (typeof cursor !== 'string' || !/^[A-Za-z0-9_-]{1,256}$/u.test(cursor))
+    )
+        return undefined
+
     const visible = items.filter((item: unknown) => {
         if (!isRecord(item) || !Object.hasOwn(item, resourceIdField))
             return false
@@ -74,9 +83,7 @@ function filterMockResults(
     })
     return {
         [listField]: visible,
-        ...(Object.hasOwn(payload, 'nextCursor') && {
-            nextCursor: payload.nextCursor,
-        }),
+        ...(hasCursor && { nextCursor: cursor }),
     }
 }
 

@@ -72,6 +72,7 @@ const api = {
     paths: {
         '/app/v1/api/list-hosts': listOperation('list-hosts'),
         '/app/v1/api/list-malformed': listOperation('list-malformed'),
+        '/app/v1/api/list-invalid-cursor': listOperation('list-invalid-cursor'),
         '/app/v1/api/inspect-host': {
             post: {
                 operationId: 'inspect-host',
@@ -182,6 +183,7 @@ test('serves a detached shell, a packaged frame and host-specific mock cells', a
                             nextCursor: 'more-1',
                         },
                         'list-malformed': { hosts: [], extra: 'unexpected' },
+                        'list-invalid-cursor': { hosts: [], nextCursor: {} },
                         'inspect-host': { text: 'Listed host' },
                         'inspect-owned': { text: 'Owned host' },
                     },
@@ -325,6 +327,10 @@ test('serves a detached shell, a packaged frame and host-specific mock cells', a
                 },
             })
             expect(await call('list-malformed', {})).toMatchObject({
+                ok: false,
+                problem: { status: 502, code: 'invalidResponse' },
+            })
+            expect(await call('list-invalid-cursor', {})).toMatchObject({
                 ok: false,
                 problem: { status: 502, code: 'invalidResponse' },
             })
