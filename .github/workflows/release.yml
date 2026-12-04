@@ -89,8 +89,10 @@ jobs:
             - run: bun ci --linker=isolated
               env:
                   BUN_FEATURE_FLAG_DISABLE_NATIVE_DEPENDENCY_LINKER: '1'
+            - name: Build the embedded app preview
+              run: bun --no-env-file run preview:build "$RUNNER_TEMP/sdk-preview"
             - name: Build and verify the npm package and the crates
-              run: bun --no-env-file run package:build "$RUNNER_TEMP/sdk" "$GITHUB_SHA"
+              run: bun --no-env-file run package:build "$RUNNER_TEMP/sdk" "$GITHUB_SHA" "$RUNNER_TEMP/sdk-preview"
             - name: Upload the verified packages
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:

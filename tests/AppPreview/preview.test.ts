@@ -7,7 +7,12 @@ import appConfig from '../../core/app-pipeline/tests/fixtures/app-manifest.json'
 
 const first = '39def303-0df8-428d-b68e-28310601e96e'
 const second = '9505b365-5484-4082-8aaf-9a4ffbefb826'
+const outsideRoster = 'a4d50dd1-2764-4e51-9f62-63a80aeea1ed'
 const capability = { id: 'proxy.hosts.read.v1', scope: 'proxyHosts' }
+const ownedHosts = {
+    id: 'proxy.hosts.manage-owned.v1',
+    scope: 'ownedProxyHosts',
+}
 const declarations = {
     'x-rentnerproxy-ui': { routes: ['overview', 'host'] },
     'x-rentnerproxy-extensions': {
@@ -36,9 +41,58 @@ const declarations = {
         ],
     },
 }
+
+const listPolicy = { capability, listField: 'hosts', resourceIdField: 'hostId' }
+const listSchema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+        hosts: {
+            type: 'array',
+            items: {
+                type: 'object',
+                required: ['hostId'],
+                properties: { hostId: { type: 'string' } },
+            },
+        },
+        nextCursor: { type: 'string' },
+    },
+}
+const listOperation = (operationId: string) => ({
+    post: {
+        operationId,
+        'x-rentnerproxy-access': { permissionKey: 'view', results: listPolicy },
+        responses: {
+            200: { content: { 'application/json': { schema: listSchema } } },
+        },
+    },
+})
 const api = {
     ...declarations,
     paths: {
+        '/app/v1/api/list-hosts': listOperation('list-hosts'),
+        '/app/v1/api/list-malformed': listOperation('list-malformed'),
+        '/app/v1/api/inspect-host': {
+            post: {
+                operationId: 'inspect-host',
+                'x-rentnerproxy-access': {
+                    permissionKey: 'view',
+                    resource: { capability, resourceIdField: 'hostId' },
+                },
+            },
+        },
+        '/app/v1/api/inspect-owned': {
+            post: {
+                operationId: 'inspect-owned',
+                'x-rentnerproxy-access': {
+                    permissionKey: 'view',
+                    resource: {
+                        capability: ownedHosts,
+                        resourceIdField: 'hostId',
+                    },
+                },
+            },
+        },
         '/app/v1/api/get-cells': {
             post: {
                 operationId: 'get-cells',
@@ -104,7 +158,7 @@ test('serves a detached shell, a packaged frame and host-specific mock cells', a
                         platformApi: '>=1.1.0 <2.0.0',
                         uiBridge: '>=1.3.0 <2.0.0',
                     },
-                    capabilities: [capability],
+                    capabilities: [capability, ownedHosts],
                     permissions: ['view'],
                 }),
             ),
@@ -119,6 +173,17 @@ test('serves a detached shell, a packaged frame and host-specific mock cells', a
                                 { proxyHostId: second, text: 'Pending' },
                             ],
                         },
+                        'list-hosts': {
+                            hosts: [
+                                { hostId: first },
+                                { hostId: outsideRoster },
+                                { hostId: second },
+                            ],
+                            nextCursor: 'more-1',
+                        },
+                        'list-malformed': { hosts: [], extra: 'unexpected' },
+                        'inspect-host': { text: 'Listed host' },
+                        'inspect-owned': { text: 'Owned host' },
                     },
                 }),
             ),
@@ -133,6 +198,10 @@ test('serves a detached shell, a packaged frame and host-specific mock cells', a
             ),
             Bun.write(join(shellDirectory, 'preview.js'), 'export {}'),
             Bun.write(join(shellDirectory, 'preview.css'), 'body {}'),
+            Bun.write(
+                join(shellDirectory, 'THIRD_PARTY_NOTICES.txt'),
+                'Fixture notice',
+            ),
         ])
         // The npm installer may link the packaged shell to its cache.
         await link(
@@ -150,6 +219,7 @@ test('serves a detached shell, a packaged frame and host-specific mock cells', a
             const get = (path: string, init?: RequestInit) =>
                 fetch(new URL(path, server.url), init)
             expect(await (await get('/')).text()).toContain('Preview shell')
+            expect((await get('/THIRD_PARTY_NOTICES.txt')).status).toBe(404)
             expect(
                 (await get('/preview.css')).headers.get('content-type'),
             ).toContain('text/css')
@@ -211,6 +281,52 @@ test('serves a detached shell, a packaged frame and host-specific mock cells', a
             expect(await (await get('/call', request)).json()).toEqual({
                 ok: true,
                 payload: { cells: [{ proxyHostId: first, text: 'Ready' }] },
+            })
+            const call = async (
+                operationId: string,
+                payload: Record<string, unknown>,
+            ) =>
+                (
+                    await get('/call', {
+                        ...request,
+                        body: JSON.stringify({
+                            requestId: 'call',
+                            idempotencyKey: 'call',
+                            operationId,
+                            payload,
+                        }),
+                    })
+                ).json()
+            expect(await call('inspect-host', { hostId: first })).toEqual({
+                ok: true,
+                payload: { text: 'Listed host' },
+            })
+            expect(await call('inspect-host', {})).toMatchObject({
+                ok: false,
+                problem: { status: 400 },
+            })
+            expect(
+                await call('inspect-host', { hostId: outsideRoster }),
+            ).toMatchObject({ ok: false, problem: { status: 403 } })
+            expect(
+                await call('inspect-owned', { hostId: first }),
+            ).toMatchObject({
+                ok: false,
+                problem: {
+                    status: 403,
+                    title: expect.stringContaining('only supports proxyHosts'),
+                },
+            })
+            expect(await call('list-hosts', {})).toEqual({
+                ok: true,
+                payload: {
+                    hosts: [{ hostId: first }, { hostId: second }],
+                    nextCursor: 'more-1',
+                },
+            })
+            expect(await call('list-malformed', {})).toMatchObject({
+                ok: false,
+                problem: { status: 502, code: 'invalidResponse' },
             })
             expect(
                 (

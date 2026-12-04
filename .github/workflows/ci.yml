@@ -69,9 +69,11 @@ jobs:
             - run: bun ci --linker=isolated
               env:
                   BUN_FEATURE_FLAG_DISABLE_NATIVE_DEPENDENCY_LINKER: '1'
+            - name: Build the embedded app preview
+              run: bun --no-env-file run preview:build "$RUNNER_TEMP/sdk-preview"
             - name: Build and verify the npm package and the crates
               id: sdk
-              run: bun --no-env-file run package:build "$RUNNER_TEMP/sdk" "$GITHUB_SHA"
+              run: bun --no-env-file run package:build "$RUNNER_TEMP/sdk" "$GITHUB_SHA" "$RUNNER_TEMP/sdk-preview"
             - name: Check that the crates can be published
               working-directory: core
               run: cargo publish --workspace --exclude app-sdk-tooling --locked --dry-run

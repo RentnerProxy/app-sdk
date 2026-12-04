@@ -10,9 +10,12 @@ import {
     privateHeaders,
     shellFiles,
 } from './assets.ts'
-import { isRecord, readPreviewConfig } from './config.ts'
+import { isRecord, readPreviewConfig, type JsonRecord } from './config.ts'
 
 type PreviewConfig = Awaited<ReturnType<typeof readPreviewConfig>>
+type ResultsPolicy = NonNullable<
+    ReturnType<typeof operationAccess.parse>['results']
+>
 
 interface PreviewOptions {
     readonly manifest: string
@@ -46,6 +49,35 @@ function isId(value: unknown): value is string {
     return (
         typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/u.test(value)
     )
+}
+
+function filterMockResults(
+    payload: JsonRecord,
+    { listField, resourceIdField }: ResultsPolicy,
+    hosts: ReadonlySet<string>,
+) {
+    const items = Object.hasOwn(payload, listField)
+        ? payload[listField]
+        : undefined
+    if (
+        !Array.isArray(items) ||
+        Object.keys(payload).some(
+            (key) => key !== listField && key !== 'nextCursor',
+        )
+    )
+        return undefined
+    const visible = items.filter((item: unknown) => {
+        if (!isRecord(item) || !Object.hasOwn(item, resourceIdField))
+            return false
+        const resource = item[resourceIdField]
+        return isId(resource) && hosts.has(resource)
+    })
+    return {
+        [listField]: visible,
+        ...(Object.hasOwn(payload, 'nextCursor') && {
+            nextCursor: payload.nextCursor,
+        }),
+    }
 }
 
 async function mockCall(request: Request, config: PreviewConfig) {
@@ -87,39 +119,74 @@ async function mockCall(request: Request, config: PreviewConfig) {
             'The operation permission is not declared',
         )
 
+    const { resource, results } = access.data
+    const policies = [resource, results].filter(
+        (policy) => policy !== undefined,
+    )
+    for (const { capability } of policies) {
+        if (
+            !config.manifest.capabilities.some(
+                ({ id, scope }) =>
+                    id === capability.id && scope === capability.scope,
+            )
+        )
+            return problem(
+                body.requestId,
+                403,
+                'scopeDenied',
+                'The operation capability is not declared',
+            )
+        if (capability.scope !== 'proxyHosts')
+            return problem(
+                body.requestId,
+                403,
+                'scopeDenied',
+                'The preview only supports proxyHosts resource and results policies',
+            )
+    }
+
+    const hosts = new Set(config.hosts.map(({ id }) => id))
+    if (resource) {
+        const field = resource.resourceIdField
+        const id = Object.hasOwn(body.payload, field)
+            ? body.payload[field]
+            : undefined
+        if (!isId(id))
+            return problem(
+                body.requestId,
+                400,
+                'invalidRequest',
+                'Expected a mock proxy host ID',
+            )
+        if (!hosts.has(id))
+            return problem(
+                body.requestId,
+                403,
+                'scopeDenied',
+                'The host is not in the preview roster',
+            )
+    }
+
+    const column = config.columnOperations.has(body.operationId)
+    let visible: ReadonlySet<string> = hosts
     let payload = config.responses.get(body.operationId)
-    if (config.columnOperations.has(body.operationId)) {
-        const hosts = hostTableCellsRequest.safeParse(body.payload)
-        if (!hosts.success)
+    if (column) {
+        const requestHosts = hostTableCellsRequest.safeParse(body.payload)
+        if (!requestHosts.success)
             return problem(
                 body.requestId,
                 400,
                 'invalidRequest',
                 'Expected mock host IDs',
             )
-        const requested = new Set(hosts.data.proxyHostIds)
-        const visible = new Set(
-            config.hosts.map(({ id }) => id).filter((id) => requested.has(id)),
+        visible = new Set(
+            requestHosts.data.proxyHostIds.filter((id) => hosts.has(id)),
         )
-        const result = hostTableCellsResult.safeParse(
-            payload ?? {
-                cells: [...visible].map((proxyHostId) => ({
-                    proxyHostId,
-                    text: 'Mock data',
-                })),
-            },
-        )
-        if (!result.success)
-            return problem(
-                body.requestId,
-                502,
-                'invalidResponse',
-                'The mock response does not contain valid host cells',
-            )
-        payload = {
-            cells: result.data.cells.filter(({ proxyHostId }) =>
-                visible.has(proxyHostId),
-            ),
+        payload ??= {
+            cells: [...visible].map((proxyHostId) => ({
+                proxyHostId,
+                text: 'Mock data',
+            })),
         }
     }
     if (payload === undefined)
@@ -128,6 +195,23 @@ async function mockCall(request: Request, config: PreviewConfig) {
             404,
             'notFound',
             'No mock response is configured for this operation',
+        )
+    if (results) {
+        payload = filterMockResults(payload, results, visible)
+        if (!payload)
+            return problem(
+                body.requestId,
+                502,
+                'invalidResponse',
+                'The mock response must contain the declared results list and optional nextCursor',
+            )
+    }
+    if (column && !hostTableCellsResult.safeParse(payload).success)
+        return problem(
+            body.requestId,
+            502,
+            'invalidResponse',
+            'The mock response does not contain valid host cells',
         )
     return Response.json({ ok: true, payload }, { headers: privateHeaders })
 }
