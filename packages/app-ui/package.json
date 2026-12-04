@@ -20,6 +20,9 @@
         "react"
     ],
     "type": "module",
+    "bin": {
+        "rentnerproxy-app-preview": "./dist/preview.js"
+    },
     "sideEffects": false,
     "types": "./dist/index.d.ts",
     "exports": {
@@ -35,6 +38,7 @@
     },
     "files": [
         "dist",
+        "preview",
         "LICENSE",
         "README.md"
     ],

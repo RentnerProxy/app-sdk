@@ -9,6 +9,7 @@
         "contracts:generate": "bun run core:tooling:build && bun run --no-env-file scripts/generate-contracts.ts",
         "contracts:check": "bun run core:tooling:build && bun run --no-env-file scripts/generate-contracts.ts --check",
         "package:build": "bun run --no-env-file .github/scripts/ci/package-sdk.ts",
+        "preview:build": "bun run --no-env-file .github/scripts/ci/build-preview.ts",
         "release:check": "bun run --no-env-file .github/scripts/release/check-versions.ts",
         "verify": "bun run core:format:check && bun run core:lint && bun run core:test && bun run contracts:check && bun run typecheck && bun run lint && bun run format:check && bun run test",
         "lint": "oxlint .",

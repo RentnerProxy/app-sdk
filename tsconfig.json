@@ -6,6 +6,7 @@
         ".tools",
         "packages/*/dist",
         "packages/app-ui",
+        "scripts/app-preview/shell",
         "tests/AppUi"
     ],
 
