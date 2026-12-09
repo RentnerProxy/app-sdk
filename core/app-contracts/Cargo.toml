@@ -22,6 +22,6 @@ include = [
 ]
 
 [dependencies]
-jsonschema = { version = "0.64.0", default-features = false }
+jsonschema = { version = "0.65.0", default-features = false }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
