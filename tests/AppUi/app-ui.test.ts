@@ -1,10 +1,27 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, describe, expect, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 // Remote DOM's elements extend HTMLElement and MutationObserver, so the DOM must exist first.
-if (!GlobalRegistrator.isRegistered)
-    GlobalRegistrator.register({ url: 'https://app.test/' })
+const ownsDom = !GlobalRegistrator.isRegistered
+const actEnvironment = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'IS_REACT_ACT_ENVIRONMENT',
+)
+if (ownsDom) GlobalRegistrator.register({ url: 'https://app.test/' })
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+afterAll(async () => {
+    if (actEnvironment) {
+        Object.defineProperty(
+            globalThis,
+            'IS_REACT_ACT_ENVIRONMENT',
+            actEnvironment,
+        )
+    } else {
+        Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
+    }
+    if (ownsDom) await GlobalRegistrator.unregister()
+})
 
 const { act, createElement, useState } = await import('react')
 const { remoteMutationRecord } = await import('../../contracts/v1/ui-kit.ts')
