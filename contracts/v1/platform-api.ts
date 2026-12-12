@@ -54,6 +54,93 @@ const proxyHost = z.looseObject({
 
 const upstreamAddress = z.union([z.ipv4(), z.ipv6(), hostname])
 
+const dockerCandidate = z.strictObject({
+    containerId: z.string().regex(/^[0-9a-f]{64}$/),
+    sourceId: z
+        .string()
+        .max(265)
+        .regex(
+            /^(?:(?:label|name):[A-Za-z0-9_.-]{1,128}|compose:[A-Za-z0-9_.-]{1,128}\/[A-Za-z0-9_.-]{1,128})$/,
+        )
+        .nullable(),
+    domains: z
+        .array(hostname)
+        .max(100)
+        .refine((domains) => new Set(domains).size === domains.length)
+        .describe('Distinct domain names claimed by this container.'),
+    target: z
+        .strictObject({
+            scheme: z.enum(['http', 'https']),
+            address: z.union([z.ipv4(), z.ipv6()]),
+            port: z.number().int().min(1).max(65_535),
+            network: z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/),
+        })
+        .nullable(),
+    issues: z
+        .array(
+            z.enum([
+                'invalid_domains',
+                'unsupported_label',
+                'missing_port',
+                'ambiguous_port',
+                'invalid_port',
+                'invalid_protocol',
+                'missing_network',
+                'ambiguous_network',
+                'invalid_network',
+                'unsupported_network_mode',
+                'missing_address',
+                'invalid_certificate_reference',
+                'invalid_access_policy_reference',
+                'container_not_running',
+                'domain_conflict',
+                'unsupported_orchestrator',
+                'invalid_source',
+                'source_conflict',
+                'invalid_upstream_tls_name',
+            ]),
+        )
+        .max(20),
+})
+
+const dockerInventory = z.strictObject({
+    connectionId: z.literal('platform-docker'),
+    configurationRevision: z.number().int().min(0).max(4_294_967_295),
+    configured: z.boolean(),
+    enabled: z.boolean(),
+    status: z.enum([
+        'disabled',
+        'paused',
+        'connecting',
+        'ready',
+        'unavailable',
+    ]),
+    stale: z.boolean(),
+    error: z
+        .enum([
+            'invalid_input',
+            'conflict',
+            'store_unavailable',
+            'endpoint_unavailable',
+            'invalid_response',
+            'inventory_too_large',
+            'stopping',
+            'controller_unavailable',
+        ])
+        .nullable(),
+    candidates: z
+        .array(dockerCandidate)
+        .max(256)
+        .refine(
+            (rows) =>
+                new Set(rows.map((row) => row.containerId)).size ===
+                rows.length,
+        )
+        .describe(
+            'One row per container. Source and domain conflicts may span rows.',
+        ),
+})
+
 const maxUpstreamProbes = 32
 const probedHost = {
     hostId: recordId.describe('Host ID from the proxy host listing.'),
@@ -338,6 +425,7 @@ export const appApiPayload = z
 
 export const platformApiSchemas = {
     AppApiPayload: appApiPayload,
+    DockerInventory: dockerInventory,
     ProxyHostQuery: z.strictObject({
         limit: z.number().int().min(1).max(100),
         cursor: listCursor.optional(),

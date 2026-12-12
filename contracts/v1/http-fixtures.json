@@ -1,6 +1,21 @@
 {
     "requests": [
         {
+            "title": "Docker inventory is a bodyless read on the core socket",
+            "operation": "getDockerInventory",
+            "options": {},
+            "expected": {
+                "method": "GET",
+                "socket": "core.sock",
+                "path": "/platform/v1/docker-inventory"
+            }
+        },
+        {
+            "title": "Docker inventory cannot override the configured connection",
+            "operation": "getDockerInventory",
+            "options": { "body": { "connectionId": "foreign" } }
+        },
+        {
             "title": "readiness uses the app socket",
             "operation": "getAppReadiness",
             "options": {},
@@ -512,6 +527,28 @@
         }
     ],
     "responses": [
+        {
+            "title": "Docker inventory reports the disconnected state",
+            "operation": "getDockerInventory",
+            "status": 200,
+            "body": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 0,
+                "configured": false,
+                "enabled": false,
+                "status": "disabled",
+                "stale": false,
+                "error": null,
+                "candidates": []
+            },
+            "valid": true
+        },
+        {
+            "title": "Docker inventory requires a snapshot on success",
+            "operation": "getDockerInventory",
+            "status": 200,
+            "valid": false
+        },
         {
             "title": "readiness accepts compatible metadata",
             "operation": "getAppReadiness",

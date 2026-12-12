@@ -331,6 +331,326 @@
             "valid": true
         },
         {
+            "title": "ready Docker inventory exposes bounded candidates and conflict flags",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 4294967295,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                        "sourceId": "compose:demo/web",
+                        "domains": ["site.example.com", "www.example.com"],
+                        "target": {
+                            "scheme": "https",
+                            "address": "192.0.2.10",
+                            "port": 65535,
+                            "network": "shared_web"
+                        },
+                        "issues": ["source_conflict", "domain_conflict"]
+                    }
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "unavailable Docker inventory can carry an error and stale candidates with nullable fields",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "unavailable",
+                "stale": true,
+                "error": "endpoint_unavailable",
+                "candidates": [
+                    {
+                        "containerId": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                        "sourceId": null,
+                        "domains": [],
+                        "target": null,
+                        "issues": ["invalid_source", "missing_address"]
+                    }
+                ]
+            },
+            "valid": true
+        },
+        {
+            "title": "Docker inventory rejects a foreign connection",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "other-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": []
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory revision exceeds its unsigned integer bound",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 4294967296,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": []
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory does not expose the private connection configuration",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [],
+                "configuration": {
+                    "endpoint": "unix:///private/fixture.sock"
+                }
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory does not expose credentials",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [],
+                "credential": "fixture-only"
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory candidates do not expose raw container labels",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                        "sourceId": "name:web",
+                        "domains": [],
+                        "target": null,
+                        "issues": [],
+                        "labels": {
+                            "fixture.private": "testing-only"
+                        }
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory targets do not expose private routing metadata",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                        "sourceId": "name:web",
+                        "domains": [],
+                        "target": {
+                            "scheme": "https",
+                            "address": "192.0.2.10",
+                            "port": 65535,
+                            "network": "shared_web",
+                            "tlsServerName": "private.example.com"
+                        },
+                        "issues": []
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory rejects duplicate container IDs even across different domains",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 1,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "sourceId": "name:web",
+                        "domains": ["docs.example"],
+                        "target": null,
+                        "issues": ["missing_address"]
+                    },
+                    {
+                        "containerId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "sourceId": "name:web",
+                        "domains": ["second.example"],
+                        "target": null,
+                        "issues": ["missing_address"]
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory rejects duplicate domains within one candidate",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 1,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "sourceId": "name:web",
+                        "domains": ["docs.example", "docs.example"],
+                        "target": null,
+                        "issues": ["missing_address"]
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory requires a complete container identity",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "abcdef012345",
+                        "sourceId": "name:web",
+                        "domains": [],
+                        "target": null,
+                        "issues": []
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory requires a compose project and service for a compose source",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                        "sourceId": "compose:demo",
+                        "domains": [],
+                        "target": null,
+                        "issues": []
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory rejects a target port above the TCP range",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                        "sourceId": "name:web",
+                        "domains": [],
+                        "target": {
+                            "scheme": "https",
+                            "address": "192.0.2.10",
+                            "port": 65536,
+                            "network": "shared_web"
+                        },
+                        "issues": []
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
+            "title": "Docker inventory rejects an unknown issue flag",
+            "schema": "DockerInventory",
+            "document": {
+                "connectionId": "platform-docker",
+                "configurationRevision": 7,
+                "configured": true,
+                "enabled": true,
+                "status": "ready",
+                "stale": false,
+                "error": null,
+                "candidates": [
+                    {
+                        "containerId": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+                        "sourceId": "name:web",
+                        "domains": [],
+                        "target": null,
+                        "issues": ["unknown_issue"]
+                    }
+                ]
+            },
+            "valid": false
+        },
+        {
             "title": "event identity and resumable cursor",
             "schema": "PlatformEvent",
             "document": {

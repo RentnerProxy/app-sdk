@@ -320,6 +320,16 @@ impl ProtocolContracts {
         {
             return Err(ContractError::InvalidShape);
         }
+        if name == "DockerInventory" {
+            let rows = array(&document["candidates"]);
+            if !unique_strings(rows.iter().map(|row| string(&row["containerId"])))
+                || rows
+                    .iter()
+                    .any(|row| !unique_strings(array(&row["domains"]).iter().map(string)))
+            {
+                return Err(ContractError::InvalidShape);
+            }
+        }
         if name == "UpstreamProbeBatch"
             && !unique_strings(
                 array(&document["probes"])
