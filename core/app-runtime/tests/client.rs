@@ -178,6 +178,72 @@ async fn shared_response_fixtures_classify_replies_like_the_typescript_client() 
     }
 }
 
+#[tokio::test]
+async fn docker_inventory_reads_only_the_authorized_projection() {
+    let inventory = json!({
+        "connectionId": "platform-docker",
+        "configurationRevision": 3,
+        "configured": true,
+        "enabled": true,
+        "status": "ready",
+        "stale": false,
+        "error": null,
+        "candidates": [{
+            "containerId": "a".repeat(64),
+            "sourceId": "label:docs",
+            "domains": ["docs.example"],
+            "target": { "scheme": "http", "address": "172.20.0.12", "port": 8080, "network": "proxy" },
+            "issues": [],
+        }],
+    });
+    let response = inventory.clone();
+    let core = FakeCore::start(move |_, attempt| {
+        let mut document = response.clone();
+        match attempt {
+            2 => document["endpoint"] = json!("http://synthetic-broker.invalid:2375"),
+            3 => {
+                document["candidates"][0]["certificateId"] =
+                    json!("0193c005-0000-7000-8000-000000000022");
+            }
+            4 => document["candidates"][0]["target"]["containerPortName"] = json!("internal"),
+            _ => {}
+        }
+        json_reply(200, &document)
+    });
+
+    let client = core.client();
+    let operation = HttpOperation::GetDockerInventory;
+    let outcome = client.call(operation, CallOptions::new()).await;
+    assert_eq!(outcome.unwrap(), Some(inventory));
+    for field in ["endpoint", "certificateId", "containerPortName"] {
+        let outcome = client.call(operation, CallOptions::new()).await;
+        assert!(
+            matches!(
+                outcome,
+                Err(PlatformError::Contract(ContractError::InvalidShape))
+            ),
+            "accepted a projection containing {field}"
+        );
+    }
+
+    let requests = core.requests();
+    assert_eq!(requests.len(), 4);
+    let authorization = format!("Bearer {CORE_CREDENTIAL}");
+    for request in requests {
+        assert_eq!(request.method, "GET");
+        assert_eq!(request.path, "/platform/v1/docker-inventory");
+        assert_eq!(
+            request.header("authorization"),
+            Some(authorization.as_str())
+        );
+        assert_eq!(request.header("x-app-installation"), Some(INSTALLATION));
+        assert_eq!(request.header("x-app-generation"), Some("1"));
+        assert_eq!(request.header("content-type"), None);
+        assert_eq!(request.header("transfer-encoding"), None);
+        assert!(request.body.is_empty());
+    }
+}
+
 /// Publish the fixture notification with one key and return the key.
 async fn publish(core: &FakeCore) -> (String, Result<Option<Value>, PlatformError>) {
     let notification: Value = serde_json::from_str(NOTIFICATION).unwrap();

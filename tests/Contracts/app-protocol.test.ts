@@ -26,6 +26,30 @@ function sha(text: string) {
     return createHash('sha256').update(text, 'utf8').digest('hex')
 }
 
+function dockerSnapshot(count: number): ProtocolDocument<'DockerInventory'> {
+    return {
+        connectionId: 'platform-docker',
+        configurationRevision: 42,
+        configured: true,
+        enabled: true,
+        status: 'ready',
+        stale: false,
+        error: null,
+        candidates: Array.from({ length: count }, (_, index) => ({
+            containerId: index.toString(16).padStart(64, '0'),
+            sourceId: 'compose:' + 'p'.repeat(128) + '/' + 's'.repeat(128),
+            domains: ['shared.example'],
+            target: {
+                scheme: 'https',
+                address: '2001:db8::1',
+                port: 443,
+                network: 'frontend',
+            },
+            issues: ['source_conflict', 'domain_conflict'],
+        })),
+    }
+}
+
 describe('app protocol v1', () => {
     for (const fixture of fixtures.cases) {
         test(fixture.schema + ' ' + fixture.title, () => {
@@ -43,6 +67,18 @@ describe('app protocol v1', () => {
             }
         })
     }
+
+    test('reads one bounded Docker snapshot, including overlapping sources', () => {
+        const result = parseHttpResponse(
+            'getDockerInventory',
+            200,
+            dockerSnapshot(256),
+        )
+        expect(result.ok && result.data.candidates.length).toBe(256)
+        expect(() =>
+            parseHttpResponse('getDockerInventory', 200, dockerSnapshot(257)),
+        ).toThrow(ContractError)
+    })
 
     test('bounds monitoring samples at one per host of 1,000 hosts', () => {
         const result = (count: number) => ({

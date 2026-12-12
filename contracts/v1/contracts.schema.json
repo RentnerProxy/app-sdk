@@ -4551,6 +4551,191 @@
             },
             "description": "A bounded JSON object. The gateway and app validate its content against the installed operation schema."
         },
+        "DockerInventory": {
+            "type": "object",
+            "properties": {
+                "connectionId": {
+                    "type": "string",
+                    "const": "platform-docker"
+                },
+                "configurationRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                },
+                "configured": {
+                    "type": "boolean"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "disabled",
+                        "paused",
+                        "connecting",
+                        "ready",
+                        "unavailable"
+                    ]
+                },
+                "stale": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "invalid_input",
+                                "conflict",
+                                "store_unavailable",
+                                "endpoint_unavailable",
+                                "invalid_response",
+                                "inventory_too_large",
+                                "stopping",
+                                "controller_unavailable"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "candidates": {
+                    "maxItems": 256,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "containerId": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                            },
+                            "sourceId": {
+                                "anyOf": [
+                                    {
+                                        "type": "string",
+                                        "maxLength": 265,
+                                        "pattern": "^(?:(?:label|name):[A-Za-z0-9_.-]{1,128}|compose:[A-Za-z0-9_.-]{1,128}\\/[A-Za-z0-9_.-]{1,128})$"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "domains": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 253,
+                                    "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                                    "description": "Lowercase ASCII hostname. Encode international names as A-labels."
+                                },
+                                "description": "Distinct domain names claimed by this container."
+                            },
+                            "target": {
+                                "anyOf": [
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "scheme": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "http",
+                                                    "https"
+                                                ]
+                                            },
+                                            "address": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "string",
+                                                        "format": "ipv4",
+                                                        "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+                                                    },
+                                                    {
+                                                        "type": "string",
+                                                        "format": "ipv6"
+                                                    }
+                                                ]
+                                            },
+                                            "port": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 65535
+                                            },
+                                            "network": {
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                                            }
+                                        },
+                                        "required": [
+                                            "scheme",
+                                            "address",
+                                            "port",
+                                            "network"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "issues": {
+                                "maxItems": 20,
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "invalid_domains",
+                                        "unsupported_label",
+                                        "missing_port",
+                                        "ambiguous_port",
+                                        "invalid_port",
+                                        "invalid_protocol",
+                                        "missing_network",
+                                        "ambiguous_network",
+                                        "invalid_network",
+                                        "unsupported_network_mode",
+                                        "missing_address",
+                                        "invalid_certificate_reference",
+                                        "invalid_access_policy_reference",
+                                        "container_not_running",
+                                        "domain_conflict",
+                                        "unsupported_orchestrator",
+                                        "invalid_source",
+                                        "source_conflict",
+                                        "invalid_upstream_tls_name"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "containerId",
+                            "sourceId",
+                            "domains",
+                            "target",
+                            "issues"
+                        ],
+                        "additionalProperties": false
+                    },
+                    "description": "One row per container. Source and domain conflicts may span rows."
+                }
+            },
+            "required": [
+                "connectionId",
+                "configurationRevision",
+                "configured",
+                "enabled",
+                "status",
+                "stale",
+                "error",
+                "candidates"
+            ],
+            "additionalProperties": false
+        },
         "ProxyHostQuery": {
             "type": "object",
             "properties": {
@@ -9244,6 +9429,7 @@
         "ProviderRequest",
         "ProviderResult",
         "AppApiPayload",
+        "DockerInventory",
         "ProxyHostQuery",
         "ProxyHostPage",
         "OwnedProxyHostChange",

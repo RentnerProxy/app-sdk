@@ -97,6 +97,15 @@ export const generatedHttpOperations = {
         "status": 200,
         "summary": "Check current resource authorization"
     },
+    getDockerInventory: {
+        "description": "Requires docker.inventory.observe.v1 on the platform-docker connection. The broker returns the cached projection for the current generation. A stale snapshot cannot establish that a source disappeared. The response conveys no authority to modify hosts.",
+        "method": "GET",
+        "path": "/platform/v1/docker-inventory",
+        "response": "DockerInventory",
+        "socket": "core.sock",
+        "status": 200,
+        "summary": "Read the authorized Docker inventory"
+    },
     listProxyHosts: {
         "method": "POST",
         "path": "/platform/v1/proxy-hosts/query",

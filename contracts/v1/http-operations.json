@@ -105,6 +105,16 @@
             "response": "AuthorizationResult"
         },
         {
+            "id": "getDockerInventory",
+            "socket": "core.sock",
+            "method": "GET",
+            "path": "/platform/v1/docker-inventory",
+            "summary": "Read the authorized Docker inventory",
+            "status": 200,
+            "response": "DockerInventory",
+            "description": "Requires docker.inventory.observe.v1 on the platform-docker connection. The broker returns the cached projection for the current generation. A stale snapshot cannot establish that a source disappeared. The response conveys no authority to modify hosts."
+        },
+        {
             "id": "listProxyHosts",
             "socket": "core.sock",
             "method": "POST",

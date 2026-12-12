@@ -763,6 +763,82 @@
                 }
             }
         },
+        "/platform/v1/docker-inventory": {
+            "get": {
+                "operationId": "getDockerInventory",
+                "summary": "Read the authorized Docker inventory",
+                "description": "Requires docker.inventory.observe.v1 on the platform-docker connection. The broker returns the cached projection for the current generation. A stale snapshot cannot establish that a source disappeared. The response conveys no authority to modify hosts.",
+                "x-rentnerproxy-socket": "core.sock",
+                "security": [
+                    {
+                        "CoreCredential": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Installation"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Generation"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Delegation"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The operation result.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DockerInventory"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The request credential is absent or invalid.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The installation, generation, actor, or resource is unauthorized.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "4XX": {
+                        "description": "The request was rejected with a stable problem code.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "5XX": {
+                        "description": "The operation failed with a stable problem code.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/platform/v1/proxy-hosts/query": {
             "post": {
                 "operationId": "listProxyHosts",
@@ -2678,6 +2754,9 @@
             },
             "AppApiPayload": {
                 "$ref": "./contracts.schema.json#/$defs/AppApiPayload"
+            },
+            "DockerInventory": {
+                "$ref": "./contracts.schema.json#/$defs/DockerInventory"
             },
             "ProxyHostQuery": {
                 "$ref": "./contracts.schema.json#/$defs/ProxyHostQuery"
